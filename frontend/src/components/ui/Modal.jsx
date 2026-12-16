@@ -111,7 +111,7 @@ export default function Modal({ open, onClose, title, description, children, foo
     <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-6">
       <button
         type="button"
-        className="absolute inset-0 cursor-default bg-slate-950/50 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 cursor-default bg-[#10233F]/45 backdrop-blur-[2px] animate-fade-in motion-reduce:animate-none"
         onClick={closeDisabled ? undefined : onClose}
         disabled={closeDisabled}
         aria-label={closeDisabled ? 'Close dialog (unavailable while processing)' : 'Close dialog'}
@@ -124,30 +124,31 @@ export default function Modal({ open, onClose, title, description, children, foo
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-10 w-full rounded-t-3xl bg-white shadow-lift animate-slide-up sm:rounded-3xl',
+          'relative z-10 w-full overflow-hidden rounded-t-3xl border border-[#E2E8F0] bg-white shadow-[0_24px_60px_rgba(15,35,50,0.18)] animate-slide-up motion-reduce:animate-none sm:rounded-3xl',
           SIZES[size] || SIZES.md
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
-          <div>
-            <h2 id={titleId} className="text-base font-bold text-slate-900">
+        <div className="flex items-start justify-between gap-4 border-b border-[#EAF0EE] bg-white px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#087A55]">INU CampServe</p>
+            <h2 id={titleId} className="mt-1 text-lg font-bold tracking-tight text-[#10233F]">
               {title}
             </h2>
-            {description ? <p id={descriptionId} className="mt-1 text-sm leading-6 text-slate-500">{description}</p> : null}
+            {description ? <p id={descriptionId} className="mt-1 text-sm leading-6 text-[#64748B]">{description}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={closeDisabled}
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-[#F4F7F6] hover:text-[#10233F] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
             aria-label={closeDisabled ? 'Close dialog (unavailable while processing)' : 'Close dialog'}
           >
-            <X className="h-4 w-4" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        <div className="max-h-[72vh] overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         {footer ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-3xl border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#EAF0EE] bg-[#F8FBF9] px-5 py-4 sm:px-6">
             {footer}
           </div>
         ) : null}

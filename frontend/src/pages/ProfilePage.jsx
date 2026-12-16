@@ -113,7 +113,7 @@ export function ProfilePage() {
             </CardBody>
           </Card>
 
-          <Card>
+          <Card id="account-settings" className="scroll-mt-24">
             <CardHeader title="Change password" icon={KeyRound} description="Use at least 8 characters with a letter and a number." />
             <CardBody>
               <form onSubmit={onSubmit} className="space-y-4" noValidate>

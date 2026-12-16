@@ -572,16 +572,16 @@ export function TechnicianWorkspace({ user, onSignOut }) {
             subtitle="Accept assignments, record work and submit resolutions"
             navItems={[
                 { href: '#overview', label: 'Dashboard' },
-                ...navigationItems.map(({ id, label }) => ({ href: `#${id}`, label })),
+                ...navigationItems.filter(({ id }) => id !== 'overview').map(({ id, label }) => ({ href: `#${id}`, label })),
                 { href: '/notifications', label: 'Notifications' },
                 { href: '/profile', label: 'Profile' },
-                { href: '/profile', label: 'Settings' },
+                { href: '/profile#account-settings', label: 'Settings' },
             ]}
             searchPlaceholder="Search assignments"
         >
             <main id="overview" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
                 <div className="min-w-0 space-y-6">
-                    <section id="overview" className="scroll-mt-24">
+                    <section className="scroll-mt-24">
                         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                             <div>
                                 <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0b533b]">Technician workspace</p>

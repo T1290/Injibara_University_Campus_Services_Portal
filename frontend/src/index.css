@@ -20,21 +20,29 @@
   --color-gold-100: #faf1c8;
   --color-gold-200: #f4e08f;
   --color-gold-300: #d9c29f;
-  --color-gold-400: #e3b534;
+  --color-gold-400: #EAB308;
   --color-gold-500: #c9a227;
   --color-gold-600: #a87f1d;
   --color-gold-700: #855f1a;
   --color-gold-800: #6f4c1c;
   --color-gold-900: #5f3f1d;
 
-  --color-canvas: #f8fafc;
-  --color-ink: #0f172a;
+  --color-canvas: #F4F7F6;
+  --color-ink: #10233F;
+  --color-primary-green: #064E3B;
+  --color-deep-green: #043F30;
+  --color-secondary-green: #087A55;
+  --color-hover-green: #075C43;
+  --color-light-green: #EAF5EF;
+  --color-ui-border: #E2E8F0;
+  --color-secondary-text: #64748B;
 
   --shadow-panel: 0 1px 2px rgba(15, 23, 42, 0.04), 0 16px 40px -28px rgba(15, 23, 42, 0.22);
   --shadow-lift: 0 24px 50px -28px rgba(0, 96, 69, 0.45);
 
   --animate-slide-up: slide-up 0.28s ease-out both;
   --animate-fade-in: fade-in 0.2s ease-out both;
+  --shadow-card: 0 2px 8px rgba(15, 35, 50, 0.05);
 
   @keyframes slide-up {
     0% {
@@ -58,8 +66,8 @@
 }
 
 :root {
-  color: #0f172a;
-  background: #f8fafc;
+  color: #10233F;
+  background: #F4F7F6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -123,11 +131,11 @@ textarea:focus-visible {
 
 @layer components {
   .table-shell {
-    @apply w-full text-left text-sm;
+    @apply w-full min-w-full text-left text-sm;
   }
 
   .table-shell thead {
-    @apply bg-slate-50/80 text-[11px] uppercase tracking-[0.08em] text-slate-500;
+    @apply bg-[#f8fbf9] text-[11px] uppercase tracking-[0.08em] text-[#64748B];
   }
 
   .table-shell th {
@@ -135,19 +143,34 @@ textarea:focus-visible {
   }
 
   .table-shell td {
-    @apply border-t border-slate-100 px-4 py-3.5 align-middle;
+    @apply border-t border-[#eef3f1] px-4 py-3.5 align-middle text-[#10233F];
   }
 
   .table-shell tbody tr {
-    @apply transition hover:bg-inu-50/60;
+    @apply transition-colors hover:bg-[#f6faf8];
   }
 
   .field-label {
-    @apply text-[13px] font-semibold text-slate-700;
+    @apply text-[13px] font-semibold text-[#334155];
   }
 
   .link {
-    @apply font-semibold text-inu-700 underline-offset-4 transition hover:text-inu-900 hover:underline;
+    @apply font-semibold text-[#064E3B] underline-offset-4 transition hover:text-[#043F30] hover:underline;
+  }
+
+  .surface-card {
+    @apply rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,35,50,0.05)];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 

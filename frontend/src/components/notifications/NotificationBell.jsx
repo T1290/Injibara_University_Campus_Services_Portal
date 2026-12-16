@@ -11,6 +11,7 @@ export default function NotificationBell() {
   const [data, setData] = useState({ items: [], unreadCount: 0, pagination: null });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
   const containerRef = useRef(null);
 
   const load = async () => {
@@ -46,13 +47,27 @@ export default function NotificationBell() {
   };
 
   const markRead = async (notificationId) => {
-    await notificationApi.markRead(notificationId);
-    await load();
+    setActionBusy(true);
+    try {
+      await notificationApi.markRead(notificationId);
+      await load();
+    } catch {
+      setError('Could not mark this notification as read.');
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const markAllRead = async () => {
-    await notificationApi.markAllRead();
-    await load();
+    setActionBusy(true);
+    try {
+      await notificationApi.markAllRead();
+      await load();
+    } catch {
+      setError('Could not mark all notifications as read.');
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   return (
@@ -80,7 +95,7 @@ export default function NotificationBell() {
               <button
                 type="button"
                 onClick={() => void markAllRead()}
-                disabled={data.unreadCount === 0}
+                disabled={data.unreadCount === 0 || actionBusy}
                 aria-label="Mark all notifications read"
                 className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-40"
               >
@@ -99,40 +114,48 @@ export default function NotificationBell() {
 
           {loading ? (
             <p className="p-4 text-center text-xs text-slate-500">Loading...</p>
-          ) : error ? (
-            <p className="p-4 text-center text-xs text-rose-600">{error}</p>
-          ) : data.items.length === 0 ? (
-            <p className="p-4 text-center text-xs text-slate-500">No notifications yet.</p>
           ) : (
-            <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-              {data.items.map((item) => (
-                <li key={item.id} className={`flex gap-2 py-2.5 ${item.isRead ? '' : 'bg-inu-50/40'}`}>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-slate-800">{item.title}</p>
-                    <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{item.message}</p>
-                    <p className="mt-0.5 text-[10px] text-slate-400">{formatDateTime(item.createdAt)}</p>
-                  </div>
-                  {!item.isRead && (
-                    <button
-                      type="button"
-                      onClick={() => void markRead(item.id)}
-                      className="self-start rounded-lg px-1.5 py-1 text-[10px] font-bold text-inu-700 hover:bg-inu-50"
-                    >
-                      Mark read
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+            <>
+              {error ? (
+                <p role="alert" className="mb-2 rounded-lg bg-rose-50 px-2 py-1.5 text-[11px] font-medium text-rose-700">
+                  {error}
+                </p>
+              ) : null}
+              {data.items.length === 0 ? (
+                <p className="p-4 text-center text-xs text-slate-500">No notifications yet.</p>
+              ) : (
+                <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                  {data.items.map((item) => (
+                    <li key={item.id} className={`flex gap-2 py-2.5 ${item.isRead ? '' : 'bg-inu-50/40'}`}>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-slate-800">{item.title}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{item.message}</p>
+                        <p className="mt-0.5 text-[10px] text-slate-400">{formatDateTime(item.createdAt)}</p>
+                      </div>
+                      {!item.isRead && (
+                        <button
+                          type="button"
+                          onClick={() => void markRead(item.id)}
+                          disabled={actionBusy}
+                          className="self-start rounded-lg px-1.5 py-1 text-[10px] font-bold text-inu-700 hover:bg-inu-50 disabled:opacity-40"
+                        >
+                          Mark read
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-          <Link
-            to="/notifications"
-            onClick={() => setOpen(false)}
-            className="mt-2 block rounded-xl bg-slate-50 py-2 text-center text-xs font-bold text-inu-700 hover:bg-slate-100"
-          >
-            View all notifications
-          </Link>
+              <Link
+                to="/notifications"
+                onClick={() => setOpen(false)}
+                className="mt-2 block rounded-xl bg-slate-50 py-2 text-center text-xs font-bold text-inu-700 hover:bg-slate-100"
+              >
+                View all notifications
+              </Link>
+            </>
+          )}
         </div>
       )}
     </div>

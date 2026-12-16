@@ -16,13 +16,13 @@ export default function Pagination({ meta, page, onPageChange, itemLabel = 'item
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-slate-500">
-        Showing <span className="font-semibold text-slate-700">{start}</span>–
-        <span className="font-semibold text-slate-700">{end}</span> of{' '}
-        <span className="font-semibold text-slate-700">{total}</span> {itemLabel}
+    <div className="flex flex-col gap-3 border-t border-[#EAF0EE] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <p className="text-xs text-[#64748B]">
+        Showing <span className="font-semibold text-[#10233F]">{start}</span>–
+        <span className="font-semibold text-[#10233F]">{end}</span> of{' '}
+        <span className="font-semibold text-[#10233F]">{total}</span> {itemLabel}
       </p>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <Button
           size="sm"
           variant="secondary"
@@ -38,10 +38,10 @@ export default function Pagination({ meta, page, onPageChange, itemLabel = 'item
             key={pageNumber}
             type="button"
             onClick={() => onPageChange(pageNumber)}
-            className={`h-9 min-w-9 rounded-lg px-2 text-xs font-semibold transition ${
+            className={`h-9 min-w-9 rounded-lg px-2 text-xs font-semibold transition-colors motion-reduce:transition-none ${
               pageNumber === page
-                ? 'bg-inu-700 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#064E3B] text-white shadow-sm'
+                : 'text-[#475569] hover:bg-[#F4F7F6] hover:text-[#10233F]'
             }`}
             aria-current={pageNumber === page ? 'page' : undefined}
           >

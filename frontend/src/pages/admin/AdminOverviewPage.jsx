@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
@@ -16,6 +15,7 @@ import { reportApi } from '@/services/reportApi';
 import { getApiErrorMessage } from '@/services/api';
 import { ErrorAlert, LoadingState, StatusBadge } from '@/components/admin/AdminUi';
 import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
+import AnalyticsSummary from '@/components/reports/AnalyticsCards';
 
 const PERIODS = [
   { label: '7 Days', days: 7 },
@@ -23,9 +23,9 @@ const PERIODS = [
   { label: '90 Days', days: 90 },
 ];
 
-function StatCard({ label, value, support, icon: Icon, accent }) {
-  return (
-    <article className={`relative overflow-hidden rounded-2xl border border-[#e0ebe5] border-l-4 bg-white p-5 shadow-sm ${accent}`}>
+function StatCard({ label, value, support, icon: Icon, accent, to }) {
+  const content = (
+    <>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#6d7f8e]">{label}</p>
@@ -36,134 +36,19 @@ function StatCard({ label, value, support, icon: Icon, accent }) {
         </span>
       </div>
       <p className="mt-3 text-xs leading-5 text-[#66798a]">{support}</p>
-    </article>
+    </>
   );
-}
-
-function RequestActivityChart({ trends, period }) {
-  const width = 720;
-  const height = 230;
-  const chartTop = 24;
-  const chartBottom = 188;
-  const chartLeft = 44;
-  const chartRight = 700;
-  const maxValue = Math.max(1, ...trends.flatMap((item) => [item.submitted ?? 0, item.resolved ?? 0]));
-  const step = trends.length > 1 ? (chartRight - chartLeft) / (trends.length - 1) : 0;
-  const points = trends.map((item, index) => ({
-    x: chartLeft + index * step,
-    y: chartBottom - ((item.submitted ?? 0) / maxValue) * (chartBottom - chartTop),
-  }));
-  const resolvedPoints = trends.map((item, index) => ({
-    x: chartLeft + index * step,
-    y: chartBottom - ((item.resolved ?? 0) / maxValue) * (chartBottom - chartTop),
-  }));
-  const submittedLine = points.map((point) => `${point.x},${point.y}`).join(' ');
-  const resolvedLine = resolvedPoints.map((point) => `${point.x},${point.y}`).join(' ');
-  const areaPath = points.length
-    ? `M ${points[0].x} ${chartBottom} L ${points.map((point) => `${point.x} ${point.y}`).join(' L ')} L ${points.at(-1).x} ${chartBottom} Z`
-    : '';
-
-  return (
-    <section className="rounded-2xl border border-[#e0ebe5] bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 text-base font-bold text-[#10233F]">
-            <Activity className="h-4.5 w-4.5 text-[#0b533b]" aria-hidden="true" />
-            Request Activity
-          </h3>
-          <p className="mt-1 text-xs text-[#6d7f8e]">Submitted and resolved requests</p>
-        </div>
-        <span className="rounded-lg border border-[#dde7e2] bg-[#f8fbf9] px-3 py-1.5 text-xs font-semibold text-[#4f6272]">
-          {period}
-        </span>
-      </div>
-
-      {trends.length === 0 ? (
-        <div className="mt-5 grid min-h-[230px] place-items-center rounded-xl bg-[#f8fbf9] text-sm text-[#6d7f8e]">
-          No request activity for this period.
-        </div>
-      ) : (
-        <div className="mt-4 overflow-x-auto">
-          <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Request activity line chart" className="min-w-[600px] w-full">
-            {[0, 1, 2, 3, 4].map((line) => {
-              const y = chartTop + ((chartBottom - chartTop) / 4) * line;
-              return <line key={line} x1={chartLeft} x2={chartRight} y1={y} y2={y} stroke="#e6eee9" strokeWidth="1" />;
-            })}
-            <path d={areaPath} fill="#16A05D" fillOpacity="0.12" />
-            <polyline points={submittedLine} fill="none" stroke="#0b533b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            <polyline points={resolvedLine} fill="none" stroke="#86bfa2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            {points.map((point, index) => (
-              <g key={trends[index].month || index}>
-                <circle cx={point.x} cy={point.y} r="4" fill="#0b533b" />
-                <circle cx={resolvedPoints[index].x} cy={resolvedPoints[index].y} r="3" fill="#86bfa2" />
-                <text x={point.x} y="218" textAnchor="middle" fontSize="11" fill="#66798a">
-                  {trends[index].label || trends[index].month}
-                </text>
-              </g>
-            ))}
-          </svg>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function StatusDistribution({ entries }) {
-  const total = entries.reduce((sum, entry) => sum + entry.count, 0);
-  const segments = [
-    { label: 'In Progress', color: '#16A05D', statuses: ['ASSIGNED', 'IN_PROGRESS', 'ESCALATED', 'REOPENED'] },
-    { label: 'Pending', color: '#EAB308', statuses: ['SUBMITTED', 'UNDER_REVIEW', 'AWAITING_INFORMATION'] },
-    { label: 'Completed', color: '#3B82A0', statuses: ['RESOLVED', 'CLOSED'] },
-    { label: 'Rejected', color: '#DC2626', statuses: ['REJECTED'] },
-  ].map((segment) => ({
-    ...segment,
-    count: entries
-      .filter((entry) => segment.statuses.includes(entry.status))
-      .reduce((sum, entry) => sum + entry.count, 0),
-  }));
-
-  let cursor = 0;
-  const stops = segments.map((segment) => {
-    const start = cursor;
-    const end = total > 0 ? cursor + (segment.count / total) * 360 : cursor;
-    cursor = end;
-    return `${segment.color} ${start}deg ${end}deg`;
-  });
-
-  return (
-    <section className="rounded-2xl border border-[#e0ebe5] bg-white p-5 shadow-sm">
-      <h3 className="text-base font-bold text-[#10233F]">Requests by Status</h3>
-      <p className="mt-1 text-xs text-[#6d7f8e]">Current workflow distribution</p>
-      <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:justify-center">
-        <div
-          className="relative h-44 w-44 shrink-0 rounded-full"
-          style={{ background: total > 0 ? `conic-gradient(${stops.join(',')})` : '#edf2ef' }}
-          role="img"
-          aria-label={`${total} total requests`}
-        >
-          <div className="absolute inset-[28px] grid place-items-center rounded-full bg-white text-center">
-            <div>
-              <strong className="block text-2xl text-[#10233F]">{total}</strong>
-              <span className="text-xs text-[#6d7f8e]">Total</span>
-            </div>
-          </div>
-        </div>
-        <div className="w-full max-w-[220px] space-y-2.5">
-          {segments.map((segment) => {
-            const percentage = total > 0 ? Math.round((segment.count / total) * 100) : 0;
-            return (
-              <div key={segment.label} className="flex items-center justify-between gap-3 text-xs">
-                <span className="flex items-center gap-2 font-semibold text-[#10233F]">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: segment.color }} />
-                  {segment.label}
-                </span>
-                <span className="font-bold text-[#4f6272]">{segment.count} · {percentage}%</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+  const classes = `relative overflow-hidden rounded-2xl border border-[#e0ebe5] border-l-4 bg-white p-5 shadow-sm ${accent} ${
+    to
+      ? 'transition hover:border-[#9FCDB8] hover:shadow-[0_10px_24px_rgba(15,35,50,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55] motion-reduce:transition-none'
+      : ''
+  }`;
+  return to ? (
+    <Link to={to} className={classes} aria-label={`${label}: ${value}. ${support}`}>
+      {content}
+    </Link>
+  ) : (
+    <article className={classes}>{content}</article>
   );
 }
 
@@ -173,6 +58,7 @@ export function AdminOverviewPage() {
   const [recentAuditLogs, setRecentAuditLogs] = useState([]);
   const [activity, setActivity] = useState([]);
   const [statusDistribution, setStatusDistribution] = useState([]);
+  const [categoryDistribution, setCategoryDistribution] = useState([]);
   const [period, setPeriod] = useState(PERIODS[1]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -199,6 +85,7 @@ export function AdminOverviewPage() {
       setRecentAuditLogs(audit.items ?? []);
       setActivity(Array.isArray(report.trends) ? report.trends : overview.charts?.monthlyActivity ?? []);
       setStatusDistribution(report.distributions?.byStatus ?? overview.charts?.requestsByStatus ?? []);
+      setCategoryDistribution(report.distributions?.byCategory ?? overview.charts?.requestsByCategory ?? []);
     } catch (loadError) {
       setError(getApiErrorMessage(loadError));
     } finally {
@@ -263,10 +150,10 @@ export function AdminOverviewPage() {
       </section>
 
       <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Users" value={summary.totalUsers} support={`${summary.activeUsers} active · ${summary.inactiveUsers} inactive · ${summary.suspendedUsers} suspended`} icon={Users} accent="border-l-[#0b533b]" />
-        <StatCard label="Active Users" value={summary.activeUsers} support="Accounts permitted to authenticate" icon={UserCheck} accent="border-l-[#16A05D]" />
-        <StatCard label="Service Requests" value={summary.totalRequests} support={`${summary.rejectedRequests} rejected requests`} icon={ClipboardList} accent="border-l-[#3B82A0]" />
-        <StatCard label="Pending Requests" value={summary.pendingRequests} support="Submitted, under review, or awaiting information" icon={Clock3} accent="border-l-[#EAB308]" />
+        <StatCard label="Total Users" value={summary.totalUsers} support={`${summary.activeUsers} active · ${summary.inactiveUsers} inactive · ${summary.suspendedUsers} suspended`} icon={Users} accent="border-l-[#0b533b]" to="/workspace/users" />
+        <StatCard label="Active Users" value={summary.activeUsers} support="Accounts permitted to authenticate" icon={UserCheck} accent="border-l-[#16A05D]" to="/workspace/users" />
+        <StatCard label="Service Requests" value={summary.totalRequests} support={`${summary.rejectedRequests} rejected requests`} icon={ClipboardList} accent="border-l-[#3B82A0]" to="/workspace/requests" />
+        <StatCard label="Pending Requests" value={summary.pendingRequests} support="Submitted, under review, or awaiting information" icon={Clock3} accent="border-l-[#EAB308]" to="/workspace/requests" />
       </section>
 
       <section className="flex flex-wrap items-center justify-end gap-2">
@@ -286,10 +173,12 @@ export function AdminOverviewPage() {
         ))}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.55fr_0.75fr]">
-        <RequestActivityChart trends={activity} period={period.label} />
-        <StatusDistribution entries={statusDistribution} />
-      </div>
+      <AnalyticsSummary
+        byStatus={statusDistribution}
+        byCategory={categoryDistribution}
+        trends={activity}
+        loading={loading}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="overflow-hidden rounded-2xl border border-[#e0ebe5] bg-white shadow-sm">

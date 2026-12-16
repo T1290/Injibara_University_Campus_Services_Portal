@@ -44,10 +44,6 @@ const NAV_GROUPS = [
             { to: '/workspace/settings', label: 'Settings', icon: Settings },
         ],
     },
-    {
-        title: 'Account',
-        items: [],
-    },
 ];
 const ROUTE_TITLES = [
     { path: '/workspace/users', title: 'User Management' },
@@ -97,6 +93,8 @@ export function AdminLayout() {
     const notifRef = useRef(null);
     const profileRef = useRef(null);
     const searchRef = useRef(null);
+    const mobileCloseRef = useRef(null);
+    const drawerReturnFocusRef = useRef(null);
     const searchResults = useMemo(() => {
         const term = navSearch.trim().toLowerCase();
         if (!term)
@@ -142,6 +140,24 @@ export function AdminLayout() {
         document.addEventListener('mousedown', onOutsideClick);
         return () => document.removeEventListener('mousedown', onOutsideClick);
     }, [setNotifOpen, setProfileOpen]);
+    useEffect(() => {
+        if (mobileOpen) {
+            drawerReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            mobileCloseRef.current?.focus();
+        }
+        else if (drawerReturnFocusRef.current) {
+            const previous = drawerReturnFocusRef.current;
+            drawerReturnFocusRef.current = null;
+            if (document.contains(previous)) previous.focus();
+        }
+    }, [mobileOpen]);
+    useEffect(() => {
+        const handleEscape = (event) => {
+            if (event.key === 'Escape') setMobileOpen(false);
+        };
+        document.addEventListener('keydown', handleEscape);
+        return () => document.removeEventListener('keydown', handleEscape);
+    }, [setMobileOpen]);
     const toggleCollapsed = () => {
         setCollapsed((prev) => {
             const next = !prev;
@@ -174,9 +190,9 @@ export function AdminLayout() {
             .map((p) => p.charAt(0).toUpperCase())
             .join('');
     }, [user?.fullName]);
-    const renderSidebarContent = (isMobile) => (<div className="flex h-full flex-col bg-[#084733] text-emerald-50">
+    const renderSidebarContent = (isMobile) => (<div className="flex h-full flex-col bg-[#064E3B] text-emerald-50">
       {/* University Brand Header */}
-      <div className={`flex items-center border-b border-white/10 px-4 py-4 ${!isMobile && collapsed ? 'justify-center' : 'justify-between gap-3'}`}>
+      <div className={`flex items-center border-b border-[#043F30] bg-[#043F30]/35 px-4 py-4 ${!isMobile && collapsed ? 'justify-center' : 'justify-between gap-3'}`}>
         <Link to="/workspace" className="flex min-w-0 items-center gap-3 focus-visible:rounded-lg">
           <img src={universityLogo} alt="Injibara University" className="h-10 w-10 shrink-0 rounded-full bg-white p-0.5 object-contain"/>
           {(isMobile || !collapsed) && (<div className="min-w-0">
@@ -186,10 +202,10 @@ export function AdminLayout() {
               <p className="truncate text-[11px] font-medium text-emerald-200/90">
                 System Administration
               </p>
-              <span className="mt-1.5 block h-0.5 w-8 rounded-full bg-gold-400" aria-hidden="true"/>
+              <span className="mt-1.5 block h-0.5 w-8 rounded-full bg-[#EAB308]" aria-hidden="true"/>
             </div>)}
         </Link>
-        {isMobile && (<button type="button" onClick={() => setMobileOpen(false)} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-emerald-100 hover:bg-white/10">
+        {isMobile && (<button ref={mobileCloseRef} type="button" onClick={() => setMobileOpen(false)} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-emerald-100 transition-colors hover:bg-[#075C43] hover:text-white">
             <X className="h-5 w-5"/>
           </button>)}
       </div>
@@ -205,8 +221,8 @@ export function AdminLayout() {
                 const Icon = item.icon;
                 const showBadge = item.to === '/workspace/notifications' && unreadCount > 0;
                 return (<li key={item.to}>
-                    <NavLink to={item.to} end={item.end} onClick={closeNavigationMenus} title={!isMobile && collapsed ? item.label : undefined} className={({ isActive }) => `group flex items-center rounded-xl px-3 py-2.5 text-sm font-medium transition ${!isMobile && collapsed ? 'justify-center' : 'justify-between gap-3'} ${isActive
-                        ? 'relative bg-[#087A55] text-white shadow-sm font-semibold before:absolute before:left-0 before:h-5 before:w-1 before:rounded-r-full before:bg-gold-400'
+                    <NavLink to={item.to} end={item.end} onClick={closeNavigationMenus} title={!isMobile && collapsed ? item.label : undefined} className={({ isActive }) => `group flex items-center rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 ease-out motion-reduce:transition-none ${!isMobile && collapsed ? 'justify-center' : 'justify-between gap-3'} ${isActive
+                        ? 'relative bg-[#087A55] text-white shadow-sm font-semibold before:absolute before:left-0 before:h-5 before:w-1 before:rounded-r-full before:bg-[#EAB308]'
                         : 'text-emerald-50/90 hover:bg-[#075C43] hover:text-white'}`}>
                       <span className="flex min-w-0 items-center gap-3">
                         <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true"/>
@@ -223,8 +239,8 @@ export function AdminLayout() {
       </nav>
 
       {/* Sign Out Button */}
-      <div className="border-t border-white/10 p-3">
-        <button type="button" onClick={() => setLogoutOpen(true)} title={!isMobile && collapsed ? 'Sign Out' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100 transition hover:bg-white/10 hover:text-white ${!isMobile && collapsed ? 'justify-center' : ''}`}>
+      <div className="border-t border-[#043F30] bg-[#043F30]/35 p-3">
+        <button type="button" onClick={() => setLogoutOpen(true)} title={!isMobile && collapsed ? 'Sign Out' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100 transition-colors duration-200 hover:bg-[#075C43] hover:text-white motion-reduce:transition-none ${!isMobile && collapsed ? 'justify-center' : ''}`}>
           <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden="true"/>
           {(isMobile || !collapsed) && <span>Sign Out</span>}
         </button>
@@ -233,13 +249,13 @@ export function AdminLayout() {
     return (<>
       <div className="flex min-h-screen bg-[#f4f7f6] text-[#0f233a]">
       {/* Desktop Collapsible Sidebar */}
-      <aside className={`hidden shrink-0 transition-all duration-200 lg:block ${collapsed ? 'w-[76px]' : 'w-[290px]'}`}>
+      <aside className={`hidden shrink-0 transition-all duration-200 lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}>
         <div className="sticky top-0 h-screen">{renderSidebarContent(false)}</div>
       </aside>
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (<div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-[#0f233a]/50" onClick={() => setMobileOpen(false)}/>
+          <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-[#10233F]/50" onClick={() => setMobileOpen(false)}/>
           <aside className="relative z-10 h-full w-[272px] max-w-[85vw] shadow-2xl">
             {renderSidebarContent(true)}
           </aside>

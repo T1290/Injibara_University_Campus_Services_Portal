@@ -7,7 +7,6 @@ import {
   formatCount,
   formatHours,
   formatPercent,
-  maxTrendValue,
   normalizeAssignmentReport,
   normalizeOverview,
   normalizeResolutionPerformance,
@@ -20,39 +19,9 @@ import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import LoadingState from '@/components/ui/LoadingState';
 import Badge from '@/components/ui/Badge';
+import AnalyticsSummary from '@/components/reports/AnalyticsCards';
 
 const EMPTY_FILTERS = { from: '', to: '' };
-
-function DistributionList({ title, entries, labelKey }) {
-  const max = Math.max(1, ...entries.map((entry) => entry.count ?? 0));
-  return (
-    <div>
-      <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">{title}</h4>
-      {entries.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">No data for this period.</p>
-      ) : (
-        <ul className="mt-2 space-y-2">
-          {entries.slice(0, 8).map((entry) => (
-            <li key={`${entry[labelKey]}-${entry.id ?? entry.name ?? entry.status ?? entry.priority}`}>
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate font-medium text-slate-700">
-                  {entry.name ?? entry.status ?? entry.priority ?? 'Unknown'}
-                </span>
-                <span className="font-bold text-slate-900">{formatCount(entry.count)}</span>
-              </div>
-              <div className="mt-1 h-1.5 rounded-full bg-slate-100" aria-hidden="true">
-                <div
-                  className="h-1.5 rounded-full bg-inu-600"
-                  style={{ width: `${Math.round(((entry.count ?? 0) / max) * 100)}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 export default function ReportsOverview({
   title = 'Service reports',
@@ -145,7 +114,6 @@ export default function ReportsOverview({
   const summary = report?.summary ?? {};
   const distributions = report?.distributions ?? { byStatus: [], byCategory: [], byLocation: [] };
   const trends = report?.trends ?? [];
-  const trendMax = maxTrendValue(trends);
 
   return (
     <section className="space-y-4">
@@ -199,43 +167,11 @@ export default function ReportsOverview({
             <StatCard label="Completion rate" value={formatPercent(summary.completionRatePercent)} tone="green" hint="Closed / eligible requests" />
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Card>
-              <CardHeader title="Requests by status" description="Current lifecycle distribution for the selected period." />
-              <CardBody>
-                <DistributionList title="Status" entries={distributions.byStatus} labelKey="status" />
-              </CardBody>
-            </Card>
-
-            <Card>
-              <CardHeader title="Requests by category" description="Service areas with the most requests." />
-              <CardBody>
-                <DistributionList title="Category" entries={distributions.byCategory} labelKey="name" />
-              </CardBody>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader title="Monthly trends" description="Submitted versus resolved requests over the last six months." />
-            <CardBody>
-              {trends.length === 0 ? (
-                <p className="text-sm text-slate-500">No trend data for this period.</p>
-              ) : (
-                <div className="flex items-end gap-3 overflow-x-auto pb-2" role="img" aria-label="Monthly submitted and resolved request counts">
-                  {trends.map((entry) => (
-                    <div key={entry.month} className="flex min-w-12 flex-col items-center gap-1">
-                      <div className="flex h-32 items-end gap-1">
-                        <div title={`${entry.label}: ${entry.submitted} submitted`} className="w-3 rounded-t bg-slate-800" style={{ height: `${Math.max(2, Math.round((entry.submitted / trendMax) * 100))}%` }} />
-                        <div title={`${entry.label}: ${entry.resolved} resolved`} className="w-3 rounded-t bg-inu-600" style={{ height: `${Math.max(2, Math.round((entry.resolved / trendMax) * 100))}%` }} />
-                      </div>
-                      <span className="text-[10px] font-semibold text-slate-600">{entry.label}</span>
-                      <span className="text-[10px] text-slate-400">{entry.submitted}/{entry.resolved}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardBody>
-          </Card>
+          <AnalyticsSummary
+            byStatus={distributions.byStatus}
+            byCategory={distributions.byCategory}
+            trends={trends}
+          />
 
           {extrasError && <Alert type="warning">{extrasError}</Alert>}
 

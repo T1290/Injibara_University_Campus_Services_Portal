@@ -2,9 +2,9 @@ import { cn } from '../../utils/cn';
 
 export function Field({ label, htmlFor, error, hint, required, children, className }) {
   return (
-    <div className={cn('space-y-1.5', className)}>
+    <div className={cn('min-w-0 space-y-1.5', className)}>
       {label ? (
-        <label htmlFor={htmlFor} className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <label htmlFor={htmlFor} className="flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.04em] text-[#475569]">
           {label}
           {required ? <span className="text-rose-500">*</span> : null}
         </label>
@@ -15,19 +15,19 @@ export function Field({ label, htmlFor, error, hint, required, children, classNa
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-slate-500">{hint}</p>
+        <p className="text-xs leading-5 text-[#64748B]">{hint}</p>
       ) : null}
     </div>
   );
 }
 
 const base =
-  'w-full rounded-xl border bg-white text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-0 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500';
+  'w-full min-w-0 rounded-xl border bg-white text-sm text-[#10233F] placeholder:text-[#94A3B8] shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-0 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500';
 
 function stateClasses(invalid) {
   return invalid
     ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-200'
-    : 'border-slate-300 focus:border-inu-500 focus:ring-inu-200';
+    : 'border-[#E2E8F0] focus:border-[#087A55] focus:ring-[#DDF1E6]';
 }
 
 export function Input({ className, invalid, ...props }) {

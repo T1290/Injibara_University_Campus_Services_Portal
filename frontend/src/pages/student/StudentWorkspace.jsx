@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
     CalendarDays,
     Ban,
     CheckCircle2,
     ClipboardList,
     Clock3,
+    Bell,
     Eye,
     FilePlus2,
     MapPin,
@@ -12,6 +14,8 @@ import {
     Search,
 } from 'lucide-react';
 import { assignmentApi } from '@/services/assignmentApi';
+import { notificationApi } from '@/services/notificationApi';
+import { normalizeNotificationList } from '@/utils/notificationHelpers';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import ActiveNotices from '@/components/notices/ActiveNotices';
 import RoleWorkspaceLayout from '@/layouts/RoleWorkspaceLayout';
@@ -187,10 +191,86 @@ export function StudentWorkspace({ user, onSignOut }) {
     const [clarificationFormError, setClarificationFormError] = useState('');
     const [clarificationSuccess, setClarificationSuccess] = useState('');
     const [respondingClarificationId, setRespondingClarificationId] = useState(null);
+    const [studentOverview, setStudentOverview] = useState({
+        total: 0,
+        pending: 0,
+        active: 0,
+        completed: 0,
+    });
+    const [recentRequests, setRecentRequests] = useState([]);
+    const [recentNotifications, setRecentNotifications] = useState([]);
+    const [overviewLoading, setOverviewLoading] = useState(true);
+    const [overviewError, setOverviewError] = useState('');
     const catalogPromiseRef = useRef(null);
     const listPromiseRef = useRef(null);
     const detailPromiseRef = useRef(null);
     const submitLockRef = useRef(false);
+
+    useEffect(() => {
+        let current = true;
+
+        const lifecycleStatuses = [
+            'SUBMITTED',
+            'UNDER_REVIEW',
+            'AWAITING_INFORMATION',
+            'ASSIGNED',
+            'IN_PROGRESS',
+            'ESCALATED',
+            'REOPENED',
+            'RESOLVED',
+            'CLOSED',
+            'REJECTED',
+            'CANCELLED',
+        ];
+
+        Promise.all([
+            Promise.all(lifecycleStatuses.map((status) =>
+                assignmentApi.listRequests({ page: 1, pageSize: 1, status }),
+            )),
+            assignmentApi.listRequests({ page: 1, pageSize: 5 }),
+            notificationApi.list({ page: 1, pageSize: 5 }),
+        ])
+            .then(([statusResults, recent, notifications]) => {
+                if (!current)
+                    return;
+                const totalsByStatus = Object.fromEntries(
+                    lifecycleStatuses.map((status, index) => [
+                        status,
+                        statusResults[index]?.pagination?.total ?? 0,
+                    ]),
+                );
+                setStudentOverview({
+                    total: recent.pagination?.total ?? 0,
+                    pending: ['SUBMITTED', 'UNDER_REVIEW', 'AWAITING_INFORMATION'].reduce(
+                        (sum, status) => sum + (totalsByStatus[status] ?? 0),
+                        0,
+                    ),
+                    active: ['ASSIGNED', 'IN_PROGRESS', 'ESCALATED', 'REOPENED'].reduce(
+                        (sum, status) => sum + (totalsByStatus[status] ?? 0),
+                        0,
+                    ),
+                    completed: ['RESOLVED', 'CLOSED'].reduce(
+                        (sum, status) => sum + (totalsByStatus[status] ?? 0),
+                        0,
+                    ),
+                });
+                setRecentRequests(Array.isArray(recent.items) ? recent.items.slice(0, 5) : []);
+                setRecentNotifications(normalizeNotificationList(notifications).items);
+                setOverviewError('');
+            })
+            .catch((error) => {
+                if (current)
+                    setOverviewError(getApiErrorMessage(error));
+            })
+            .finally(() => {
+                if (current)
+                    setOverviewLoading(false);
+            });
+
+        return () => {
+            current = false;
+        };
+    }, [refreshKey]);
 
     useEffect(() => {
         let current = true;
@@ -535,11 +615,11 @@ export function StudentWorkspace({ user, onSignOut }) {
             subtitle="Student, instructor and administrative staff"
             navItems={[
                 { href: '#overview', label: 'Dashboard' },
-                { href: '#submit-request', label: 'Submit Request', onClick: openForm },
+                { label: 'Submit Request', onClick: openForm },
                 { href: '#student-requests-title', label: 'My Requests' },
                 { href: '/notifications', label: 'Notifications' },
                 { href: '/profile', label: 'Profile' },
-                { href: '/profile', label: 'Settings' },
+                { href: '/profile#account-settings', label: 'Settings' },
             ]}
             searchValue={search}
             onSearchChange={(value) => {
@@ -576,7 +656,7 @@ export function StudentWorkspace({ user, onSignOut }) {
                         { label: 'Profile and security', description: 'Review account details and password', icon: MapPin, to: '/profile' },
                     ]} />
                 </div>
-                <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <section className="hidden flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div>
                         <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0b533b]">Student services</p>
                         <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0f233a] sm:text-3xl">
@@ -607,41 +687,101 @@ export function StudentWorkspace({ user, onSignOut }) {
                     </div>
                 </section>
 
-                <div className="mb-3 flex justify-end"><NotificationBell /></div>
-<ActiveNotices className="mb-4" />
+                <ActiveNotices />
 {success && <SuccessBanner message={success} onDismiss={() => setSuccess('')} />}
                 {listError && <ErrorAlert message={listError} />}
+{overviewError && <ErrorAlert message={overviewError} />}
 
                 <section aria-label="My request summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <StatCard
-                        label="Matching requests"
-                        value={pagination.total}
-                        subtext="Total returned for the current filters"
-                        icon={<ClipboardList className="h-5 w-5" />}
-                        accent="navy"
-                    />
-                    <StatCard
-                        label="Needs review"
-                        value={reviewCount}
-                        subtext="On this page"
-                        icon={<Clock3 className="h-5 w-5" />}
-                        accent="amber"
-                    />
-                    <StatCard
-                        label="In progress"
-                        value={activeCount}
-                        subtext="On this page"
-                        icon={<MapPin className="h-5 w-5" />}
-                        accent="green"
-                    />
-                    <StatCard
-                        label="Completed"
-                        value={completedCount}
-                        subtext="On this page"
-                        icon={<CheckCircle2 className="h-5 w-5" />}
-                        accent="green"
-                    />
+                    <button type="button" onClick={() => { setStatusFilter(''); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-left">
+                        <StatCard label="Total Requests" value={overviewLoading ? '—' : studentOverview.total} subtext="All your submitted requests" icon={<ClipboardList className="h-5 w-5" />} accent="navy" />
+                    </button>
+                    <button type="button" onClick={() => { setStatusFilter('SUBMITTED'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-left">
+                        <StatCard label="Pending Requests" value={overviewLoading ? '—' : studentOverview.pending} subtext="Submitted or awaiting review" icon={<Clock3 className="h-5 w-5" />} accent="amber" />
+                    </button>
+                    <button type="button" onClick={() => { setStatusFilter('IN_PROGRESS'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-left">
+                        <StatCard label="In Progress" value={overviewLoading ? '—' : studentOverview.active} subtext="Assigned or actively worked" icon={<MapPin className="h-5 w-5" />} accent="green" />
+                    </button>
+                    <button type="button" onClick={() => { setStatusFilter('RESOLVED'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-left">
+                        <StatCard label="Completed Requests" value={overviewLoading ? '—' : studentOverview.completed} subtext="Resolved or closed" icon={<CheckCircle2 className="h-5 w-5" />} accent="green" />
+                    </button>
                 </section>
+
+                <div className="grid gap-5 xl:grid-cols-[1.55fr_0.75fr]">
+                    <section className="min-w-0 rounded-2xl border border-ui-border bg-white shadow-card">
+                        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                            <div>
+                                <h2 className="text-sm font-bold text-[#10233F]">Recent Requests</h2>
+                                <p className="mt-0.5 text-xs text-[#64748B]">Latest service requests from your account</p>
+                            </div>
+                            <Link to="#student-requests-title" className="text-xs font-bold text-[#064E3B] hover:underline">View All</Link>
+                        </div>
+                        {overviewLoading ? (
+                            <LoadingState label="Loading recent requests..." />
+                        ) : recentRequests.length === 0 ? (
+                            <EmptyState icon={<ClipboardList className="h-6 w-6" />} title="No recent requests" description="Submit a campus service request to begin tracking it here." />
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[620px] text-left text-xs">
+                                    <thead className="bg-[#F8FAF9] text-[11px] uppercase tracking-wide text-[#64748B]">
+                                        <tr>
+                                            <th className="px-5 py-3">Reference</th>
+                                            <th className="px-5 py-3">Request</th>
+                                            <th className="px-5 py-3">Category</th>
+                                            <th className="px-5 py-3">Priority</th>
+                                            <th className="px-5 py-3">Status</th>
+                                            <th className="px-5 py-3">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {recentRequests.map((request) => (
+                                            <tr key={request.id} className="text-[#10233F]">
+                                                <td className="whitespace-nowrap px-5 py-3 font-mono text-[11px] font-bold text-[#064E3B]">{request.referenceNumber}</td>
+                                                <td className="max-w-[180px] px-5 py-3">
+                                                    <p className="truncate font-semibold">{request.title}</p>
+                                                    <p className="mt-0.5 text-[11px] text-[#64748B]">{formatDateTime(request.submittedAt)}</p>
+                                                </td>
+                                                <td className="px-5 py-3 text-[#64748B]">{request.category?.name || 'Uncategorised'}</td>
+                                                <td className="px-5 py-3"><StatusBadge value={request.priority} /></td>
+                                                <td className="px-5 py-3"><StatusBadge value={request.status} /></td>
+                                                <td className="px-5 py-3">
+                                                    <button type="button" onClick={() => openDetails(request)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#DCE5E0] px-2.5 py-1.5 font-semibold text-[#064E3B] hover:bg-[#EAF5EF]">
+                                                        <Eye className="h-3.5 w-3.5" />View
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </section>
+
+                    <section className="min-w-0 rounded-2xl border border-ui-border bg-white p-5 shadow-card">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h2 className="flex items-center gap-2 text-sm font-bold text-[#10233F]"><Bell className="h-4 w-4 text-[#064E3B]" />Notifications</h2>
+                                <p className="mt-0.5 text-xs text-[#64748B]">Recent account updates</p>
+                            </div>
+                            <Link to="/notifications" className="text-xs font-bold text-[#064E3B] hover:underline">View All</Link>
+                        </div>
+                        {overviewLoading ? (
+                            <LoadingState label="Loading notifications..." />
+                        ) : recentNotifications.length === 0 ? (
+                            <p className="mt-5 rounded-xl bg-[#F8FAF9] px-4 py-5 text-sm text-[#64748B]">No notifications yet.</p>
+                        ) : (
+                            <ul className="mt-4 divide-y divide-slate-100">
+                                {recentNotifications.slice(0, 5).map((notification) => (
+                                    <li key={notification.id} className="py-3">
+                                        <p className="text-xs font-bold text-[#10233F]">{notification.title}</p>
+                                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#64748B]">{notification.message}</p>
+                                        <p className="mt-1 text-[11px] text-slate-400">{formatDateTime(notification.createdAt)}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                </div>
 
                 <section aria-labelledby="student-requests-title" className="space-y-4">
                     <div>

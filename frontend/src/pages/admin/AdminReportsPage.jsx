@@ -4,6 +4,8 @@ import { adminApi } from '@/services/adminApi';
 import { getApiErrorMessage } from '@/services/api';
 import { ErrorAlert, LoadingState, PageHeader, StatCard, } from '@/components/admin/AdminUi';
 import { formatEnumLabel } from '@/components/admin/adminFormatters';
+import { CategoryDistributionCard } from '@/components/reports/AnalyticsCards';
+import Button from '@/components/ui/Button';
 export function AdminReportsPage() {
     const [data, setData] = useState(null);
     const [from, setFrom] = useState('');
@@ -102,10 +104,9 @@ export function AdminReportsPage() {
             setTo(e.target.value);
         }} className="h-10 rounded-xl border border-[#d6e0e6] px-3 text-sm outline-none focus:border-[#0b533b]"/>
         </div>
-        <button type="button" onClick={() => void load()} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#dce8e1] bg-[#f8fbf9] px-4 text-sm font-semibold text-[#0f233a] hover:bg-slate-100">
-          <Filter className="h-4 w-4"/>
+        <Button type="button" onClick={() => void load()} icon={Filter} loading={loading} aria-label="Apply report date filters">
           Apply
-        </button>
+        </Button>
         {(from || to) && (<button type="button" onClick={() => {
                 setFrom('');
                 setTo('');
@@ -133,31 +134,14 @@ export function AdminReportsPage() {
 
           {/* Breakdowns */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-2xl border border-[#e0ebe5] bg-white p-6 shadow-xs">
-              <h3 className="text-base font-bold text-[#0f233a]">Requests by Category</h3>
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#e5eeea] text-[#5d7080]">
-                    <tr>
-                      <th className="py-2 font-bold">Category</th>
-                      <th className="py-2 text-right font-bold">Total</th>
-                      <th className="py-2 text-right font-bold">Open</th>
-                      <th className="py-2 text-right font-bold">Resolved</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#eaf1ed]">
-                    {data.byCategory.map((row) => (<tr key={row.id}>
-                        <td className="py-2.5 font-semibold text-[#0f233a]">{row.name}</td>
-                        <td className="py-2.5 text-right">{row.total}</td>
-                        <td className="py-2.5 text-right">{row.open}</td>
-                        <td className="py-2.5 text-right font-semibold text-[#0b533b]">
-                          {row.resolved}
-                        </td>
-                      </tr>))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            <CategoryDistributionCard
+              entries={data.byCategory.map((row) => ({
+                id: row.id,
+                name: row.name,
+                total: row.total,
+                secondary: `${row.resolved} resolved`,
+              }))}
+            />
 
             <section className="rounded-2xl border border-[#e0ebe5] bg-white p-6 shadow-xs">
               <h3 className="text-base font-bold text-[#0f233a]">Team Workload Summary</h3>

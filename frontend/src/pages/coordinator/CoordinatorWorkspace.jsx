@@ -251,7 +251,7 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
                 { href: '#assigned-work', label: 'Assigned Work' },
                 { href: '/notifications', label: 'Notifications' },
                 { href: '/profile', label: 'Profile' },
-                { href: '/profile', label: 'Settings' },
+                { href: '/profile#account-settings', label: 'Settings' },
             ]}
             searchPlaceholder="Search coordinator queue"
         >

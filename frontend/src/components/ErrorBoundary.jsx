@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { Link } from 'react-router-dom';
 
 /**
  * Reusable rendering error boundary. Shows a friendly fallback with recovery
@@ -40,12 +41,12 @@ export default class ErrorBoundary extends Component {
             >
               Try again
             </button>
-            <a
-              href="/workspace"
+            <Link
+              to="/workspace"
               className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
               Return to workspace
-            </a>
+            </Link>
           </div>
         </section>
       </main>

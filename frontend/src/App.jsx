@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 import { ProtectedRoute, RoleProtectedRoute, AuthLoading } from '@/components/RouteGuards';
 import { LoginPage } from '@/pages/LoginPage';
@@ -73,9 +73,9 @@ export default function App() {
       <Route path="*" element={<main className="grid min-h-screen place-items-center">
             <div>
               <h1 className="text-2xl font-bold">Page not found</h1>
-              <a className="mt-3 inline-block text-emerald-800 underline" href="/">
+              <Link className="mt-3 inline-block text-emerald-800 underline" to="/">
                 Return home
-              </a>
+              </Link>
             </div>
           </main>}/>
     </Routes>);

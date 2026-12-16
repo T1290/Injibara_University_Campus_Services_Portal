@@ -53,6 +53,8 @@ export default function RoleWorkspaceLayout({
   const [profileOpen, setProfileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const profileRef = useRef(null);
+  const mobileCloseRef = useRef(null);
+  const drawerReturnFocusRef = useRef(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
 
@@ -87,6 +89,31 @@ export default function RoleWorkspaceLayout({
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash]);
 
+  // React Router updates the hash but does not scroll to the anchor itself.
+  // Keep sidebar hash links and in-page quick actions usable on every role.
+  useEffect(() => {
+    if (!location.hash) return undefined;
+    const id = decodeURIComponent(location.hash.slice(1));
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.hash, location.pathname]);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      drawerReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      mobileCloseRef.current?.focus();
+    } else if (drawerReturnFocusRef.current) {
+      const previous = drawerReturnFocusRef.current;
+      drawerReturnFocusRef.current = null;
+      if (document.contains(previous)) previous.focus();
+    }
+  }, [mobileOpen]);
+
   useEffect(() => {
     const handleOutside = (event) => {
       if (profileRef.current && !profileRef.current.contains(event.target)) {
@@ -108,8 +135,8 @@ export default function RoleWorkspaceLayout({
   }, []);
 
   const sidebarContent = (isMobile = false) => (
-    <div className="flex h-full flex-col bg-[#084733] text-emerald-50">
-      <div className={`flex items-center border-b border-white/10 px-4 py-4 ${collapsed && !isMobile ? 'justify-center' : 'gap-3'}`}>
+    <div className="flex h-full flex-col bg-[#064E3B] text-emerald-50">
+      <div className={`flex items-center border-b border-[#043F30] bg-[#043F30]/35 px-4 py-4 ${collapsed && !isMobile ? 'justify-center' : 'gap-3'}`}>
         <img
           src={universityLogo}
           alt="Injibara University"
@@ -119,7 +146,7 @@ export default function RoleWorkspaceLayout({
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">INU CampServe</p>
             <p className="truncate text-[11px] text-emerald-200">{eyebrow || 'Injibara University'}</p>
-            <span className="mt-1.5 block h-0.5 w-8 rounded-full bg-gold-400" aria-hidden="true" />
+            <span className="mt-1.5 block h-0.5 w-8 rounded-full bg-[#EAB308]" aria-hidden="true" />
           </div>
         )}
       </div>
@@ -127,12 +154,19 @@ export default function RoleWorkspaceLayout({
       <nav aria-label={`${eyebrow || 'Workspace'} navigation`} className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {navItems.map((item) => {
           const Icon = item.icon || iconForLabel(item.label);
-          const isActive = item.href.startsWith('#')
+          const [itemPath, itemHash] = (item.href || '').split('#');
+          const isActive = item.onClick
+            ? false
+            : item.href?.startsWith('#')
             ? location.pathname === '/workspace' && (currentHref === item.href || (!location.hash && item.href === '#overview'))
-            : location.pathname === item.href;
-          const className = `flex w-full items-center rounded-xl px-3 py-2.5 text-sm transition ${collapsed && !isMobile ? 'justify-center' : 'gap-3'} ${
+            : itemHash
+              ? location.pathname === itemPath && location.hash === `#${itemHash}`
+              : location.pathname === itemPath && !location.hash;
+          const className = `flex w-full items-center rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 ease-out motion-reduce:transition-none ${
+            collapsed && !isMobile ? 'justify-center' : 'gap-3'
+          } ${
             isActive
-              ? 'relative bg-[#087A55] font-semibold text-white shadow-sm before:absolute before:left-0 before:h-5 before:w-1 before:rounded-r-full before:bg-gold-400'
+              ? 'relative bg-[#087A55] font-semibold text-white shadow-sm before:absolute before:left-0 before:h-5 before:w-1 before:rounded-r-full before:bg-[#EAB308]'
               : 'font-medium text-emerald-50/90 hover:bg-[#075C43] hover:text-white'
           }`;
           const content = (
@@ -160,18 +194,18 @@ export default function RoleWorkspaceLayout({
             );
           }
 
-          if (item.href.startsWith('#')) {
+          if (item.href?.startsWith('#')) {
             return (
-              <a
+              <Link
                 key={item.label}
-                href={item.href}
+                to={item.href}
                 onClick={() => setMobileOpen(false)}
                 title={collapsed && !isMobile ? item.label : undefined}
                 aria-current={isActive ? 'page' : undefined}
                 className={className}
               >
                 {content}
-              </a>
+              </Link>
             );
           }
 
@@ -190,12 +224,12 @@ export default function RoleWorkspaceLayout({
         })}
       </nav>
 
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-[#043F30] bg-[#043F30]/35 p-3">
         <button
           type="button"
           onClick={() => setLogoutOpen(true)}
           title={collapsed && !isMobile ? 'Sign out' : undefined}
-          className={`flex w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100 hover:bg-white/10 hover:text-white ${collapsed && !isMobile ? 'justify-center' : 'gap-3'}`}
+          className={`flex w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100 transition-colors duration-200 hover:bg-[#075C43] hover:text-white motion-reduce:transition-none ${collapsed && !isMobile ? 'justify-center' : 'gap-3'}`}
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           {collapsed && !isMobile ? null : 'Sign out'}
@@ -207,7 +241,7 @@ export default function RoleWorkspaceLayout({
   return (
     <>
     <div className="flex min-h-screen bg-canvas text-slate-900">
-      <aside className={`hidden shrink-0 transition-all duration-200 lg:block ${collapsed ? 'w-[76px]' : 'w-[244px]'}`}>
+      <aside className={`hidden shrink-0 transition-all duration-200 lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}>
         <div className="sticky top-0 h-screen">{sidebarContent(false)}</div>
       </aside>
 
@@ -216,15 +250,16 @@ export default function RoleWorkspaceLayout({
           <button
             type="button"
             aria-label="Close navigation"
-            className="absolute inset-0 bg-slate-900/50"
+            className="absolute inset-0 bg-[#10233F]/50"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-10 h-full w-[272px] max-w-[85vw] shadow-2xl">
             <button
+              ref={mobileCloseRef}
               type="button"
               aria-label="Close navigation menu"
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-emerald-100 hover:bg-white/10"
+              className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-emerald-100 transition-colors hover:bg-[#075C43] hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>

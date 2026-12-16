@@ -112,7 +112,8 @@ export function canRoleAccessPath(role, requested) {
   if (pathname.startsWith('/workspace')) {
     return role === 'SYSTEM_ADMIN' && isAdminWorkspacePath(pathname);
   }
-  if (pathname.startsWith('/admin')) return role === 'SYSTEM_ADMIN';
+  // There is no /admin route in this application; administrative pages live
+  // under /workspace/* and are handled above. Do not redirect to a 404 path.
   if (
     pathname === '/profile' ||
     pathname.startsWith('/profile/') ||

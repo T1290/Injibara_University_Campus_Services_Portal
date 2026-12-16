@@ -3,13 +3,15 @@ import { cn } from '../../utils/cn';
 
 const VARIANTS = {
   primary:
-    'bg-[#064E3B] text-white shadow-sm hover:bg-[#075C43] focus-visible:ring-[#087A55] disabled:bg-[#A7C8B8]',
+    'bg-[#064E3B] text-white shadow-sm hover:bg-[#043F30] active:bg-[#032B21] focus-visible:ring-[#087A55] disabled:bg-[#A7C8B8]',
   secondary:
-    'border border-[#D6E2DB] bg-white text-[#10233F] shadow-sm hover:border-[#9FCDB8] hover:bg-[#F4FAF7] hover:text-[#064E3B] focus-visible:ring-[#87C7AA] disabled:text-slate-400',
-  subtle: 'bg-[#EAF5EF] text-[#064E3B] hover:bg-[#DDEFE7] focus-visible:ring-[#87C7AA] disabled:text-slate-400',
-  gold: 'bg-[#EAB308] text-[#10233F] shadow-sm hover:bg-[#F0C22A] focus-visible:ring-[#F6D66A] disabled:bg-[#F3E3A3]',
-  danger: 'bg-rose-600 text-white shadow-sm hover:bg-rose-700 focus-visible:ring-rose-400 disabled:bg-rose-300',
-  ghost: 'text-[#475569] hover:bg-[#F4F7F6] hover:text-[#10233F] focus-visible:ring-slate-300',
+    'border border-[#D6E2DB] bg-white text-[#10233F] shadow-sm hover:border-[#9FCDB8] hover:bg-[#F4FAF7] hover:text-[#064E3B] active:bg-[#E1EFE8] focus-visible:ring-[#87C7AA] disabled:text-slate-400',
+  subtle: 'bg-[#EAF5EF] text-[#064E3B] hover:bg-[#DDEFE7] active:bg-[#CFE6DC] focus-visible:ring-[#87C7AA] disabled:text-slate-400',
+  gold: 'bg-[#EAB308] text-[#10233F] shadow-sm hover:bg-[#F0C22A] active:bg-[#CA8A04] focus-visible:ring-[#F6D66A] disabled:bg-[#F3E3A3]',
+  banner:
+    'border border-white/30 bg-white/10 text-white shadow-sm hover:bg-white/20 active:bg-white/25 focus-visible:ring-[#EAB308] focus-visible:ring-offset-[#043F30] disabled:opacity-60',
+  danger: 'bg-rose-600 text-white shadow-sm hover:bg-rose-700 active:bg-rose-800 focus-visible:ring-rose-400 disabled:bg-rose-300',
+  ghost: 'text-[#475569] hover:bg-[#F4F7F6] hover:text-[#10233F] active:bg-slate-200/70 focus-visible:ring-slate-300',
 };
 
 const SIZES = {

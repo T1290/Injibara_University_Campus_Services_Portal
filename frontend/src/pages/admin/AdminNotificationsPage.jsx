@@ -68,16 +68,16 @@ export function AdminNotificationsPage() {
         }
     };
     return (<div className="space-y-6">
-      <PageHeader title="Notifications" description="System notifications delivered to your administrator account." actions={<div className="flex items-center gap-2.5">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#d6e0e6] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f233a]">
+      <PageHeader title="Notifications" description="System notifications delivered to your administrator account." actions={<div className="flex flex-wrap items-center gap-2.5">
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20">
               <input type="checkbox" checked={unreadOnly} onChange={(e) => {
                 setLoading(true);
                 setError('');
                 setUnreadOnly(e.target.checked);
-            }} className="accent-[#0b533b]"/>
+            }} className="accent-[#EAB308]"/>
               Unread only ({unreadCount})
             </label>
-            {unreadCount > 0 && (<button type="button" onClick={() => void markAll()} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b533b] px-4 py-2 text-xs font-bold text-white hover:bg-[#08422f]">
+            {unreadCount > 0 && (<button type="button" onClick={() => void markAll()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#EAB308] px-4 py-2 text-xs font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30]">
                 <CheckCheck className="h-4 w-4"/>
                 Mark All Read
               </button>)}

@@ -16,6 +16,7 @@ import { getApiErrorMessage } from '@/services/api';
 import { ErrorAlert, LoadingState, StatusBadge } from '@/components/admin/AdminUi';
 import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
 import AnalyticsSummary from '@/components/reports/AnalyticsCards';
+import WelcomeBanner from '@/components/dashboard/WelcomeBanner';
 
 const PERIODS = [
   { label: '7 Days', days: 7 },
@@ -120,34 +121,28 @@ export function AdminOverviewPage() {
     <div className="space-y-6">
       {error && <ErrorAlert message={error} />}
 
-      <section className="relative overflow-hidden rounded-2xl border border-[#e0ebe5] bg-white px-5 py-5 shadow-sm sm:px-7">
-        <div className="absolute bottom-0 right-0 h-28 w-64 rounded-tl-[100px] bg-[#edf6f1]" aria-hidden="true" />
-        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0b533b]">Dashboard</p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#10233F] sm:text-3xl">
-              {greeting}, Administrator
-            </h2>
-            <p className="mt-2 text-sm text-[#66798a]">Monitor campus services and coordinate operations.</p>
-            <span className="mt-3 block h-1 w-16 rounded-full bg-gold-400" aria-hidden="true" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-2 rounded-xl border border-[#dde7e2] bg-white px-3.5 py-2 text-xs font-semibold text-[#4f6272]">
-              <CalendarDays className="h-4 w-4 text-[#0b533b]" aria-hidden="true" />
+      <WelcomeBanner
+        eyebrow="Dashboard"
+        title={`${greeting}, Administrator`}
+        description="Monitor campus services and coordinate operations."
+        actions={
+          <>
+            <span className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white">
+              <CalendarDays className="h-4 w-4 text-[#EAB308]" aria-hidden="true" />
               {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
             </span>
             <button
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0b533b] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#08422f] disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30] disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               Refresh
             </button>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total Users" value={summary.totalUsers} support={`${summary.activeUsers} active · ${summary.inactiveUsers} inactive · ${summary.suspendedUsers} suspended`} icon={Users} accent="border-l-[#0b533b]" to="/workspace/users" />

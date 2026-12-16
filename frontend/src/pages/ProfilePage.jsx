@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, KeyRound, ShieldCheck, UserRound } from 'lucide-react';
+import { KeyRound, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '@/contexts/useAuth';
 import { api, getApiErrorMessage } from '@/services/api';
 import PageHeader from '@/components/ui/PageHeader';
+import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
 import Card, { CardBody, CardHeader } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/FormField';
@@ -74,12 +74,7 @@ export function ProfilePage() {
   return (
     <div className="min-h-screen bg-canvas">
       <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <Link
-          to="/workspace"
-          className="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-inu-700 hover:text-inu-900"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to workspace
-        </Link>
+        <BackToWorkspaceButton className="mb-5" />
 
         <PageHeader
           eyebrow="My account"

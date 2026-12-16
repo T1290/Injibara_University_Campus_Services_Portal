@@ -1,19 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Activity,
     AlertTriangle,
+    Bell,
     CalendarDays,
     CheckCircle2,
     ClipboardList,
     Clock3,
     Eye,
-    LogOut,
     MapPin,
     RefreshCw,
+    UserRound,
 } from 'lucide-react';
-import universityLogo from '@/assets/Injibara_University_Logo_Transparent.png';
 import { assignmentApi } from '@/services/assignmentApi';
-import NotificationBell from '@/components/notifications/NotificationBell';
 import ActiveNotices from '@/components/notices/ActiveNotices';
 import { getApiErrorMessage } from '@/services/api';
 import { buildClarificationPayload, buildWorkUpdatePayload, canRecordWork, canRequestClarification, WORK_PROGRESS_OPTIONS } from '@/utils/workActions';
@@ -24,12 +23,16 @@ import {
     ErrorAlert,
     LoadingState,
     Modal,
-    StatCard,
     StatusBadge,
     SuccessBanner,
 } from '@/components/admin/AdminUi';
 import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
 import RoleWorkspaceLayout from '@/layouts/RoleWorkspaceLayout';
+import WelcomeBanner from '@/components/dashboard/WelcomeBanner';
+import QuickActions from '@/components/dashboard/QuickActions';
+import RecentNotificationsCard from '@/components/notifications/RecentNotificationsCard';
+import StatCard from '@/components/ui/StatCard';
+import Button from '@/components/ui/Button';
 
 const ACCEPTABLE_REQUEST_STATUSES = ['ASSIGNED', 'IN_PROGRESS', 'ESCALATED'];
 const DECLINE_REASON_MIN_LENGTH = 5;
@@ -72,7 +75,7 @@ function AssignmentCard({
     const canDecline = canAccept && request.status === 'ASSIGNED';
 
     return (
-        <article className="flex min-w-0 flex-col rounded-2xl border border-[#e0ebe5] bg-white p-5 shadow-sm">
+        <article className="flex min-w-0 flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_8px_rgba(15,35,50,0.05)]">
             <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge
                     value={request.status}
@@ -145,7 +148,7 @@ function AssignmentCard({
                         type="button"
                         onClick={() => onAccept(assignment)}
                         disabled={busy}
-                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0b533b] px-3.5 py-2 text-sm font-bold text-white hover:bg-[#08422f] disabled:cursor-wait disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#043F30] active:bg-[#032B21] disabled:cursor-wait disabled:opacity-60"
                     >
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         Accept
@@ -211,8 +214,9 @@ function AssignmentSection({
     );
 }
 
-export function TechnicianWorkspace({ user, onSignOut }) {
+export function TechnicianWorkspace({ user }) {
     const [assignments, setAssignments] = useState([]);
+    const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
@@ -430,25 +434,46 @@ export function TechnicianWorkspace({ user, onSignOut }) {
         setRefreshKey((value) => value + 1);
     }, []);
 
-    const awaitingResponse = assignments.filter(isAwaitingResponse);
-    const acceptedAssignments = assignments.filter(
+    const filteredAssignments = useMemo(() => {
+        const term = search.trim().toLowerCase();
+        if (!term)
+            return assignments;
+        return assignments.filter((assignment) => [
+            assignment.request?.referenceNumber,
+            assignment.request?.title,
+            assignment.request?.category?.name,
+            assignment.request?.locationText,
+            assignment.serviceTeam?.name,
+        ]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(term)));
+    }, [assignments, search]);
+
+    const awaitingResponse = filteredAssignments.filter(isAwaitingResponse);
+    const acceptedAssignments = filteredAssignments.filter(
         (assignment) =>
             assignment.request.status === 'ASSIGNED' &&
             Boolean(assignment.acceptedAt),
     );
-    const activeWork = assignments.filter(
+    const activeWork = filteredAssignments.filter(
         (assignment) => assignment.request.status === 'IN_PROGRESS',
     );
-    const escalatedAssignments = assignments.filter(
+    const escalatedAssignments = filteredAssignments.filter(
         (assignment) => assignment.request.status === 'ESCALATED',
     );
-    const otherAssignments = assignments.filter((assignment) =>
+    const otherAssignments = filteredAssignments.filter((assignment) =>
         !awaitingResponse.includes(assignment) &&
         !acceptedAssignments.includes(assignment) &&
         !activeWork.includes(assignment) &&
         !escalatedAssignments.includes(assignment),
     );
     const acceptedCount = assignments.filter((assignment) => Boolean(assignment.acceptedAt)).length;
+    const recentAssignments = useMemo(
+        () => [...filteredAssignments]
+            .sort((a, b) => new Date(b.assignedAt || b.request?.submittedAt || 0).getTime() - new Date(a.assignedAt || a.request?.submittedAt || 0).getTime())
+            .slice(0, 5),
+        [filteredAssignments],
+    );
 
     const sections = [
         {
@@ -577,85 +602,173 @@ export function TechnicianWorkspace({ user, onSignOut }) {
                 { href: '/profile', label: 'Profile' },
                 { href: '/profile#account-settings', label: 'Settings' },
             ]}
+            searchValue={search}
+            onSearchChange={setSearch}
             searchPlaceholder="Search assignments"
         >
-            <main id="overview" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+            <main id="overview" className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
                 <div className="min-w-0 space-y-6">
-                    <section className="scroll-mt-24">
-                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                            <div>
-                                <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0b533b]">Technician workspace</p>
-                                <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0f233a] sm:text-3xl">
-                                    Welcome back, {user.fullName}
-                                </h1>
-                                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#586b7c]">
-                                    Review your assigned campus service requests, respond to new work, and track active assignments.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSuccess('');
-                                    setActionError('');
-                                    refreshAssignments();
-                                }}
-                                disabled={loading}
-                                className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-[#d6e0e6] bg-white px-4 py-2.5 text-sm font-semibold text-[#0f233a] shadow-sm hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 sm:self-auto"
-                            >
-                                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                                {loading ? 'Refreshing...' : 'Refresh assignments'}
-                            </button>
-                        </div>
-                    </section>
+                    <WelcomeBanner
+                        eyebrow="Technician workspace"
+                        title={`Welcome back, ${user.fullName}`}
+                        description="Review your assigned campus service requests, respond to new work, and track active assignments."
+                        actions={
+                            <>
+                                <a
+                                    href={awaitingResponse.length > 0 ? '#awaiting-response' : '#active-work'}
+                                    className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30]"
+                                >
+                                    <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                                    {awaitingResponse.length > 0 ? `Awaiting response (${awaitingResponse.length})` : 'Active work'}
+                                </a>
+                                <Button
+                                    variant="banner"
+                                    icon={RefreshCw}
+                                    onClick={() => {
+                                        setSuccess('');
+                                        setActionError('');
+                                        refreshAssignments();
+                                    }}
+                                    disabled={loading}
+                                >
+                                    {loading ? 'Refreshing...' : 'Refresh assignments'}
+                                </Button>
+                            </>
+                        }
+                    />
 
-                    <div className="mb-3 flex justify-end"><NotificationBell /></div>
-<ActiveNotices className="mb-4" />
-{success && <SuccessBanner message={success} onDismiss={() => setSuccess('')} />}
+                    <div id="quick-actions" className="scroll-mt-24">
+                        <QuickActions
+                            actions={[
+                                { label: 'Awaiting response', description: 'Accept or decline newly assigned work', icon: Clock3, to: '#awaiting-response' },
+                                { label: 'Active work queue', description: 'Record progress updates and submit resolutions', icon: Activity, to: '#active-work' },
+                                { label: 'Notifications', description: 'Review assignment and clarification alerts', icon: Bell, to: '/notifications' },
+                                { label: 'Profile and security', description: 'Review account details and password', icon: UserRound, to: '/profile' },
+                            ]}
+                        />
+                    </div>
+
+                    <ActiveNotices />
+                    {success && <SuccessBanner message={success} onDismiss={() => setSuccess('')} />}
                     {actionError && !acceptTarget && <ErrorAlert message={actionError} />}
                     {error && <ErrorAlert message={error} />}
                     {loading && assignments.length > 0 && (
-                        <p role="status" className="rounded-xl border border-[#e0ebe5] bg-white px-4 py-3 text-sm text-[#5d7080]">
+                        <p role="status" className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm text-[#5d7080]">
                             Refreshing your assignment list...
                         </p>
                     )}
 
-                    <section aria-label="Assigned work summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+                    <section aria-label="Assigned work summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                         <StatCard
                             label="Active assignments"
-                            value={assignments.length}
-                            subtext="Active assignments returned by CampServe"
-                            icon={<ClipboardList className="h-5 w-5" />}
-                            accent="navy"
+                            value={loading ? '—' : assignments.length}
+                            hint="Total active assignments"
+                            icon={ClipboardList}
+                            tone="slate"
                         />
                         <StatCard
                             label="Awaiting response"
-                            value={awaitingResponse.length}
-                            subtext="Active assignments requiring a response"
-                            icon={<Clock3 className="h-5 w-5" />}
-                            accent="amber"
+                            value={loading ? '—' : awaitingResponse.length}
+                            hint="Requiring accept or decline"
+                            icon={Clock3}
+                            tone="amber"
                         />
                         <StatCard
-                            label="Accepted assignments"
-                            value={acceptedCount}
-                            subtext="Assignments with an acceptance recorded"
-                            icon={<CheckCircle2 className="h-5 w-5" />}
-                            accent="green"
+                            label="Accepted"
+                            value={loading ? '—' : acceptedCount}
+                            hint="Accepted by you"
+                            icon={CheckCircle2}
+                            tone="green"
                         />
                         <StatCard
                             label="In progress"
-                            value={activeWork.length}
-                            subtext="Requests currently marked in progress"
-                            icon={<Activity className="h-5 w-5" />}
-                            accent="green"
+                            value={loading ? '—' : activeWork.length}
+                            hint="Currently being worked"
+                            icon={Activity}
+                            tone="sky"
                         />
                         <StatCard
                             label="Escalated"
-                            value={escalatedAssignments.length}
-                            subtext="Assigned requests requiring extra attention"
-                            icon={<AlertTriangle className="h-5 w-5" />}
-                            accent="navy"
+                            value={loading ? '—' : escalatedAssignments.length}
+                            hint="Flagged for extra attention"
+                            icon={AlertTriangle}
+                            tone="rose"
                         />
                     </section>
+
+                    <div className="grid gap-5 xl:grid-cols-[1.55fr_0.75fr]">
+                        <section className="min-w-0 rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,35,50,0.05)]">
+                            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                                <div>
+                                    <h2 className="text-sm font-bold text-[#10233F]">Recent Assigned Work</h2>
+                                    <p className="mt-0.5 text-xs text-[#64748B]">Latest service requests assigned to your queue</p>
+                                </div>
+                                <a href="#awaiting-response" className="text-xs font-bold text-[#064E3B] hover:underline">View All</a>
+                            </div>
+                            {loading && recentAssignments.length === 0 ? (
+                                <LoadingState label="Loading recent assignments..." />
+                            ) : recentAssignments.length === 0 ? (
+                                <EmptyState icon={<ClipboardList className="h-6 w-6" />} title="No assigned work" description="Requests assigned to you will appear here." />
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[620px] text-left text-xs">
+                                        <thead className="bg-[#F8FAF9] text-[11px] uppercase tracking-wide text-[#64748B]">
+                                            <tr>
+                                                <th className="px-5 py-3">Reference</th>
+                                                <th className="px-5 py-3">Request</th>
+                                                <th className="px-5 py-3">Team</th>
+                                                <th className="px-5 py-3">Priority</th>
+                                                <th className="px-5 py-3">Status</th>
+                                                <th className="px-5 py-3">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {recentAssignments.map((assignment) => (
+                                                <tr key={assignment.id} className="text-[#10233F]">
+                                                    <td className="whitespace-nowrap px-5 py-3 font-mono text-[11px] font-bold text-[#064E3B]">{assignment.request.referenceNumber}</td>
+                                                    <td className="max-w-[190px] px-5 py-3">
+                                                        <p className="truncate font-semibold">{assignment.request.title}</p>
+                                                        <p className="mt-0.5 truncate text-[11px] text-[#64748B]">{getAssignmentLocation(assignment.request)}</p>
+                                                    </td>
+                                                    <td className="px-5 py-3 text-[#64748B]">{assignment.serviceTeam?.name || 'Team'}</td>
+                                                    <td className="px-5 py-3"><StatusBadge value={assignment.request.priority} label={formatEnumLabel(assignment.request.priority)} /></td>
+                                                    <td className="px-5 py-3"><StatusBadge value={assignment.request.status} label={formatEnumLabel(assignment.request.status)} /></td>
+                                                    <td className="px-5 py-3">
+                                                        <button type="button" onClick={() => setSelectedAssignment(assignment)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#DCE5E0] px-2.5 py-1.5 font-semibold text-[#064E3B] hover:bg-[#EAF5EF]">
+                                                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />Details
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </section>
+
+                        <RecentNotificationsCard
+                            autoLoad
+                            refreshKey={refreshKey}
+                            description="Assignment and clarification alerts"
+                            activityTitle="Assignment Breakdown"
+                            activityContent={
+                                <ul className="space-y-2">
+                                    <li className="flex items-center justify-between gap-3 text-xs">
+                                        <span className="text-[#64748B]">Awaiting response</span>
+                                        <span className="font-bold text-[#10233F]">{awaitingResponse.length}</span>
+                                    </li>
+                                    <li className="flex items-center justify-between gap-3 text-xs">
+                                        <span className="text-[#64748B]">In progress</span>
+                                        <span className="font-bold text-[#10233F]">{activeWork.length}</span>
+                                    </li>
+                                    <li className="flex items-center justify-between gap-3 text-xs">
+                                        <span className="text-[#64748B]">Escalated</span>
+                                        <span className="font-bold text-rose-700">{escalatedAssignments.length}</span>
+                                    </li>
+                                </ul>
+                            }
+                        />
+                    </div>
 
                     {loading && assignments.length === 0 ? (
                         <section id="assigned-work" aria-label="Assigned work">

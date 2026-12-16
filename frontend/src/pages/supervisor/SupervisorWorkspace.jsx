@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, ClipboardList, RefreshCw, Search, ShieldAlert } from 'lucide-react';
+import {
+  Activity,
+  BarChart3,
+  Bell,
+  ClipboardList,
+  Eye,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  UserRound,
+} from 'lucide-react';
 import { api, getApiErrorMessage } from '@/services/api';
 import RoleWorkspaceLayout from '@/layouts/RoleWorkspaceLayout';
-import PageHeader from '@/components/ui/PageHeader';
+import WelcomeBanner from '@/components/dashboard/WelcomeBanner';
+import QuickActions from '@/components/dashboard/QuickActions';
+import RecentNotificationsCard from '@/components/notifications/RecentNotificationsCard';
 import Card, { CardBody, CardHeader } from '@/components/ui/Card';
 import StatCard from '@/components/ui/StatCard';
 import Button from '@/components/ui/Button';
@@ -15,10 +27,19 @@ import Modal from '@/components/ui/Modal';
 import ResolutionReviewPanel from '@/components/resolutions/ResolutionReviewPanel';
 import ReportsOverview from '@/components/reports/ReportsOverview';
 import ActiveNotices from '@/components/notices/ActiveNotices';
+import { formatDateTime } from '@/components/admin/adminFormatters';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
-const ACTIVE_STATUSES = ['SUBMITTED', 'UNDER_REVIEW', 'AWAITING_INFORMATION', 'ASSIGNED', 'IN_PROGRESS', 'ESCALATED', 'REOPENED'];
+const ACTIVE_STATUSES = [
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'AWAITING_INFORMATION',
+  'ASSIGNED',
+  'IN_PROGRESS',
+  'ESCALATED',
+  'REOPENED',
+];
 
 export function SupervisorWorkspace() {
   const [requests, setRequests] = useState([]);
@@ -26,6 +47,7 @@ export function SupervisorWorkspace() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [resolutionBusy, setResolutionBusy] = useState(false);
 
@@ -71,6 +93,12 @@ export function SupervisorWorkspace() {
     void load();
   }, [load]);
 
+  const handleRefresh = () => {
+    setLoading(true);
+    setRefreshKey((value) => value + 1);
+    void load();
+  };
+
   const summary = useMemo(() => {
     const active = requests.filter((item) => ACTIVE_STATUSES.includes(item.status)).length;
     const escalated = requests.filter((item) => item.status === 'ESCALATED' || item.isEscalated).length;
@@ -81,6 +109,14 @@ export function SupervisorWorkspace() {
       return accumulator;
     }, {});
     return { active, escalated, resolved, byCategory };
+  }, [requests]);
+
+  const priorityOversight = useMemo(() => {
+    const escalatedItems = requests.filter((item) => item.status === 'ESCALATED' || item.isEscalated);
+    const activeItems = requests.filter(
+      (item) => ACTIVE_STATUSES.includes(item.status) && item.status !== 'ESCALATED' && !item.isEscalated,
+    );
+    return [...escalatedItems, ...activeItems].slice(0, 5);
   }, [requests]);
 
   const filtered = useMemo(() => {
@@ -106,39 +142,136 @@ export function SupervisorWorkspace() {
         { href: '/profile', label: 'Profile' },
         { href: '/profile#account-settings', label: 'Settings' },
       ]}
+      searchValue={search}
+      onSearchChange={setSearch}
+      searchPlaceholder="Search oversight queue"
     >
-      <main id="overview" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-        <PageHeader
+      <main id="overview" className="mx-auto w-full max-w-7xl space-y-6 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+        <WelcomeBanner
           eyebrow="Supervisor workspace"
           title="Service request oversight"
           description="Monitor active work, escalated cases and resolution progress across campus service teams."
           actions={
-            <Button variant="secondary" size="sm" icon={RefreshCw} onClick={() => { setLoading(true); void load(); }} disabled={loading}>
-              Refresh
-            </Button>
+            <>
+              <a
+                href="#requests"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30]"
+              >
+                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                Inspect queue ({summary.escalated} escalated)
+              </a>
+              <Button variant="banner" icon={RefreshCw} onClick={handleRefresh} disabled={loading}>
+                {loading ? 'Refreshing...' : 'Refresh'}
+              </Button>
+            </>
           }
         />
 
+        <div id="quick-actions" className="scroll-mt-24">
+          <QuickActions
+            actions={[
+              { label: 'Inspect request queue', description: 'Review escalated cases and resolution approvals', icon: ClipboardList, to: '#requests' },
+              { label: 'Oversight reports', description: 'Review operational SLA and resolution metrics', icon: BarChart3, to: '#reports' },
+              { label: 'Notifications', description: 'Check escalation and resolution alerts', icon: Bell, to: '/notifications' },
+              { label: 'Profile and security', description: 'Review account details and password', icon: UserRound, to: '/profile' },
+            ]}
+          />
+        </div>
+
+        <ActiveNotices />
+
         {error ? (
-          <Alert type="error" title="Could not load service requests" className="mt-5" onDismiss={() => setError('')}>
+          <Alert type="error" title="Could not load service requests" onDismiss={() => setError('')}>
             {error}
           </Alert>
         ) : null}
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Total requests" value={total} icon={ClipboardList} tone="green" hint="Visible to your oversight role" />
-          <StatCard label="Active" value={summary.active} icon={Activity} tone="sky" hint="In an open workflow state" />
-          <StatCard label="Escalated" value={summary.escalated} icon={ShieldAlert} tone="rose" hint="Require supervisor attention" />
-          <StatCard label="Resolved / closed" value={summary.resolved} icon={ClipboardList} tone="gold" hint="Recorded outcomes" />
-        </div>
+        <section aria-label="Supervisor oversight summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Total requests" value={loading ? '—' : total} icon={ClipboardList} tone="green" hint="Visible to your oversight role" />
+          <StatCard label="Active" value={loading ? '—' : summary.active} icon={Activity} tone="sky" hint="In an open workflow state" />
+          <StatCard label="Escalated" value={loading ? '—' : summary.escalated} icon={ShieldAlert} tone="rose" hint="Require supervisor attention" />
+          <StatCard label="Resolved / closed" value={loading ? '—' : summary.resolved} icon={ClipboardList} tone="gold" hint="Recorded outcomes" />
+        </section>
 
-        <ActiveNotices className="mt-5" />
+        <div className="grid gap-5 xl:grid-cols-[1.55fr_0.75fr]">
+          <section className="min-w-0 rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,35,50,0.05)]">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <div>
+                <h2 className="text-sm font-bold text-[#10233F]">Priority Oversight Activity</h2>
+                <p className="mt-0.5 text-xs text-[#64748B]">Escalated and active requests requiring supervisor review</p>
+              </div>
+              <a href="#requests" className="text-xs font-bold text-[#064E3B] hover:underline">View All</a>
+            </div>
+            {loading && priorityOversight.length === 0 ? (
+              <LoadingState label="Loading oversight activity..." />
+            ) : priorityOversight.length === 0 ? (
+              <EmptyState title="No active oversight items" description="Escalated and active requests will appear here." />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[620px] text-left text-xs">
+                  <thead className="bg-[#F8FAF9] text-[11px] uppercase tracking-wide text-[#64748B]">
+                    <tr>
+                      <th className="px-5 py-3">Reference</th>
+                      <th className="px-5 py-3">Request</th>
+                      <th className="px-5 py-3">Priority</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {priorityOversight.map((item) => (
+                      <tr key={item.id} className="text-[#10233F]">
+                        <td className="whitespace-nowrap px-5 py-3 font-mono text-[11px] font-bold text-[#064E3B]">{item.referenceNumber}</td>
+                        <td className="max-w-[210px] px-5 py-3">
+                          <p className="truncate font-semibold">{item.title}</p>
+                          <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
+                            {item.category?.name || 'Uncategorised'} · {formatDateTime(item.submittedAt)}
+                          </p>
+                        </td>
+                        <td className="px-5 py-3"><PriorityBadge priority={item.priority} /></td>
+                        <td className="px-5 py-3"><StatusBadge status={item.status} /></td>
+                        <td className="px-5 py-3">
+                          <button type="button" onClick={() => openRequest(item)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#DCE5E0] px-2.5 py-1.5 font-semibold text-[#064E3B] hover:bg-[#EAF5EF]">
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />Review
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <RecentNotificationsCard
+            autoLoad
+            refreshKey={refreshKey}
+            description="Escalation and resolution alerts"
+            activityTitle="Oversight Breakdown"
+            activityContent={
+              <ul className="space-y-2">
+                <li className="flex items-center justify-between gap-3 text-xs">
+                  <span className="text-[#64748B]">Escalated cases</span>
+                  <span className="font-bold text-rose-700">{summary.escalated}</span>
+                </li>
+                <li className="flex items-center justify-between gap-3 text-xs">
+                  <span className="text-[#64748B]">Active requests</span>
+                  <span className="font-bold text-[#10233F]">{summary.active}</span>
+                </li>
+                <li className="flex items-center justify-between gap-3 text-xs">
+                  <span className="text-[#64748B]">Resolved / closed</span>
+                  <span className="font-bold text-[#064E3B]">{summary.resolved}</span>
+                </li>
+              </ul>
+            }
+          />
+        </div>
 
         <div id="reports" className="scroll-mt-24">
           <ReportsOverview title="Oversight reports" description="Operational summaries visible to the supervisor role." />
         </div>
 
-        <div id="requests" className="mt-5 scroll-mt-24 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div id="requests" className="scroll-mt-24 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
           <Card className="overflow-hidden">
             <CardHeader
               title="Requests"

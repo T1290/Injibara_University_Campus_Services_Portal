@@ -432,13 +432,26 @@ export async function getOverview() {
 // Audit logs
 // ---------------------------------------------------------------------------
 
+/**
+ * Date inputs from the audit log page are calendar days (`YYYY-MM-DD`).
+ * A date-only end bound must include that whole UTC day; an instant keeps
+ * its exact timestamp.
+ */
+function parseAuditDateBoundary(value: string, endOfDay: boolean): Date {
+  const date = new Date(value);
+  if (endOfDay && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setUTCHours(23, 59, 59, 999);
+  }
+  return date;
+}
+
 export async function listAuditLogs(query: AuditLogListQuery) {
   const where: Prisma.AuditLogWhereInput = {};
   if (query.entityType) where.entityType = query.entityType;
   if (query.from || query.to) {
     where.createdAt = {
-      ...(query.from ? { gte: new Date(query.from) } : {}),
-      ...(query.to ? { lte: new Date(query.to) } : {}),
+      ...(query.from ? { gte: parseAuditDateBoundary(query.from, false) } : {}),
+      ...(query.to ? { lte: parseAuditDateBoundary(query.to, true) } : {}),
     };
   }
   if (query.q) {

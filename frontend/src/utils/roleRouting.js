@@ -65,6 +65,44 @@ export function workspaceLabelFor(role) {
   return ROLE_WORKSPACE_LABELS[role] || 'Workspace';
 }
 
+const REQUESTER_ROLE_COPY = Object.freeze({
+  STUDENT: {
+    layoutEyebrow: 'Requester workspace',
+    layoutTitle: 'My campus services',
+    layoutSubtitle: 'Student campus services',
+    bannerEyebrow: 'Student services',
+    bannerDescription:
+      'Submit campus service requests and follow their status, clarifications, and resolutions from one workspace.',
+    createDescription: 'Submit a dormitory, classroom, or facility issue',
+    requestsDescription: 'Latest service requests from your student account',
+  },
+  INSTRUCTOR: {
+    layoutEyebrow: 'Instructor workspace',
+    layoutTitle: 'Academic & campus services',
+    layoutSubtitle: 'Instructor / Academic Staff',
+    bannerEyebrow: 'Instructor services',
+    bannerDescription:
+      'Report classroom, laboratory, ICT, and academic facility issues and track service resolutions from one workspace.',
+    createDescription: 'Report a classroom, lab, or academic facility issue',
+    requestsDescription: 'Latest academic and campus service requests from your account',
+  },
+  ADMIN_STAFF: {
+    layoutEyebrow: 'Administrative staff workspace',
+    layoutTitle: 'Office & campus services',
+    layoutSubtitle: 'Administrative Staff',
+    bannerEyebrow: 'Administrative staff services',
+    bannerDescription:
+      'Submit office facility, utility, network, and workplace service requests and monitor resolutions from one workspace.',
+    createDescription: 'Report an office, utility, or workplace service issue',
+    requestsDescription: 'Latest office and campus service requests from your account',
+  },
+});
+
+/** Role-tailored workspace copy for requester roles sharing StudentWorkspace. */
+export function getRequesterRoleCopy(role) {
+  return REQUESTER_ROLE_COPY[role] ?? REQUESTER_ROLE_COPY.STUDENT;
+}
+
 /** Extracts unique supported role codes from a backend user profile. */
 export function roleCodesFromUser(user) {
   const roles = Array.isArray(user?.roles) ? user.roles : [];
@@ -88,6 +126,17 @@ export function resolveActiveRole(user, savedRole) {
   const roles = roleCodesFromUser(user);
   if (savedRole && roles.includes(savedRole)) return savedRole;
   return roles[0] ?? null;
+}
+
+/**
+ * Resolves the safe workspace dashboard destination for the authenticated user
+ * and currently active role.
+ */
+export function getWorkspacePath(user, activeRole) {
+  const roles = roleCodesFromUser(user);
+  if (roles.length === 0) return '/unauthorized';
+  if (roles.length > 1 && !activeRole) return '/choose-role';
+  return resolveActiveRole(user, activeRole) ? '/workspace' : '/unauthorized';
 }
 
 export function normalizeRequestedPath(requested) {

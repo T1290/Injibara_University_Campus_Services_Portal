@@ -310,7 +310,7 @@ export function AdminUsersPage() {
                     roleCodes: ['STUDENT'],
                 });
                 setCreateOpen(true);
-            }} className="inline-flex items-center gap-2 rounded-xl bg-[#0b533b] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#08422f]">
+            }} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30]">
             <UserPlus className="h-4 w-4"/>
             Create User
           </button>}/>

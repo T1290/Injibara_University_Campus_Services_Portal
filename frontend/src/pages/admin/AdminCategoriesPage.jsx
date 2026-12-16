@@ -150,7 +150,7 @@ export function AdminCategoriesPage() {
         }
     };
     return (<div className="space-y-6">
-      <PageHeader title="Service Categories" description="Configure campus service areas, display order, and active availability." actions={<button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-[#0b533b] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#08422f]">
+      <PageHeader title="Service Categories" description="Configure campus service areas, display order, and active availability." actions={<button type="button" onClick={openCreate} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30]">
             <Plus className="h-4 w-4"/>
             Add Category
           </button>}/>

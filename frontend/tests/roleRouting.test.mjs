@@ -6,6 +6,8 @@ import {
   canAccessRoles,
   canRoleAccessPath,
   getDefaultRole,
+  getRequesterRoleCopy,
+  getWorkspacePath,
   isSupportedRole,
   normalizeRequestedPath,
   resolveActiveRole,
@@ -170,5 +172,44 @@ describe('route protection', () => {
   it('denies guarded routes to users without supported roles', () => {
     assert.equal(canAccessRoles(userWith('SUPER_USER'), ['SYSTEM_ADMIN'], null), false);
     assert.equal(canAccessRoles(null, ['STUDENT'], null), false);
+  });
+});
+
+describe('workspace return destination', () => {
+  it('returns /workspace for single-role accounts across all eight roles', () => {
+    for (const role of SUPPORTED_ROLES) {
+      assert.equal(getWorkspacePath(userWith(role), role), '/workspace');
+      assert.equal(getWorkspacePath(userWith(role), null), '/workspace');
+    }
+  });
+
+  it('returns /choose-role for multi-role accounts without an active role and /workspace once selected', () => {
+    const multiRole = userWith('STUDENT', 'COORDINATOR');
+    assert.equal(getWorkspacePath(multiRole, null), '/choose-role');
+    assert.equal(getWorkspacePath(multiRole, 'COORDINATOR'), '/workspace');
+  });
+
+  it('returns /unauthorized when no supported role is assigned', () => {
+    assert.equal(getWorkspacePath(userWith('SUPER_USER'), null), '/unauthorized');
+    assert.equal(getWorkspacePath(null, null), '/unauthorized');
+  });
+});
+
+describe('requester role copy', () => {
+  it('provides distinct role-tailored headers for STUDENT, INSTRUCTOR, and ADMIN_STAFF', () => {
+    const student = getRequesterRoleCopy('STUDENT');
+    const instructor = getRequesterRoleCopy('INSTRUCTOR');
+    const adminStaff = getRequesterRoleCopy('ADMIN_STAFF');
+
+    assert.equal(student.bannerEyebrow, 'Student services');
+    assert.equal(instructor.bannerEyebrow, 'Instructor services');
+    assert.equal(adminStaff.bannerEyebrow, 'Administrative staff services');
+    assert.notEqual(instructor.layoutTitle, student.layoutTitle);
+    assert.notEqual(adminStaff.layoutTitle, student.layoutTitle);
+    assert.notEqual(instructor.layoutTitle, adminStaff.layoutTitle);
+  });
+
+  it('falls back safely to student copy for unknown roles', () => {
+    assert.equal(getRequesterRoleCopy(undefined).bannerEyebrow, 'Student services');
   });
 });

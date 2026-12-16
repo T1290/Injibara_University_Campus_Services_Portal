@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Bell, CheckCheck, RefreshCw } from 'lucide-react';
+import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
 import { api, getApiErrorMessage } from '@/services/api';
 import { formatDateTime } from '@/components/admin/adminFormatters';
 import PageHeader from '@/components/ui/PageHeader';
+import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
 import Card, { CardBody, CardHeader } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
@@ -77,12 +77,7 @@ export function NotificationsPage() {
   return (
     <div className="min-h-screen bg-canvas">
       <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <Link
-          to="/workspace"
-          className="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-inu-700 hover:text-inu-900"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to workspace
-        </Link>
+        <BackToWorkspaceButton className="mb-5" />
 
         <PageHeader
           eyebrow="In-app updates"
@@ -90,10 +85,10 @@ export function NotificationsPage() {
           description="Assignments, status changes and clarification updates for your account."
           actions={
             <>
-              <Button variant="secondary" size="sm" icon={RefreshCw} onClick={() => { setLoading(true); void load(); }} disabled={loading || busy}>
+              <Button variant="banner" size="sm" icon={RefreshCw} onClick={() => { setLoading(true); void load(); }} disabled={loading || busy}>
                 Refresh
               </Button>
-              <Button size="sm" icon={CheckCheck} onClick={() => void markAllRead()} disabled={busy || unreadCount === 0}>
+              <Button variant="gold" size="sm" icon={CheckCheck} onClick={() => void markAllRead()} disabled={busy || unreadCount === 0}>
                 Mark all read
               </Button>
             </>

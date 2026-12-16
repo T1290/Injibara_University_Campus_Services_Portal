@@ -6,22 +6,23 @@ import {
     CheckCircle2,
     ClipboardList,
     Clock3,
-    Bell,
     Eye,
     FilePlus2,
     MapPin,
     RefreshCw,
     Search,
+    UserRound,
 } from 'lucide-react';
 import { assignmentApi } from '@/services/assignmentApi';
 import { notificationApi } from '@/services/notificationApi';
 import { normalizeNotificationList } from '@/utils/notificationHelpers';
-import NotificationBell from '@/components/notifications/NotificationBell';
 import ActiveNotices from '@/components/notices/ActiveNotices';
 import RoleWorkspaceLayout from '@/layouts/RoleWorkspaceLayout';
 import WelcomeBanner from '@/components/dashboard/WelcomeBanner';
 import QuickActions from '@/components/dashboard/QuickActions';
+import RecentNotificationsCard from '@/components/notifications/RecentNotificationsCard';
 import { getApiErrorMessage } from '@/services/api';
+import { getRequesterRoleCopy } from '@/utils/roleRouting';
 import { canCancelRequest } from '@/utils/requestActions';
 import { buildClarificationResponsePayload, canRespondToClarification } from '@/utils/clarificationActions';
 import {
@@ -59,9 +60,6 @@ const INITIAL_FORM = {
     locationText: '',
     priority: 'MEDIUM',
 };
-const REVIEW_STATUSES = ['SUBMITTED', 'UNDER_REVIEW', 'AWAITING_INFORMATION', 'REOPENED'];
-const ACTIVE_STATUSES = ['ASSIGNED', 'IN_PROGRESS', 'ESCALATED'];
-const COMPLETED_STATUSES = ['RESOLVED', 'CLOSED'];
 
 function getLocationLabel(request) {
     const campusLocation = request.campusLocation;
@@ -144,7 +142,8 @@ function RequestCard({ request, onOpenDetails }) {
     );
 }
 
-export function StudentWorkspace({ user, onSignOut }) {
+export function StudentWorkspace({ user, role = 'STUDENT' }) {
+    const roleCopy = getRequesterRoleCopy(role);
     const [requests, setRequests] = useState([]);
     const [pagination, setPagination] = useState({
         page: 1,
@@ -602,17 +601,13 @@ export function StudentWorkspace({ user, onSignOut }) {
         setListError('');
     };
 
-    const pageRequests = requests;
-    const reviewCount = pageRequests.filter((request) => REVIEW_STATUSES.includes(request.status)).length;
-    const activeCount = pageRequests.filter((request) => ACTIVE_STATUSES.includes(request.status)).length;
-    const completedCount = pageRequests.filter((request) => COMPLETED_STATUSES.includes(request.status)).length;
     const selectedRequest = requests.find(({ id }) => id === selectedRequestId);
 
     return (
         <RoleWorkspaceLayout
-            eyebrow="Requester workspace"
-            title="My campus services"
-            subtitle="Student, instructor and administrative staff"
+            eyebrow={roleCopy.layoutEyebrow}
+            title={roleCopy.layoutTitle}
+            subtitle={roleCopy.layoutSubtitle}
             navItems={[
                 { href: '#overview', label: 'Dashboard' },
                 { label: 'Submit Request', onClick: openForm },
@@ -632,17 +627,17 @@ export function StudentWorkspace({ user, onSignOut }) {
         >
             <main id="overview" className="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
                 <WelcomeBanner
-                    eyebrow="Student services"
+                    eyebrow={roleCopy.bannerEyebrow}
                     title={`Welcome, ${user.fullName}`}
-                    description="Submit campus service requests and follow their status, clarifications, and resolutions from one workspace."
+                    description={roleCopy.bannerDescription}
                     actions={
                         <>
-                            <button type="button" onClick={openForm} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gold-400 px-4 py-2.5 text-sm font-bold text-[#0f233a] hover:bg-gold-300">
-                                <FilePlus2 className="h-4 w-4" />
+                            <button type="button" onClick={openForm} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30]">
+                                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
                                 New request
                             </button>
-                            <button type="button" onClick={refreshRequests} disabled={listLoading} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/15">
-                                <RefreshCw className={`h-4 w-4 ${listLoading ? 'animate-spin' : ''}`} />
+                            <button type="button" onClick={refreshRequests} disabled={listLoading} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-white/20 active:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB308] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30] disabled:cursor-wait disabled:opacity-60">
+                                <RefreshCw className={`h-4 w-4 ${listLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
                                 Refresh
                             </button>
                         </>
@@ -650,42 +645,12 @@ export function StudentWorkspace({ user, onSignOut }) {
                 />
                 <div id="quick-actions" className="scroll-mt-24">
                     <QuickActions actions={[
-                        { label: 'Create service request', description: 'Submit a new campus issue', icon: FilePlus2, onClick: openForm },
+                        { label: 'Create service request', description: roleCopy.createDescription, icon: FilePlus2, onClick: openForm },
                         { label: 'View my requests', description: 'Search and filter submitted requests', icon: ClipboardList, to: '#student-requests-title' },
                         { label: 'Notifications', description: 'Review status and assignment updates', icon: CalendarDays, to: '/notifications' },
-                        { label: 'Profile and security', description: 'Review account details and password', icon: MapPin, to: '/profile' },
+                        { label: 'Profile and security', description: 'Review account details and password', icon: UserRound, to: '/profile' },
                     ]} />
                 </div>
-                <section className="hidden flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0b533b]">Student services</p>
-                        <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0f233a] sm:text-3xl">
-                            Welcome, {user.fullName}
-                        </h1>
-                        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#586b7c]">
-                            Submit campus service requests and follow their status from your student account.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            onClick={refreshRequests}
-                            disabled={listLoading}
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#d6e0e6] bg-white px-4 py-2.5 text-sm font-semibold text-[#0f233a] shadow-sm hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
-                        >
-                            <RefreshCw className={`h-4 w-4 ${listLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                            {listLoading ? 'Refreshing...' : 'Refresh'}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={openForm}
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0b533b] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#08422f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b533b]"
-                        >
-                            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-                            Submit Service Request
-                        </button>
-                    </div>
-                </section>
 
                 <ActiveNotices />
 {success && <SuccessBanner message={success} onDismiss={() => setSuccess('')} />}
@@ -693,16 +658,16 @@ export function StudentWorkspace({ user, onSignOut }) {
 {overviewError && <ErrorAlert message={overviewError} />}
 
                 <section aria-label="My request summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <button type="button" onClick={() => { setStatusFilter(''); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-left">
+                    <button type="button" onClick={() => { setStatusFilter(''); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55]">
                         <StatCard label="Total Requests" value={overviewLoading ? '—' : studentOverview.total} subtext="All your submitted requests" icon={<ClipboardList className="h-5 w-5" />} accent="navy" />
                     </button>
-                    <button type="button" onClick={() => { setStatusFilter('SUBMITTED'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-left">
+                    <button type="button" onClick={() => { setStatusFilter('SUBMITTED'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55]">
                         <StatCard label="Pending Requests" value={overviewLoading ? '—' : studentOverview.pending} subtext="Submitted or awaiting review" icon={<Clock3 className="h-5 w-5" />} accent="amber" />
                     </button>
-                    <button type="button" onClick={() => { setStatusFilter('IN_PROGRESS'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-left">
+                    <button type="button" onClick={() => { setStatusFilter('IN_PROGRESS'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55]">
                         <StatCard label="In Progress" value={overviewLoading ? '—' : studentOverview.active} subtext="Assigned or actively worked" icon={<MapPin className="h-5 w-5" />} accent="green" />
                     </button>
-                    <button type="button" onClick={() => { setStatusFilter('RESOLVED'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-left">
+                    <button type="button" onClick={() => { setStatusFilter('RESOLVED'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55]">
                         <StatCard label="Completed Requests" value={overviewLoading ? '—' : studentOverview.completed} subtext="Resolved or closed" icon={<CheckCircle2 className="h-5 w-5" />} accent="green" />
                     </button>
                 </section>
@@ -712,7 +677,7 @@ export function StudentWorkspace({ user, onSignOut }) {
                         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                             <div>
                                 <h2 className="text-sm font-bold text-[#10233F]">Recent Requests</h2>
-                                <p className="mt-0.5 text-xs text-[#64748B]">Latest service requests from your account</p>
+                                <p className="mt-0.5 text-xs text-[#64748B]">{roleCopy.requestsDescription}</p>
                             </div>
                             <Link to="#student-requests-title" className="text-xs font-bold text-[#064E3B] hover:underline">View All</Link>
                         </div>
@@ -757,30 +722,25 @@ export function StudentWorkspace({ user, onSignOut }) {
                         )}
                     </section>
 
-                    <section className="min-w-0 rounded-2xl border border-ui-border bg-white p-5 shadow-card">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h2 className="flex items-center gap-2 text-sm font-bold text-[#10233F]"><Bell className="h-4 w-4 text-[#064E3B]" />Notifications</h2>
-                                <p className="mt-0.5 text-xs text-[#64748B]">Recent account updates</p>
-                            </div>
-                            <Link to="/notifications" className="text-xs font-bold text-[#064E3B] hover:underline">View All</Link>
-                        </div>
-                        {overviewLoading ? (
-                            <LoadingState label="Loading notifications..." />
-                        ) : recentNotifications.length === 0 ? (
-                            <p className="mt-5 rounded-xl bg-[#F8FAF9] px-4 py-5 text-sm text-[#64748B]">No notifications yet.</p>
-                        ) : (
-                            <ul className="mt-4 divide-y divide-slate-100">
-                                {recentNotifications.slice(0, 5).map((notification) => (
-                                    <li key={notification.id} className="py-3">
-                                        <p className="text-xs font-bold text-[#10233F]">{notification.title}</p>
-                                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#64748B]">{notification.message}</p>
-                                        <p className="mt-1 text-[11px] text-slate-400">{formatDateTime(notification.createdAt)}</p>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </section>
+                    <RecentNotificationsCard
+                        notifications={recentNotifications}
+                        loading={overviewLoading}
+                        activityTitle="Request Activity"
+                        activityContent={
+                            recentRequests.length === 0 ? (
+                                <p className="text-xs text-[#64748B]">No recent request activity.</p>
+                            ) : (
+                                <ul className="space-y-2">
+                                    {recentRequests.slice(0, 3).map((request) => (
+                                        <li key={request.id} className="flex items-center justify-between gap-3 text-xs">
+                                            <span className="truncate font-semibold text-[#10233F]">{request.referenceNumber}</span>
+                                            <StatusBadge value={request.status} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            )
+                        }
+                    />
                 </div>
 
                 <section aria-labelledby="student-requests-title" className="space-y-4">

@@ -6,6 +6,7 @@ import { adminApi } from '@/services/adminApi';
 import universityLogo from '@/assets/Injibara_University_Logo_Transparent.png';
 import { formatDateTime } from './adminFormatters';
 import LogoutConfirmModal from '@/components/auth/LogoutConfirmModal';
+import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
 const SIDEBAR_STORAGE_KEY = 'inu-campserve.admin-sidebar-collapsed';
 const NAV_GROUPS = [
     {
@@ -411,6 +412,7 @@ export function AdminLayout() {
 
         {/* Page Body */}
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">
+          {location.pathname !== '/workspace' && <BackToWorkspaceButton className="mb-5"/>}
           <Outlet />
         </main>
 

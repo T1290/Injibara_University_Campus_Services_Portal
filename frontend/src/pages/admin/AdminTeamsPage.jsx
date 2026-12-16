@@ -6,6 +6,7 @@ import { Info, Pencil, Plus, Power, UsersRound } from 'lucide-react';
 import { adminApi } from '@/services/adminApi';
 import { getApiErrorMessage } from '@/services/api';
 import { ConfirmDialog, EmptyState, ErrorAlert, LoadingState, Modal, PageHeader, StatusBadge, SuccessBanner, } from '@/components/admin/AdminUi';
+import Button from '@/components/ui/Button';
 const teamSchema = z.object({
     name: z.string().trim().min(2, 'Team name is required').max(120),
     description: z.string().trim().max(255).optional(),
@@ -133,7 +134,7 @@ export function AdminTeamsPage() {
         }
     };
     return (<div className="space-y-6">
-      <PageHeader title="Service Teams" description="Manage campus service teams, linked categories, and assignment activity." actions={<button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-[#0b533b] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#08422f]">
+      <PageHeader title="Service Teams" description="Manage campus service teams, linked categories, and assignment activity." actions={<button type="button" onClick={openCreate} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30]">
             <Plus className="h-4 w-4"/>
             Add Service Team
           </button>}/>
@@ -183,15 +184,22 @@ export function AdminTeamsPage() {
                 </dl>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-[#eaf1ed] pt-3.5">
-                <button type="button" onClick={() => setMembersTeam(team)} className="text-xs font-semibold text-[#0b533b] hover:underline">
-                  View assigned members ({team.assignedMembers.length})
-                </button>
-                <div className="flex gap-1.5">
-                  <button type="button" onClick={() => openEdit(team)} title="Edit team" className="rounded-lg border border-[#dce8e1] p-1.5 text-[#0f233a] hover:bg-slate-50">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#eaf1ed] pt-3.5">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  icon={UsersRound}
+                  onClick={() => setMembersTeam(team)}
+                  className="active:translate-y-px"
+                >
+                  View Assigned Members ({team.assignedMembers.length})
+                </Button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button type="button" onClick={() => openEdit(team)} title="Edit team" aria-label={`Edit ${team.name}`} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#dce8e1] text-[#0f233a] transition hover:bg-slate-50">
                     <Pencil className="h-4 w-4"/>
                   </button>
-                  <button type="button" onClick={() => setToggleTarget(team)} title={team.isActive ? 'Deactivate team' : 'Activate team'} className={`rounded-lg border p-1.5 ${team.isActive
+                  <button type="button" onClick={() => setToggleTarget(team)} title={team.isActive ? 'Deactivate team' : 'Activate team'} aria-label={`${team.isActive ? 'Deactivate' : 'Activate'} ${team.name}`} className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition ${team.isActive
                     ? 'border-amber-200 text-amber-700 hover:bg-amber-50'
                     : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'}`}>
                     <Power className="h-4 w-4"/>

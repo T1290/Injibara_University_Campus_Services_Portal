@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+    AlertTriangle,
+    BarChart3,
+    Bell,
     CalendarDays,
     ClipboardList,
+    Clock3,
     Eye,
     MapPin,
     RefreshCw,
@@ -22,10 +26,14 @@ import {
 } from '@/components/admin/AdminUi';
 import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
 import { assignmentApi } from '@/services/assignmentApi';
-import NotificationBell from '@/components/notifications/NotificationBell';
 import ActiveNotices from '@/components/notices/ActiveNotices';
 import { getApiErrorMessage } from '@/services/api';
 import RoleWorkspaceLayout from '@/layouts/RoleWorkspaceLayout';
+import WelcomeBanner from '@/components/dashboard/WelcomeBanner';
+import QuickActions from '@/components/dashboard/QuickActions';
+import RecentNotificationsCard from '@/components/notifications/RecentNotificationsCard';
+import StatCard from '@/components/ui/StatCard';
+import Button from '@/components/ui/Button';
 
 const INITIAL_ASSIGNABLE_STATUSES = ['SUBMITTED', 'UNDER_REVIEW', 'REOPENED'];
 const REASSIGNABLE_STATUSES = ['ASSIGNED', 'IN_PROGRESS', 'ESCALATED'];
@@ -235,10 +243,31 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
         setRequestDetail(null);
     };
 
-    const statusCounts = INITIAL_ASSIGNABLE_STATUSES.map((status) => ({
-        status,
-        count: requests.filter((request) => request.status === status).length,
-    }));
+    const submittedCount = requests.filter((request) => request.status === 'SUBMITTED').length;
+    const reviewOrReopenedCount = requests.filter((request) => ['UNDER_REVIEW', 'REOPENED'].includes(request.status)).length;
+    const declinedCount = assignedRequests.filter((request) => request.assignmentState === 'DECLINED').length;
+    const priorityQueue = [
+        ...assignedRequests.filter((request) => request.assignmentState === 'DECLINED'),
+        ...requests,
+    ].slice(0, 5);
+
+    const refreshQueue = () => {
+        setSuccess('');
+        setLoading(true);
+        setAssignedLoading(true);
+        setError('');
+        setAssignedError('');
+        setRefreshKey((value) => value + 1);
+    };
+
+    const handleSearchChange = (value) => {
+        setSearch(value);
+        setSuccess('');
+        setError('');
+        setLoading(true);
+        setAssignedError('');
+        setAssignedLoading(true);
+    };
 
     return (
         <RoleWorkspaceLayout
@@ -249,61 +278,167 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
                 { href: '#overview', label: 'Dashboard' },
                 { href: '#awaiting-assignment', label: 'Awaiting Assignment' },
                 { href: '#assigned-work', label: 'Assigned Work' },
+                { href: '#reports', label: 'Reports' },
                 { href: '/notifications', label: 'Notifications' },
                 { href: '/profile', label: 'Profile' },
                 { href: '/profile#account-settings', label: 'Settings' },
             ]}
+            searchValue={search}
+            onSearchChange={handleSearchChange}
             searchPlaceholder="Search coordinator queue"
         >
             <main id="overview" className="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
-                <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0b533b]">Service operations</p>
-                        <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0f233a] sm:text-3xl">
-                            Coordinator workspace
-                        </h1>
-                        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#586b7c]">
-                            Review incoming campus service requests and connect each one with an eligible team and technician.
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setSuccess('');
-                            setLoading(true);
-                            setAssignedLoading(true);
-                            setError('');
-                            setAssignedError('');
-                            setRefreshKey((value) => value + 1);
-                        }}
-                        disabled={loading || assignedLoading}
-                        className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-[#d6e0e6] bg-white px-4 py-2.5 text-sm font-semibold text-[#0f233a] shadow-sm hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 sm:self-auto"
-                    >
-                        <RefreshCw className={`h-4 w-4 ${loading || assignedLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                        {loading || assignedLoading ? 'Refreshing...' : 'Refresh queue'}
-                    </button>
-                </section>
+                <WelcomeBanner
+                    eyebrow="Service operations"
+                    title={`Welcome, ${user?.fullName || 'Coordinator'}`}
+                    description="Review incoming campus service requests and connect each one with an eligible team and technician."
+                    actions={
+                        <>
+                            <a
+                                href="#awaiting-assignment"
+                                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30]"
+                            >
+                                <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                                Review queue ({requests.length})
+                            </a>
+                            <Button
+                                variant="banner"
+                                icon={RefreshCw}
+                                onClick={refreshQueue}
+                                disabled={loading || assignedLoading}
+                            >
+                                {loading || assignedLoading ? 'Refreshing...' : 'Refresh queue'}
+                            </Button>
+                        </>
+                    }
+                />
 
-                <div className="mb-3 flex justify-end"><NotificationBell /></div>
-<ActiveNotices className="mb-4" />
-{success && <SuccessBanner message={success} onDismiss={() => setSuccess('')} />}
+                <div id="quick-actions" className="scroll-mt-24">
+                    <QuickActions
+                        actions={[
+                            { label: 'Awaiting assignment', description: 'Triage and assign incoming campus requests', icon: ClipboardList, to: '#awaiting-assignment' },
+                            { label: 'Assigned & active work', description: 'Monitor progress and handle declined tasks', icon: UsersRound, to: '#assigned-work' },
+                            { label: 'Coordination reports', description: 'Review assignment and resolution metrics', icon: BarChart3, to: '#reports' },
+                            { label: 'Notifications', description: 'Check assignment and clarification updates', icon: Bell, to: '/notifications' },
+                        ]}
+                    />
+                </div>
+
+                <ActiveNotices />
+                {success && <SuccessBanner message={success} onDismiss={() => setSuccess('')} />}
                 {error && <ErrorAlert message={error} />}
 
-                <section aria-label="Initial assignment request totals" className="grid gap-3 sm:grid-cols-3">
-                    {statusCounts.map(({ status, count }) => (
-                        <article key={status} className="flex items-center justify-between rounded-2xl border border-[#e0ebe5] bg-white p-4 shadow-sm">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-wide text-[#5d7080]">
-                                    {formatEnumLabel(status)}
-                                </p>
-                                <p className="mt-1 text-2xl font-bold text-[#0f233a]">{count}</p>
-                            </div>
-                            <StatusBadge value={status} label={formatEnumLabel(status)} />
-                        </article>
-                    ))}
+                <section aria-label="Coordinator workload summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatCard
+                        label="Submitted Queue"
+                        value={loading ? '—' : submittedCount}
+                        hint="New requests awaiting initial triage"
+                        icon={ClipboardList}
+                        tone="amber"
+                    />
+                    <StatCard
+                        label="Review & Reopened"
+                        value={loading ? '—' : reviewOrReopenedCount}
+                        hint="Under review or returned for reassignment"
+                        icon={Clock3}
+                        tone="sky"
+                    />
+                    <StatCard
+                        label="Active Assigned"
+                        value={assignedLoading ? '—' : assignedRequests.length}
+                        hint="Assigned, in progress, or escalated"
+                        icon={UsersRound}
+                        tone="green"
+                    />
+                    <StatCard
+                        label="Declined Tasks"
+                        value={assignedLoading ? '—' : declinedCount}
+                        hint="Declined by technician; needs reassignment"
+                        icon={AlertTriangle}
+                        tone="rose"
+                    />
                 </section>
 
-                <section id="awaiting-assignment" className="scroll-mt-24 overflow-hidden rounded-2xl border border-[#e0ebe5] bg-white shadow-sm">
+                <div className="grid gap-5 xl:grid-cols-[1.55fr_0.75fr]">
+                    <section className="min-w-0 rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,35,50,0.05)]">
+                        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                            <div>
+                                <h2 className="text-sm font-bold text-[#10233F]">Priority Dispatch Queue</h2>
+                                <p className="mt-0.5 text-xs text-[#64748B]">Declined assignments and newest incoming service requests</p>
+                            </div>
+                            <a href="#awaiting-assignment" className="text-xs font-bold text-[#064E3B] hover:underline">View All</a>
+                        </div>
+                        {(loading || assignedLoading) && priorityQueue.length === 0 ? (
+                            <LoadingState label="Loading priority queue..." />
+                        ) : priorityQueue.length === 0 ? (
+                            <EmptyState icon={<ClipboardList className="h-6 w-6" />} title="Dispatch queue is clear" description="All incoming and reassigned requests have been handled." />
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[620px] text-left text-xs">
+                                    <thead className="bg-[#F8FAF9] text-[11px] uppercase tracking-wide text-[#64748B]">
+                                        <tr>
+                                            <th className="px-5 py-3">Reference</th>
+                                            <th className="px-5 py-3">Request</th>
+                                            <th className="px-5 py-3">Category</th>
+                                            <th className="px-5 py-3">Priority</th>
+                                            <th className="px-5 py-3">Status</th>
+                                            <th className="px-5 py-3">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {priorityQueue.map((request) => (
+                                            <tr key={request.id} className="text-[#10233F]">
+                                                <td className="whitespace-nowrap px-5 py-3 font-mono text-[11px] font-bold text-[#064E3B]">{request.referenceNumber}</td>
+                                                <td className="max-w-[190px] px-5 py-3">
+                                                    <p className="truncate font-semibold">{request.title}</p>
+                                                    <p className="mt-0.5 truncate text-[11px] text-[#64748B]">{request.requester?.fullName || 'Campus user'}</p>
+                                                </td>
+                                                <td className="px-5 py-3 text-[#64748B]">{request.category?.name || 'Uncategorized'}</td>
+                                                <td className="px-5 py-3"><StatusBadge value={request.priority} label={formatEnumLabel(request.priority)} /></td>
+                                                <td className="px-5 py-3">
+                                                    <StatusBadge
+                                                        value={request.assignmentState === 'DECLINED' ? 'DECLINED' : request.status}
+                                                        label={request.assignmentState === 'DECLINED' ? 'Declined' : formatEnumLabel(request.status)}
+                                                    />
+                                                </td>
+                                                <td className="px-5 py-3">
+                                                    <button type="button" onClick={() => openRequestDetails(request)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#DCE5E0] px-2.5 py-1.5 font-semibold text-[#064E3B] hover:bg-[#EAF5EF]">
+                                                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />Review
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </section>
+
+                    <RecentNotificationsCard
+                        autoLoad
+                        refreshKey={refreshKey}
+                        description="Assignment and resolution updates"
+                        activityTitle="Queue Breakdown"
+                        activityContent={
+                            <ul className="space-y-2">
+                                <li className="flex items-center justify-between gap-3 text-xs">
+                                    <span className="text-[#64748B]">Submitted</span>
+                                    <span className="font-bold text-[#10233F]">{submittedCount}</span>
+                                </li>
+                                <li className="flex items-center justify-between gap-3 text-xs">
+                                    <span className="text-[#64748B]">Under review / Reopened</span>
+                                    <span className="font-bold text-[#10233F]">{reviewOrReopenedCount}</span>
+                                </li>
+                                <li className="flex items-center justify-between gap-3 text-xs">
+                                    <span className="text-[#64748B]">Declined needing reassignment</span>
+                                    <span className="font-bold text-rose-700">{declinedCount}</span>
+                                </li>
+                            </ul>
+                        }
+                    />
+                </div>
+
+                <section id="awaiting-assignment" className="scroll-mt-24 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,35,50,0.05)]">
                     <div className="flex flex-col gap-4 border-b border-[#eaf1ed] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                         <div>
                             <h2 className="text-lg font-bold text-[#0f233a]">Awaiting initial assignment</h2>
@@ -385,7 +520,7 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
                     )}
                 </section>
 
-                <section id="assigned-work" className="scroll-mt-24 overflow-hidden rounded-2xl border border-[#e0ebe5] bg-white shadow-sm">
+                <section id="assigned-work" className="scroll-mt-24 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,35,50,0.05)]">
                     <div className="flex flex-col gap-2 border-b border-[#eaf1ed] p-4 sm:flex-row sm:items-end sm:justify-between sm:px-5">
                         <div>
                             <h2 className="text-lg font-bold text-[#0f233a]">Assigned and active work</h2>
@@ -522,10 +657,12 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
                     )}
                 </section>
 
-            <ReportsOverview
-                title="Coordination reports"
-                description="Operational workload, assignment and service performance for coordination."
-            />
+            <div id="reports" className="scroll-mt-24">
+                <ReportsOverview
+                    title="Coordination reports"
+                    description="Operational workload, assignment and service performance for coordination."
+                />
+            </div>
 
             <Modal
                 open={Boolean(selectedRequest)}

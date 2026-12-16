@@ -120,7 +120,7 @@ export function WorkspacePage() {
     return <TechnicianWorkspace user={user} onSignOut={signOut} />;
   }
   if (currentRole === 'STUDENT' || currentRole === 'INSTRUCTOR' || currentRole === 'ADMIN_STAFF') {
-    return <StudentWorkspace user={user} onSignOut={signOut} />;
+    return <StudentWorkspace user={user} role={currentRole} onSignOut={signOut} />;
   }
   if (currentRole === 'SUPERVISOR') {
     return <SupervisorWorkspace />;

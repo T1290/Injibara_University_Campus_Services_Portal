@@ -44,6 +44,7 @@ vi.mock("../../src/services/audit.service", () => ({ recordAudit: vi.fn() }));
 import { createApp } from "../../src/app";
 import { adminRepository } from "../../src/repositories/admin.repository";
 import { recordAudit } from "../../src/services/audit.service";
+import { auditLogListQuerySchema } from "../../src/validators/admin.validator";
 import {
   createCategory,
   createLocation,
@@ -51,6 +52,7 @@ import {
   createUser,
   getOverview,
   getUserDetail,
+  listAuditLogs,
   listUsers,
   updateCategory,
   updateTeamMembers,
@@ -359,6 +361,42 @@ describe("overview", () => {
       { id: "c1", name: "Water", total: 2, resolved: 1 },
     ]);
     expect(overview.charts.monthlyActivity).toHaveLength(6);
+  });
+});
+
+describe("audit log listing", () => {
+  it("includes the full UTC day when the end date is a calendar day", async () => {
+    vi.mocked(adminRepository.listAuditLogs).mockResolvedValue([] as never);
+    vi.mocked(adminRepository.countAuditLogs).mockResolvedValue(0);
+
+    await listAuditLogs(
+      auditLogListQuerySchema.parse({
+        from: "2026-03-01",
+        to: "2026-03-15",
+      }),
+    );
+
+    const where = vi.mocked(adminRepository.listAuditLogs).mock.calls[0][0] as {
+      createdAt: { gte: Date; lte: Date };
+    };
+    expect(where.createdAt.gte.toISOString()).toBe("2026-03-01T00:00:00.000Z");
+    expect(where.createdAt.lte.toISOString()).toBe("2026-03-15T23:59:59.999Z");
+  });
+
+  it("keeps an exact timestamp end bound", async () => {
+    vi.mocked(adminRepository.listAuditLogs).mockResolvedValue([] as never);
+    vi.mocked(adminRepository.countAuditLogs).mockResolvedValue(0);
+
+    await listAuditLogs(
+      auditLogListQuerySchema.parse({
+        to: "2026-03-15T08:30:00.000Z",
+      }),
+    );
+
+    const where = vi.mocked(adminRepository.listAuditLogs).mock.calls[0][0] as {
+      createdAt: { lte: Date };
+    };
+    expect(where.createdAt.lte.toISOString()).toBe("2026-03-15T08:30:00.000Z");
   });
 });
 

@@ -1,0 +1,576 @@
+// INU CampServe - Prisma schema (Phase 2)
+// Source of truth: Group 6 SRS (approved baseline) + Phase 2 implementation decisions.
+// Notes:
+// - Uses PostgreSQL.
+// - Stable internal UUIDs + unique human-readable request reference numbers (never reused).
+// - Supports multi-role users via UserRole.
+// - Status/assignment/work history is append-oriented.
+// - Password reset is admin-assisted (no email/SMS): single-use hashed code, 15-min expiry,
+//   invalidated after use; actions recorded in AuditLog.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserAccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum RequestStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  AWAITING_INFORMATION
+  ASSIGNED
+  IN_PROGRESS
+  ESCALATED
+  RESOLVED
+  CLOSED
+  REOPENED
+  REJECTED
+  CANCELLED
+}
+
+enum RequestPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  REASSIGNED
+  COMPLETED
+  CANCELLED
+}
+
+enum NotificationType {
+  REQUEST_SUBMITTED
+  REQUEST_ASSIGNED
+  REQUEST_REASSIGNED
+  REQUEST_STATUS_CHANGED
+  REQUEST_CLARIFICATION_REQUESTED
+  REQUEST_CLARIFICATION_RESPONDED
+  REQUEST_RESOLVED
+  REQUEST_CLOSED
+  REQUEST_REOPENED
+  REQUEST_REJECTED
+  SERVICE_NOTICE_PUBLISHED
+  GENERAL
+}
+
+enum AttachmentOwnerType {
+  REQUEST_SUBMISSION
+  WORK_UPDATE
+  CLARIFICATION_RESPONSE
+}
+
+enum AuditAction {
+  USER_CREATED
+  USER_UPDATED
+  USER_ACTIVATED
+  USER_DEACTIVATED
+  USER_ROLE_ASSIGNED
+  USER_ROLE_REMOVED
+  PASSWORD_CHANGED
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_RESET_CODE_ISSUED
+  PASSWORD_RESET_FAILED
+  PASSWORD_RESET_COMPLETED
+  PASSWORD_RESET_INVALIDATED
+  SERVICE_CATEGORY_CREATED
+  SERVICE_CATEGORY_UPDATED
+  SERVICE_CATEGORY_ACTIVATED
+  SERVICE_CATEGORY_DEACTIVATED
+  SERVICE_TEAM_CREATED
+  SERVICE_TEAM_UPDATED
+  REQUEST_SUBMITTED
+  REQUEST_REVIEWED
+  REQUEST_PRIORITY_CHANGED
+  REQUEST_ASSIGNED
+  REQUEST_REASSIGNED
+  REQUEST_STATUS_CHANGED
+  REQUEST_CLARIFICATION_REQUESTED
+  REQUEST_ESCALATED
+  REQUEST_RESOLVED
+  REQUEST_CLOSED
+  REQUEST_REOPENED
+  REQUEST_REJECTED
+  SERVICE_NOTICE_CREATED
+  SERVICE_NOTICE_UPDATED
+  SERVICE_NOTICE_PUBLISHED
+  SERVICE_NOTICE_UNPUBLISHED
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  LOGOUT
+  REQUEST_CANCELLED
+  SERVICE_LOCATION_CREATED
+  SERVICE_LOCATION_UPDATED
+}
+
+model User {
+  id                String             @id @default(uuid()) @db.Uuid
+  universityId      String?            @unique @map("university_id") @db.VarChar(50)
+  email             String             @unique @db.VarChar(255)
+  fullName          String             @map("full_name") @db.VarChar(150)
+  phoneNumber       String?            @map("phone_number") @db.VarChar(30)
+  department        String?            @db.VarChar(150)
+  passwordHash      String             @map("password_hash") @db.VarChar(255)
+  tokenVersion      Int                @default(0) @map("token_version")
+  status            UserAccountStatus  @default(ACTIVE)
+  isEmailVerified   Boolean            @default(false) @map("is_email_verified")
+  lastLoginAt       DateTime?          @map("last_login_at") @db.Timestamptz(6)
+  passwordChangedAt DateTime?          @map("password_changed_at") @db.Timestamptz(6)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  roles                    UserRole[]
+  teamMemberships          ServiceTeamMembership[]
+  submittedRequests        ServiceRequest[]    @relation("SubmittedRequests")
+  assignedRequests         Assignment[]        @relation("AssignedTechnician")
+  assignmentsMade          Assignment[]        @relation("AssignmentsMade")
+  workUpdates              WorkUpdate[]
+  clarificationsRequested  Clarification[]     @relation("ClarificationRequestedBy")
+  clarificationsResponded  Clarification[]     @relation("ClarificationRespondedBy")
+  resolutionsSubmitted     Resolution[]        @relation("ResolutionSubmittedBy")
+  resolutionsReviewed      Resolution[]        @relation("ResolutionReviewedBy")
+  statusChanges            StatusHistory[]     @relation("StatusChangedBy")
+  uploadedAttachments      Attachment[]        @relation("AttachmentUploadedBy")
+  notifications            Notification[]
+  noticesCreated           ServiceNotice[]     @relation("NoticeCreatedBy")
+  noticesPublished         ServiceNotice[]     @relation("NoticePublishedBy")
+  feedbackGiven            Feedback[]
+  auditLogsActed           AuditLog[]          @relation("AuditActor")
+  auditLogsTargeted        AuditLog[]          @relation("AuditTargetUser")
+  passwordResetCodesIssued PasswordResetCode[] @relation("ResetCodeIssuedTo")
+  passwordResetCodesCreated PasswordResetCode[] @relation("ResetCodeCreatedBy")
+  passwordResetCodesUsed   PasswordResetCode[] @relation("ResetCodeUsedBy")
+
+  @@index([email])
+  @@index([universityId])
+  @@index([status])
+  @@map("users")
+}
+
+model Role {
+  id          String     @id @default(uuid()) @db.Uuid
+  code        String     @unique @db.VarChar(50) // e.g. STUDENT, SERVICE_TECHNICIAN
+  name        String     @unique @db.VarChar(100)
+  description String?    @db.VarChar(255)
+  isSystem    Boolean    @default(true) @map("is_system")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  users UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  roleId     String   @map("role_id") @db.Uuid
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  assignedBy String?  @map("assigned_by") @db.Uuid
+  isActive   Boolean  @default(true) @map("is_active")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model ServiceCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @db.VarChar(50) // ELECTRICAL, WATER, ...
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(255)
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requests ServiceRequest[]
+  teams    ServiceTeam[]
+
+  @@index([isActive])
+  @@map("service_categories")
+}
+
+model ServiceTeam {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(120)
+  description String?  @db.VarChar(255)
+  categoryId  String?  @map("category_id") @db.Uuid
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category    ServiceCategory?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  assignments Assignment[]
+  memberships ServiceTeamMembership[]
+
+  @@index([categoryId])
+  @@index([isActive])
+  @@map("service_teams")
+}
+
+model ServiceTeamMembership {
+  id            String   @id @default(uuid()) @db.Uuid
+  serviceTeamId String   @map("service_team_id") @db.Uuid
+  technicianId  String   @map("technician_id") @db.Uuid
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  serviceTeam ServiceTeam @relation(fields: [serviceTeamId], references: [id], onDelete: Cascade)
+  technician  User        @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceTeamId, technicianId])
+  @@index([technicianId, isActive])
+  @@map("service_team_memberships")
+}
+
+model CampusLocation {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(150) // e.g. Science Block A
+  building    String?  @db.VarChar(100)
+  block       String?  @db.VarChar(100)
+  description String?  @db.VarChar(255)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requests ServiceRequest[]
+
+  @@index([isActive])
+  @@map("campus_locations")
+}
+
+model ServiceRequest {
+  id                   String          @id @default(uuid()) @db.Uuid
+  referenceNumber      String          @unique @map("reference_number") @db.VarChar(30)
+  requesterId          String          @map("requester_id") @db.Uuid
+  categoryId           String          @map("category_id") @db.Uuid
+  campusLocationId     String?         @map("campus_location_id") @db.Uuid
+  title                String          @db.VarChar(200)
+  description          String          @db.Text
+  locationText         String          @map("location_text") @db.VarChar(255)
+  priority             RequestPriority @default(MEDIUM)
+  status               RequestStatus   @default(SUBMITTED)
+  currentAssigneeId    String?         @map("current_assignee_id") @db.Uuid
+  currentTeamId        String?         @map("current_team_id") @db.Uuid
+  submittedAt          DateTime        @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  firstResponseAt      DateTime?       @map("first_response_at") @db.Timestamptz(6)
+  resolvedAt           DateTime?       @map("resolved_at") @db.Timestamptz(6)
+  closedAt             DateTime?       @map("closed_at") @db.Timestamptz(6)
+  lastActivityAt       DateTime        @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  isEscalated          Boolean         @default(false) @map("is_escalated")
+  clarificationMessage String?         @map("clarification_message") @db.Text
+  resolutionSummary    String?         @map("resolution_summary") @db.Text
+  closureNote          String?         @map("closure_note") @db.Text
+  rejectionReason      String?         @map("rejection_reason") @db.Text
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requester      User             @relation("SubmittedRequests", fields: [requesterId], references: [id], onDelete: Restrict)
+  category       ServiceCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  campusLocation CampusLocation?  @relation(fields: [campusLocationId], references: [id], onDelete: SetNull)
+  assignments    Assignment[]
+  workUpdates    WorkUpdate[]
+  clarifications Clarification[]
+  resolutions    Resolution[]
+  statusHistory  StatusHistory[]
+  attachments    Attachment[]
+  notifications  Notification[]
+  feedback       Feedback[]
+
+  @@index([requesterId])
+  @@index([categoryId])
+  @@index([status])
+  @@index([priority])
+  @@index([submittedAt])
+  @@index([currentAssigneeId])
+  @@index([currentTeamId])
+  @@index([referenceNumber])
+  @@map("service_requests")
+}
+
+model Assignment {
+  id               String           @id @default(uuid()) @db.Uuid
+  requestId        String           @map("request_id") @db.Uuid
+  assignedToUserId String?          @map("assigned_to_user_id") @db.Uuid
+  serviceTeamId    String?          @map("service_team_id") @db.Uuid
+  assignedByUserId String           @map("assigned_by_user_id") @db.Uuid
+  status           AssignmentStatus @default(ACTIVE)
+  assignmentNote   String?          @map("assignment_note") @db.Text
+  reason           String?          @db.Text
+  assignedAt       DateTime         @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  acceptedAt       DateTime?        @map("accepted_at") @db.Timestamptz(6)
+  completedAt      DateTime?        @map("completed_at") @db.Timestamptz(6)
+  unassignedAt     DateTime?        @map("unassigned_at") @db.Timestamptz(6)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request        ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  assignedToUser User?          @relation("AssignedTechnician", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  serviceTeam    ServiceTeam?   @relation(fields: [serviceTeamId], references: [id], onDelete: SetNull)
+  assignedByUser User           @relation("AssignmentsMade", fields: [assignedByUserId], references: [id], onDelete: Restrict)
+  workUpdates    WorkUpdate[]
+  clarifications Clarification[]
+  resolutions    Resolution[]
+
+  @@index([requestId])
+  @@index([assignedToUserId])
+  @@index([serviceTeamId])
+  @@index([assignedByUserId])
+  @@index([status])
+  @@map("assignments")
+}
+
+model WorkUpdate {
+  id                 String         @id @default(uuid()) @db.Uuid
+  requestId          String         @map("request_id") @db.Uuid
+  authorId           String         @map("author_id") @db.Uuid
+  note               String         @db.Text
+  progressStatus     RequestStatus? @map("progress_status")
+  isInternal         Boolean        @default(false) @map("is_internal")
+  supportRequested   Boolean        @default(false) @map("support_requested")
+  escalationRequested Boolean       @default(false) @map("escalation_requested")
+  assignmentId       String?        @map("assignment_id") @db.Uuid
+  timeSpentMinutes   Int?           @map("time_spent_minutes")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  request ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author  User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  assignment Assignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+
+  @@index([requestId])
+  @@index([authorId])
+  @@index([assignmentId])
+  @@index([createdAt])
+  @@map("work_updates")
+}
+
+model StatusHistory {
+  id             String         @id @default(uuid()) @db.Uuid
+  requestId      String         @map("request_id") @db.Uuid
+  fromStatus     RequestStatus? @map("from_status")
+  toStatus       RequestStatus  @map("to_status")
+  changedByUserId String        @map("changed_by_user_id") @db.Uuid
+  reason         String?        @db.Text
+  notes          String?        @db.Text
+  changedAt      DateTime       @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  request       ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  changedByUser User           @relation("StatusChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([requestId])
+  @@index([changedByUserId])
+  @@index([toStatus])
+  @@index([changedAt])
+  @@map("status_history")
+}
+
+model Attachment {
+  id               String              @id @default(uuid()) @db.Uuid
+  requestId        String              @map("request_id") @db.Uuid
+  uploadedByUserId String              @map("uploaded_by_user_id") @db.Uuid
+  ownerType        AttachmentOwnerType @default(REQUEST_SUBMISSION) @map("owner_type")
+  originalName     String              @map("original_name") @db.VarChar(255)
+  storedName       String              @map("stored_name") @db.VarChar(255)
+  storagePath      String              @map("storage_path") @db.VarChar(500)
+  mimeType         String              @map("mime_type") @db.VarChar(100)
+  fileSizeBytes    Int                 @map("file_size_bytes")
+  checksum         String?             @db.VarChar(128)
+  isPublic         Boolean             @default(false) @map("is_public")
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  request    ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  uploadedBy User           @relation("AttachmentUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([requestId])
+  @@index([uploadedByUserId])
+  @@index([ownerType])
+  @@map("attachments")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  requestId String?          @map("request_id") @db.Uuid
+  type      NotificationType
+  title     String           @db.VarChar(150)
+  message   String           @db.Text
+  payload   Json?            @db.JsonB
+  isRead    Boolean          @default(false) @map("is_read")
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  request ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead])
+  @@index([requestId])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model ServiceNotice {
+  id              String    @id @default(uuid()) @db.Uuid
+  title           String    @db.VarChar(200)
+  description     String    @db.Text
+  createdByUserId String    @map("created_by_user_id") @db.Uuid
+  publishedByUserId String? @map("published_by_user_id") @db.Uuid
+  isPublished     Boolean   @default(false) @map("is_published")
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz(6)
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy   User  @relation("NoticeCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  publishedBy User? @relation("NoticePublishedBy", fields: [publishedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([isPublished, publishedAt])
+  @@index([expiresAt])
+  @@map("service_notices")
+}
+
+model Feedback {
+  id          String   @id @default(uuid()) @db.Uuid
+  requestId   String   @map("request_id") @db.Uuid
+  requesterId String   @map("requester_id") @db.Uuid
+  rating      Int      @db.SmallInt
+  comment     String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requester User           @relation(fields: [requesterId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId]) // one feedback record per service request (approved Phase 3 decision)
+  @@index([requesterId])
+  @@map("feedback")
+}
+
+model AuditLog {
+  id           String      @id @default(uuid()) @db.Uuid
+  actorUserId  String?     @map("actor_user_id") @db.Uuid
+  targetUserId String?     @map("target_user_id") @db.Uuid
+  action       AuditAction
+  entityType   String      @map("entity_type") @db.VarChar(100)
+  entityId     String?     @map("entity_id") @db.Uuid
+  description  String?     @db.Text
+  oldValues    Json?       @map("old_values") @db.JsonB
+  newValues    Json?       @map("new_values") @db.JsonB
+  ipAddress    String?     @map("ip_address") @db.VarChar(45)
+  userAgent    String?     @map("user_agent") @db.VarChar(500)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actorUser  User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  targetUser User? @relation("AuditTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId])
+  @@index([targetUserId])
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// Implementation-support table (not in SRS 15-entity core list, justified by Phase 2 decision).
+// Stores only hashed single-use admin-issued reset codes.
+model PasswordResetCode {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  issuedByAdminId   String    @map("issued_by_admin_id") @db.Uuid
+  codeHash          String    @map("code_hash") @db.VarChar(255)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt            DateTime? @map("used_at") @db.Timestamptz(6)
+  usedByUserId      String?   @map("used_by_user_id") @db.Uuid
+  invalidatedAt     DateTime? @map("invalidated_at") @db.Timestamptz(6)
+  invalidatedReason String?   @map("invalidated_reason") @db.VarChar(255)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user          User @relation("ResetCodeIssuedTo", fields: [userId], references: [id], onDelete: Cascade)
+  issuedByAdmin User @relation("ResetCodeCreatedBy", fields: [issuedByAdminId], references: [id], onDelete: Restrict)
+  usedByUser    User? @relation("ResetCodeUsedBy", fields: [usedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId, expiresAt])
+  @@index([issuedByAdminId])
+  @@index([usedAt])
+  @@map("password_reset_codes")
+}
+
+enum ClarificationStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+enum ResolutionStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model Clarification {
+  id            String              @id @default(uuid()) @db.Uuid
+  requestId     String              @map("request_id") @db.Uuid
+  assignmentId  String?             @map("assignment_id") @db.Uuid
+  requestedById String              @map("requested_by_id") @db.Uuid
+  question      String              @db.Text
+  status        ClarificationStatus @default(OPEN)
+  response      String?             @db.Text
+  respondedById String?             @map("responded_by_id") @db.Uuid
+  respondedAt   DateTime?           @map("responded_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request     ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  assignment  Assignment?    @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  requestedBy User           @relation("ClarificationRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  respondedBy User?          @relation("ClarificationRespondedBy", fields: [respondedById], references: [id], onDelete: SetNull)
+
+  @@index([requestId, status])
+  @@index([assignmentId])
+  @@index([requestedById])
+  @@map("clarifications")
+}
+
+model Resolution {
+  id                String           @id @default(uuid()) @db.Uuid
+  requestId         String           @map("request_id") @db.Uuid
+  assignmentId      String?          @map("assignment_id") @db.Uuid
+  submittedById     String           @map("submitted_by_id") @db.Uuid
+  problemIdentified String           @map("problem_identified") @db.Text
+  workCompleted     String           @map("work_completed") @db.Text
+  outcome           String           @db.Text
+  notes             String?          @db.Text
+  status            ResolutionStatus @default(SUBMITTED)
+  reviewedById      String?          @map("reviewed_by_id") @db.Uuid
+  reviewReason      String?          @map("review_reason") @db.Text
+  submittedAt       DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt        DateTime?        @map("reviewed_at") @db.Timestamptz(6)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request     ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  assignment  Assignment?    @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  submittedBy User           @relation("ResolutionSubmittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewedBy  User?          @relation("ResolutionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([requestId, status])
+  @@index([assignmentId])
+  @@index([submittedById])
+  @@map("resolutions")
+}

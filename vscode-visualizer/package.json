@@ -1,0 +1,44 @@
+{
+  "name": "inu-campserve-code-visualizer",
+  "displayName": "INU CampServe Code Visualizer",
+  "description": "Generate Mermaid diagrams from source code and project structure.",
+  "version": "1.0.0",
+  "publisher": "inu-campserve",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": ["Visualization", "Programming Languages"],
+  "activationEvents": [
+    "onCommand:inuVisualizer.visualizeSelection",
+    "onCommand:inuVisualizer.visualizeProject"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "inuVisualizer.visualizeSelection",
+        "title": "INU Visualizer: Visualize Selected Code or Active File"
+      },
+      {
+        "command": "inuVisualizer.visualizeProject",
+        "title": "INU Visualizer: Visualize Entire Project"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "inuVisualizer.visualizeSelection",
+        "key": "ctrl+shift+d",
+        "mac": "cmd+shift+d"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "@types/vscode": "^1.95.0",
+    "typescript": "^5.6.3"
+  }
+}

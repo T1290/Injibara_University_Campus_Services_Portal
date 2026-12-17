@@ -200,7 +200,7 @@ export function LoginPage() {
 
               {/* Forgot Password Link (Remember Me omitted: session uses tab-scoped sessionStorage) */}
               <div className="flex items-center justify-end">
-                <Link to="/reset-password" className="text-xs font-semibold text-[#0b533b] transition hover:text-[#083d2b] hover:underline">
+                <Link to="/forgot-password" className="text-xs font-semibold text-[#0b533b] transition hover:text-[#083d2b] hover:underline">
                   Forgot Password?
                 </Link>
               </div>

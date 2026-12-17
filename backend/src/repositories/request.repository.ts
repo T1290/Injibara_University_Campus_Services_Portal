@@ -19,6 +19,7 @@ const requestSummarySelect = {
   lastActivityAt: true,
   requester: { select: requesterSummarySelect },
   category: { select: { id: true, code: true, name: true } },
+  service: { select: { id: true, name: true } },
   campusLocation: { select: { id: true, name: true, building: true, block: true } },
 } satisfies Prisma.ServiceRequestSelect;
 
@@ -68,11 +69,24 @@ const requestDetailSelect = {
     orderBy: { changedAt: "asc" },
     select: statusHistorySelect,
   },
+  attachments: {
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      originalName: true,
+      mimeType: true,
+      fileSizeBytes: true,
+      createdAt: true,
+      uploadedBy: { select: { id: true, fullName: true } },
+    },
+  },
 } satisfies Prisma.ServiceRequestSelect;
 
 const requestAccessSelect = {
   id: true,
   requesterId: true,
+  categoryId: true,
+  serviceId: true,
   status: true,
   priority: true,
   firstResponseAt: true,

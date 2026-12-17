@@ -2,6 +2,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 import { ProtectedRoute, RoleProtectedRoute, AuthLoading } from '@/components/RouteGuards';
 import { LoginPage } from '@/pages/LoginPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { PasswordResetPage } from '@/pages/PasswordResetPage';
 import { RoleSelectionPage } from '@/pages/RoleSelectionPage';
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage';
@@ -12,6 +13,7 @@ import { AdminOverviewPage } from '@/pages/admin/AdminOverviewPage';
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminRequestsPage } from '@/pages/admin/AdminRequestsPage';
 import { AdminCategoriesPage } from '@/pages/admin/AdminCategoriesPage';
+import { AdminServicesPage } from '@/pages/admin/AdminServicesPage';
 import { AdminTeamsPage } from '@/pages/admin/AdminTeamsPage';
 import { AdminLocationsPage } from '@/pages/admin/AdminLocationsPage';
 import { AdminAnnouncementsPage } from '@/pages/admin/AdminAnnouncementsPage';
@@ -29,6 +31,7 @@ export default function App() {
     return (<Routes>
       <Route path="/" element={<HomeRedirect />}/>
       <Route path="/login" element={<LoginPage />}/>
+      <Route path="/forgot-password" element={<ForgotPasswordPage />}/>
       <Route path="/reset-password" element={<PasswordResetPage />}/>
       <Route path="/unauthorized" element={<UnauthorizedPage />}/>
 
@@ -37,28 +40,16 @@ export default function App() {
         <Route path="/profile" element={<ProfilePage />}/>
         <Route path="/notifications" element={<NotificationsPage />}/>
 
-        {/* General workspace entry point for all authenticated roles */}
-        <Route element={<RoleProtectedRoute allowedRoles={[
-                'STUDENT',
-                'INSTRUCTOR',
-                'ADMIN_STAFF',
-                'COORDINATOR',
-                'TECHNICIAN',
-                'SUPERVISOR',
-                'SYSTEM_ADMIN',
-                'MANAGEMENT',
-            ]}/>}>
-          <Route path="/workspace" element={<WorkspacePage />}>
-            <Route index element={<AdminOverviewPage />}/>
-          </Route>
-        </Route>
+        {/* Workspace shell: role-specific for everyone, with administrator modules nested */}
+        <Route path="/workspace" element={<WorkspacePage />}>
+          <Route index element={<AdminOverviewPage />}/>
 
-        {/* System Administrator nested modules */}
-        <Route element={<RoleProtectedRoute allowedRoles={['SYSTEM_ADMIN']}/>}>
-          <Route path="/workspace" element={<WorkspacePage />}>
+          {/* System Administrator nested modules */}
+          <Route element={<RoleProtectedRoute allowedRoles={['SYSTEM_ADMIN']}/>}>
             <Route path="users" element={<AdminUsersPage />}/>
             <Route path="requests" element={<AdminRequestsPage />}/>
             <Route path="categories" element={<AdminCategoriesPage />}/>
+            <Route path="services" element={<AdminServicesPage />}/>
             <Route path="teams" element={<AdminTeamsPage />}/>
             <Route path="locations" element={<AdminLocationsPage />}/>
             <Route path="announcements" element={<AdminAnnouncementsPage />}/>

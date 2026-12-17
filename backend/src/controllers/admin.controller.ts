@@ -92,6 +92,26 @@ export async function updateCategory(req: Request, res: Response) {
   sendSuccess(res, data);
 }
 
+export async function listServices(_req: Request, res: Response) {
+  const data = await adminService.listServices();
+  sendSuccess(res, data);
+}
+
+export async function createService(req: Request, res: Response) {
+  const data = await adminService.createService(subject(req), req.body, requestMeta(req));
+  sendSuccess(res, data, 201);
+}
+
+export async function updateService(req: Request, res: Response) {
+  const data = await adminService.updateService(
+    subject(req),
+    req.params.serviceId,
+    req.body,
+    requestMeta(req),
+  );
+  sendSuccess(res, data);
+}
+
 export async function listLocations(_req: Request, res: Response) {
   const data = await adminService.listLocations();
   sendSuccess(res, data);

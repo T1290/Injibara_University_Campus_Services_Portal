@@ -1,38 +1,291 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Lock, ShieldAlert } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, getApiErrorMessage } from '@/services/api';
-const schema = z.object({
-    email: z.string().trim().email('Enter a valid email address'),
-    code: z.string().trim().regex(/^\d{6,12}$/, 'The reset code must contain 6 to 12 digits'),
-    newPassword: z.string().min(8, 'Use at least 8 characters').max(72, 'Password is too long').regex(/[A-Za-z]/, 'Include at least one letter').regex(/[0-9]/, 'Include at least one number'),
-});
+import { AuthRecoveryShell } from '@/components/auth/AuthRecoveryShell';
+import { evaluatePassword } from '@/utils/passwordStrength';
+
+const schema = z
+  .object({
+    newPassword: z
+      .string()
+      .min(8, 'Use at least 8 characters')
+      .max(72, 'Password is too long')
+      .regex(/[A-Za-z]/, 'Include at least one letter')
+      .regex(/[0-9]/, 'Include at least one number'),
+    confirmPassword: z.string().min(1, 'Confirm your new password'),
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Passwords do not match',
+  });
+
+const MISSING_TOKEN_MESSAGE =
+  'This password reset link is missing its token. Request a new link to continue.';
+
+const inputClass =
+  'h-12 w-full rounded-xl border border-[#d6e0e6] bg-[#fafcfb] pl-11 pr-12 text-sm text-[#0f233a] outline-none transition focus:border-[#0b533b] focus:bg-white focus:ring-4 focus:ring-[#0b533b]/10';
+
+function FieldError({ id, message }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1.5 text-xs font-medium text-red-600">
+      {message}
+    </p>
+  );
+}
+
 export function PasswordResetPage() {
-    const navigate = useNavigate();
-    const [message, setMessage] = useState('');
-    const [error, setError] = useState('');
-    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema) });
-    const onSubmit = handleSubmit(async (values) => {
-        setError('');
-        setMessage('');
-        try {
-            const response = await api.post('/auth/password-reset/complete', values);
-            setMessage(response.data.data.message);
-            window.setTimeout(() => navigate('/login', { replace: true }), 1800);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token')?.trim() ?? '';
+
+  const [tokenState, setTokenState] = useState(token ? 'checking' : 'invalid');
+  const [tokenError, setTokenError] = useState(token ? '' : MISSING_TOKEN_MESSAGE);
+  const [serverError, setServerError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { newPassword: '', confirmPassword: '' },
+  });
+
+  const passwordValue = useWatch({ control, name: 'newPassword' }) ?? '';
+  const strength = evaluatePassword(passwordValue);
+  const confirmValue = useWatch({ control, name: 'confirmPassword' }) ?? '';
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let current = true;
+    api
+      .get('/auth/password-reset/validate', { params: { token } })
+      .then(() => {
+        if (current) {
+          setTokenState('valid');
+          setTokenError('');
         }
-        catch (reason) {
-            setError(getApiErrorMessage(reason));
+      })
+      .catch((error) => {
+        if (current) {
+          setTokenState('invalid');
+          setTokenError(getApiErrorMessage(error));
         }
-    });
-    return <main className="grid min-h-screen place-items-center bg-slate-50 px-4 py-10"><section className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-8 shadow-xl"><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">INU CampServe</p><h1 className="mt-2 text-2xl font-bold text-slate-900">Complete password reset</h1><p className="mt-2 text-sm leading-6 text-slate-600">Enter the one-time reset code issued by an authorized university administrator.</p>
-    <form onSubmit={onSubmit} className="mt-7 space-y-4" noValidate>
-      <div><label htmlFor="reset-email" className="mb-1.5 block text-sm font-semibold">University email</label><input id="reset-email" type="email" {...register('email')} className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100"/>{errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}</div>
-      <div><label htmlFor="reset-code" className="mb-1.5 block text-sm font-semibold">One-time reset code</label><input id="reset-code" inputMode="numeric" autoComplete="one-time-code" {...register('code')} className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100"/>{errors.code && <p className="mt-1 text-xs text-red-600">{errors.code.message}</p>}</div>
-      <div><label htmlFor="new-password" className="mb-1.5 block text-sm font-semibold">New password</label><input id="new-password" type="password" autoComplete="new-password" {...register('newPassword')} className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100"/>{errors.newPassword && <p className="mt-1 text-xs text-red-600">{errors.newPassword.message}</p>}</div>
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}{message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
-      <button disabled={isSubmitting} className="w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60">{isSubmitting ? 'Submitting…' : 'Reset password'}</button>
-    </form><Link to="/login" className="mt-6 block text-center text-sm font-semibold text-emerald-800 hover:underline">Return to sign in</Link>
-  </section></main>;
+      });
+    return () => {
+      current = false;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!success) return undefined;
+    const timer = window.setTimeout(() => navigate('/login', { replace: true }), 3500);
+    return () => window.clearTimeout(timer);
+  }, [success, navigate]);
+
+  const onSubmit = handleSubmit(async (values) => {
+    setServerError('');
+    try {
+      const response = await api.post('/auth/password-reset/confirm', {
+        token,
+        newPassword: values.newPassword,
+      });
+      setSuccess(response.data.data.message);
+    } catch (error) {
+      setServerError(getApiErrorMessage(error));
+    }
+  });
+
+  if (success) {
+    return (
+      <AuthRecoveryShell title="Password Updated" subtitle="Your account is ready to use again.">
+        <div role="status" className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+          <span>{success}</span>
+        </div>
+        <Link
+          to="/login"
+          className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-[#0b533b] px-5 text-sm font-bold text-white shadow-md shadow-[#0b533b]/20 transition hover:bg-[#08422f]"
+        >
+          Go to Sign In
+        </Link>
+        <p className="mt-3 text-center text-xs text-[#5d7080]">You will be redirected to the login page shortly.</p>
+      </AuthRecoveryShell>
+    );
+  }
+
+  if (tokenState === 'checking') {
+    return (
+      <AuthRecoveryShell title="Verifying Reset Link" subtitle="Please wait while we check your link.">
+        <div role="status" className="flex items-center justify-center gap-2.5 rounded-xl bg-[#f4f8f6] px-3.5 py-6 text-sm font-medium text-[#234d3d]">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Verifying your reset link…
+        </div>
+      </AuthRecoveryShell>
+    );
+  }
+
+  if (tokenState === 'invalid') {
+    return (
+      <AuthRecoveryShell
+        title="Reset Link Unavailable"
+        subtitle="The link may be invalid, expired, or already used."
+      >
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+          <span>{tokenError}</span>
+        </div>
+        <Link
+          to="/forgot-password"
+          className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0b533b] px-5 text-sm font-bold text-white shadow-md shadow-[#0b533b]/20 transition hover:bg-[#08422f]"
+        >
+          <KeyRound className="h-4 w-4" aria-hidden="true" />
+          Request a New Link
+        </Link>
+        <p className="mt-5 text-center text-sm">
+          <Link to="/login" className="font-semibold text-[#0b533b] hover:underline">
+            Back to Login
+          </Link>
+        </p>
+      </AuthRecoveryShell>
+    );
+  }
+
+  return (
+    <AuthRecoveryShell
+      title="Choose a New Password"
+      subtitle="Your reset link was verified. Enter and confirm your new password."
+      footer={
+        <p className="mt-5 text-center text-sm">
+          <Link to="/login" className="font-semibold text-[#0b533b] hover:underline">
+            Back to Login
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+        <div>
+          <label htmlFor="new-password" className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#0f233a]">
+            <Lock className="h-4 w-4 text-[#0b533b]" aria-hidden="true" />
+            New Password
+          </label>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#7f92a3]" aria-hidden="true" />
+            <input
+              id="new-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              aria-invalid={Boolean(errors.newPassword)}
+              aria-describedby={errors.newPassword ? 'new-password-error' : 'password-requirements'}
+              {...register('newPassword')}
+              className={inputClass}
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword((value) => !value)}
+              className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#566b7c] transition hover:bg-[#edf3f0] hover:text-[#0f233a]"
+            >
+              {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+            </button>
+          </div>
+          <FieldError id="new-password-error" message={errors.newPassword?.message} />
+
+          <ul id="password-requirements" aria-label="Password requirements" className="mt-3 grid gap-1.5 text-xs">
+            {strength.rules.map((rule) => (
+              <li key={rule.id} className={rule.passed ? 'flex items-center gap-1.5 text-emerald-700' : 'flex items-center gap-1.5 text-[#5d7080]'}>
+                <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${rule.passed ? 'bg-emerald-600' : 'bg-slate-300'}`} />
+                {rule.label}
+              </li>
+            ))}
+          </ul>
+          {passwordValue && (
+            <div className="mt-3">
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span className="text-[#5d7080]">Password strength</span>
+                <span className={strength.level === 'weak' ? 'text-red-600' : strength.level === 'medium' ? 'text-amber-600' : 'text-emerald-700'}>
+                  {strength.level === 'weak' ? 'Weak' : strength.level === 'medium' ? 'Medium' : 'Strong'}
+                </span>
+              </div>
+              <div className="mt-1.5 flex gap-1" aria-hidden="true">
+                {[0, 1, 2].map((index) => (
+                  <span key={index} className={`h-1.5 flex-1 rounded-full ${
+                    strength.level === 'weak'
+                      ? index === 0 ? 'bg-red-500' : 'bg-slate-200'
+                      : strength.level === 'medium'
+                        ? index < 2 ? 'bg-amber-500' : 'bg-slate-200'
+                        : 'bg-emerald-600'
+                  }`} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="confirm-password" className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#0f233a]">
+            <Lock className="h-4 w-4 text-[#0b533b]" aria-hidden="true" />
+            Confirm Password
+          </label>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#7f92a3]" aria-hidden="true" />
+            <input
+              id="confirm-password"
+              type={showConfirm ? 'text' : 'password'}
+              autoComplete="new-password"
+              aria-invalid={Boolean(errors.confirmPassword)}
+              aria-describedby={errors.confirmPassword ? 'confirm-password-error' : undefined}
+              {...register('confirmPassword')}
+              className={inputClass}
+            />
+            <button
+              type="button"
+              aria-label={showConfirm ? 'Hide password confirmation' : 'Show password confirmation'}
+              onClick={() => setShowConfirm((value) => !value)}
+              className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#566b7c] transition hover:bg-[#edf3f0] hover:text-[#0f233a]"
+            >
+              {showConfirm ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+            </button>
+          </div>
+          <FieldError id="confirm-password-error" message={errors.confirmPassword?.message} />
+          {confirmValue && confirmValue === passwordValue && !errors.confirmPassword && (
+            <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-emerald-700">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Passwords match
+            </p>
+          )}
+        </div>
+
+        {serverError && (
+          <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+            <span>{serverError}</span>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#0b533b] px-5 text-sm font-bold text-white shadow-md shadow-[#0b533b]/20 transition hover:bg-[#08422f] disabled:cursor-not-allowed disabled:opacity-65"
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Updating password…
+            </>
+          ) : (
+            'Update Password'
+          )}
+        </button>
+      </form>
+    </AuthRecoveryShell>
+  );
 }

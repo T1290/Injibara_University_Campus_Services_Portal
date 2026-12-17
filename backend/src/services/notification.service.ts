@@ -352,6 +352,19 @@ export function buildResolutionApprovedNotification(
   };
 }
 
+export function buildRequesterResolutionApprovedNotification(
+  input: RequestNotificationContext,
+): NotificationInput {
+  return {
+    userId: input.recipientUserId,
+    requestId: input.requestId,
+    type: NotificationType.REQUEST_STATUS_CHANGED,
+    title: "Resolution approved",
+    message: `The resolution for your request ${input.referenceNumber} was approved.`,
+    payload: { referenceNumber: input.referenceNumber, event: "RESOLUTION_APPROVED" },
+  };
+}
+
 export function buildResolutionRejectedNotification(
   input: RequestNotificationContext & { reason?: string | null },
 ): NotificationInput {

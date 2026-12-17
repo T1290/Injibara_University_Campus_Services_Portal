@@ -26,6 +26,15 @@ const teamSelect = {
   category: { select: { id: true, code: true, name: true } },
 } satisfies Prisma.ServiceTeamSelect;
 
+const serviceSelect = {
+  id: true,
+  name: true,
+  description: true,
+  categoryId: true,
+  sortOrder: true,
+  category: { select: { id: true, code: true, name: true } },
+} satisfies Prisma.ServiceSelect;
+
 const technicianSelect = {
   id: true,
   fullName: true,
@@ -37,6 +46,7 @@ const technicianSelect = {
 export type CatalogCategory = Prisma.ServiceCategoryGetPayload<{ select: typeof categorySelect }>;
 export type CatalogLocation = Prisma.CampusLocationGetPayload<{ select: typeof locationSelect }>;
 export type CatalogTeam = Prisma.ServiceTeamGetPayload<{ select: typeof teamSelect }>;
+export type CatalogService = Prisma.ServiceGetPayload<{ select: typeof serviceSelect }>;
 export type CatalogTechnician = Prisma.UserGetPayload<{ select: typeof technicianSelect }>;
 
 export const catalogRepository = {
@@ -68,6 +78,21 @@ export const catalogRepository = {
     return prisma.serviceTeam.findFirst({
       where: { id: teamId, isActive: true },
       select: teamSelect,
+    });
+  },
+
+  listActiveServices(categoryId?: string): Promise<CatalogService[]> {
+    return prisma.service.findMany({
+      where: { isActive: true, ...(categoryId ? { categoryId } : {}) },
+      select: serviceSelect,
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    });
+  },
+
+  findServiceById(serviceId: string) {
+    return prisma.service.findUnique({
+      where: { id: serviceId },
+      select: { id: true, categoryId: true, name: true, isActive: true },
     });
   },
 

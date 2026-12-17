@@ -26,6 +26,13 @@ import { getRequesterRoleCopy } from '@/utils/roleRouting';
 import { canCancelRequest } from '@/utils/requestActions';
 import { buildClarificationResponsePayload, canRespondToClarification } from '@/utils/clarificationActions';
 import {
+    ATTACHMENT_ACCEPT,
+    MAX_ATTACHMENT_BYTES,
+    MAX_ATTACHMENT_FILES,
+} from '@/utils/constants';
+import { validateAttachmentFiles } from '@/utils/attachmentRules';
+import { formatFileSize } from '@/utils/format';
+import {
     EmptyState,
     ErrorAlert,
     LoadingState,
@@ -56,6 +63,7 @@ const INITIAL_FORM = {
     title: '',
     description: '',
     categoryId: '',
+    serviceId: '',
     campusLocationId: '',
     locationText: '',
     priority: 'MEDIUM',
@@ -113,6 +121,7 @@ function RequestCard({ request, onOpenDetails }) {
                     <dt className="text-xs font-semibold uppercase tracking-wide text-[#6d7f8e]">Category</dt>
                     <dd className="mt-1 font-medium text-[#0f233a]">
                         {request.category?.name || 'Category unavailable'}
+                        {request.service?.name ? ` · ${request.service.name}` : ''}
                     </dd>
                 </div>
                 <div>
@@ -152,6 +161,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
         totalPages: 1,
     });
     const [categories, setCategories] = useState([]);
+    const [services, setServices] = useState([]);
     const [locations, setLocations] = useState([]);
     const [catalogLoading, setCatalogLoading] = useState(true);
     const [catalogError, setCatalogError] = useState('');
@@ -164,12 +174,16 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
     const [statusFilter, setStatusFilter] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('');
     const [priorityFilter, setPriorityFilter] = useState('');
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
     const [page, setPage] = useState(1);
     const [success, setSuccess] = useState('');
     const [formOpen, setFormOpen] = useState(false);
     const [form, setForm] = useState(INITIAL_FORM);
     const [formErrors, setFormErrors] = useState({});
     const [formError, setFormError] = useState('');
+    const [attachmentFiles, setAttachmentFiles] = useState([]);
+    const [attachmentError, setAttachmentError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [selectedRequestId, setSelectedRequestId] = useState(null);
     const [requestDetail, setRequestDetail] = useState(null);
@@ -204,6 +218,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
     const listPromiseRef = useRef(null);
     const detailPromiseRef = useRef(null);
     const submitLockRef = useRef(false);
+    const createdRequestRef = useRef(null);
 
     useEffect(() => {
         let current = true;
@@ -277,15 +292,17 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
             catalogPromiseRef.current = Promise.all([
                 assignmentApi.listCategories(),
                 assignmentApi.listLocations(),
+                assignmentApi.listServices(),
             ]);
         }
 
         catalogPromiseRef.current
-            .then(([activeCategories, activeLocations]) => {
+            .then(([activeCategories, activeLocations, activeServices]) => {
                 if (!current)
                     return;
                 setCategories(activeCategories);
                 setLocations(activeLocations);
+                setServices(activeServices);
                 setCatalogError('');
             })
             .catch((error) => {
@@ -317,8 +334,12 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
             params.categoryId = categoryFilter;
         if (priorityFilter)
             params.priority = priorityFilter;
+        if (fromDate)
+            params.from = fromDate;
+        if (toDate)
+            params.to = toDate;
         return params;
-    }, [categoryFilter, debouncedSearch, page, priorityFilter, statusFilter]);
+    }, [categoryFilter, debouncedSearch, page, priorityFilter, statusFilter, fromDate, toDate]);
     const queryKey = JSON.stringify(queryParams);
 
     useEffect(() => {
@@ -419,6 +440,9 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
         setForm(INITIAL_FORM);
         setFormErrors({});
         setFormError('');
+        setAttachmentFiles([]);
+        setAttachmentError('');
+        createdRequestRef.current = null;
         setFormOpen(true);
     };
 
@@ -546,22 +570,32 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
             return;
 
         const errors = validateRequestForm(form);
+        const fileError = validateAttachmentFiles(attachmentFiles);
         setFormErrors(errors);
+        setAttachmentError(fileError);
         setFormError('');
-        if (Object.keys(errors).length > 0)
+        if (Object.keys(errors).length > 0 || fileError)
             return;
 
         submitLockRef.current = true;
         setSubmitting(true);
         try {
-            const created = await assignmentApi.createRequest({
-                title: form.title.trim(),
-                description: form.description.trim(),
-                categoryId: form.categoryId,
-                campusLocationId: form.campusLocationId || null,
-                locationText: form.locationText.trim(),
-                priority: form.priority,
-            });
+            let created = createdRequestRef.current;
+            if (!created) {
+                created = await assignmentApi.createRequest({
+                    title: form.title.trim(),
+                    description: form.description.trim(),
+                    categoryId: form.categoryId,
+                    serviceId: form.serviceId || null,
+                    campusLocationId: form.campusLocationId || null,
+                    locationText: form.locationText.trim(),
+                    priority: form.priority,
+                });
+                createdRequestRef.current = created;
+            }
+            if (attachmentFiles.length > 0) {
+                await assignmentApi.uploadRequestAttachments(created.id, attachmentFiles);
+            }
             setSuccess(
                 created.referenceNumber
                     ? `Your service request was submitted. Reference: ${created.referenceNumber}.`
@@ -569,18 +603,27 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
             );
             setFormOpen(false);
             setForm(INITIAL_FORM);
+            setAttachmentFiles([]);
+            createdRequestRef.current = null;
             setSearch('');
             setDebouncedSearch('');
             setStatusFilter('');
             setCategoryFilter('');
             setPriorityFilter('');
+            setFromDate('');
+            setToDate('');
             setPage(1);
             setListLoading(true);
             setListError('');
             setRefreshKey((value) => value + 1);
         }
         catch (error) {
-            setFormError(getApiErrorMessage(error));
+            const message = getApiErrorMessage(error);
+            setFormError(
+                createdRequestRef.current
+                    ? `Request ${createdRequestRef.current.referenceNumber} was created, but the attachments could not be uploaded: ${message}. Retry to upload them without creating a duplicate request.`
+                    : message,
+            );
         }
         finally {
             submitLockRef.current = false;
@@ -602,6 +645,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
     };
 
     const selectedRequest = requests.find(({ id }) => id === selectedRequestId);
+    const availableServices = services.filter((service) => !form.categoryId || service.categoryId === form.categoryId);
 
     return (
         <RoleWorkspaceLayout
@@ -808,6 +852,36 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                 ))}
                             </select>
                         </label>
+                        <label>
+                            <span className="sr-only">Submitted from date</span>
+                            <input
+                                type="date"
+                                value={fromDate}
+                                max={toDate || undefined}
+                                onChange={(event) => {
+                                    setFromDate(event.target.value);
+                                    setPage(1);
+                                    setListLoading(true);
+                                    setListError('');
+                                }}
+                                className="h-10 w-full rounded-xl border border-[#d6e0e6] bg-white px-3 text-sm outline-none focus:border-[#0b533b]"
+                            />
+                        </label>
+                        <label>
+                            <span className="sr-only">Submitted to date</span>
+                            <input
+                                type="date"
+                                value={toDate}
+                                min={fromDate || undefined}
+                                onChange={(event) => {
+                                    setToDate(event.target.value);
+                                    setPage(1);
+                                    setListLoading(true);
+                                    setListError('');
+                                }}
+                                className="h-10 w-full rounded-xl border border-[#d6e0e6] bg-white px-3 text-sm outline-none focus:border-[#0b533b]"
+                            />
+                        </label>
                     </div>
 
                     {listLoading && requests.length === 0 ? (
@@ -826,7 +900,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                         <EmptyState
                             icon={<ClipboardList className="h-6 w-6" />}
                             title="No service requests found"
-                            description={search || statusFilter || categoryFilter || priorityFilter
+                            description={search || statusFilter || categoryFilter || priorityFilter || fromDate || toDate
                                 ? 'Try changing your search or filters, or submit a new service request.'
                                 : 'Your submitted campus service requests will appear here.'}
                             action={(
@@ -919,7 +993,10 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                             <select
                                 id="student-request-category"
                                 value={form.categoryId}
-                                onChange={(event) => updateFormField('categoryId', event.target.value)}
+                                onChange={(event) => {
+                                    updateFormField('categoryId', event.target.value);
+                                    updateFormField('serviceId', '');
+                                }}
                                 aria-invalid={Boolean(formErrors.categoryId)}
                                 aria-describedby={formErrors.categoryId ? 'student-request-category-error' : undefined}
                                 disabled={catalogLoading || categories.length === 0}
@@ -952,6 +1029,30 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                             </select>
                         </div>
                     </div>
+                    <div>
+                        <label htmlFor="student-request-service" className="mb-1.5 block text-sm font-semibold text-[#0f233a]">
+                            Specific service
+                        </label>
+                        <select
+                            id="student-request-service"
+                            value={form.serviceId}
+                            onChange={(event) => updateFormField('serviceId', event.target.value)}
+                            disabled={catalogLoading || !form.categoryId || availableServices.length === 0}
+                            className="h-11 w-full rounded-xl border border-[#d6e0e6] bg-white px-3 text-sm outline-none focus:border-[#0b533b] disabled:bg-slate-50"
+                        >
+                            <option value="">
+                                {form.categoryId && availableServices.length === 0
+                                    ? 'No specific services listed for this category'
+                                    : 'Select a service (optional)'}
+                            </option>
+                            {availableServices.map((service) => (
+                                <option key={service.id} value={service.id}>{service.name}</option>
+                            ))}
+                        </select>
+                        <p className="mt-1 text-xs text-[#5d7080]">
+                            Choose the exact service if it is listed; otherwise your category is enough.
+                        </p>
+                    </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label htmlFor="student-request-location-text" className="mb-1.5 block text-sm font-semibold text-[#0f233a]">
@@ -983,6 +1084,36 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                 ))}
                             </select>
                         </div>
+                    </div>
+                    <div>
+                        <label htmlFor="student-request-attachments" className="mb-1.5 block text-sm font-semibold text-[#0f233a]">
+                            Supporting attachments (optional)
+                        </label>
+                        <input
+                            id="student-request-attachments"
+                            type="file"
+                            multiple
+                            accept={ATTACHMENT_ACCEPT}
+                            onChange={(event) => {
+                                setAttachmentFiles(Array.from(event.target.files ?? []));
+                                setAttachmentError('');
+                            }}
+                            className="block w-full text-sm text-[#4f6272] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0b533b] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-[#08422f]"
+                        />
+                        <p className="mt-1 text-xs text-[#5d7080]">
+                            Up to {MAX_ATTACHMENT_FILES} files (JPG, PNG or PDF), max {formatFileSize(MAX_ATTACHMENT_BYTES)} each.
+                        </p>
+                        {attachmentFiles.length > 0 && (
+                            <ul className="mt-2 space-y-1 text-xs text-[#4f6272]">
+                                {attachmentFiles.map((file) => (
+                                    <li key={`${file.name}-${file.size}`} className="flex items-center justify-between gap-2 rounded-lg bg-[#f4f8f6] px-2.5 py-1.5">
+                                        <span className="truncate">{file.name}</span>
+                                        <span className="shrink-0 font-semibold">{formatFileSize(file.size)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        {attachmentError && <p role="alert" className="mt-1 text-xs text-red-700">{attachmentError}</p>}
                     </div>
                     {categories.length === 0 && !catalogLoading && !catalogError && (
                         <p role="status" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -1049,6 +1180,12 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                 <dt className="text-xs font-semibold uppercase tracking-wide text-[#6d7f8e]">Category</dt>
                                 <dd className="mt-1 font-medium text-[#0f233a]">{requestDetail.category?.name || 'Category unavailable'}</dd>
                             </div>
+                            {requestDetail.service?.name && (
+                                <div>
+                                    <dt className="text-xs font-semibold uppercase tracking-wide text-[#6d7f8e]">Service</dt>
+                                    <dd className="mt-1 font-medium text-[#0f233a]">{requestDetail.service.name}</dd>
+                                </div>
+                            )}
                             <div>
                                 <dt className="text-xs font-semibold uppercase tracking-wide text-[#6d7f8e]">Campus location</dt>
                                 <dd className="mt-1 font-medium text-[#0f233a]">{getLocationLabel(requestDetail)}</dd>
@@ -1080,6 +1217,36 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                 </div>
                             )}
                         </dl>
+                        <section aria-labelledby="request-attachments-title">
+                            <h3 id="request-attachments-title" className="text-sm font-bold text-[#0f233a]">Attachments</h3>
+                            {requestDetail.attachments?.length ? (
+                                <ul className="mt-3 space-y-2">
+                                    {requestDetail.attachments.map((attachment) => (
+                                        <li key={attachment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5eeea] p-3">
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold text-[#0f233a]">{attachment.originalName}</p>
+                                                <p className="mt-0.5 text-xs text-[#5d7080]">
+                                                    {formatFileSize(attachment.fileSizeBytes)} · {formatDateTime(attachment.createdAt)}
+                                                    {attachment.uploadedBy?.fullName ? ` · ${attachment.uploadedBy.fullName}` : ''}
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    assignmentApi.downloadRequestAttachment(selectedRequestId, attachment.id, attachment.originalName)
+                                                        .catch((error) => setDetailError(getApiErrorMessage(error)));
+                                                }}
+                                                className="rounded-lg border border-[#d6e0e6] px-3 py-1.5 text-xs font-bold text-[#0b533b] hover:bg-[#f4f8f6]"
+                                            >
+                                                Download
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="mt-2 text-sm text-[#5d7080]">No attachments were uploaded.</p>
+                            )}
+                        </section>
                         <section aria-labelledby="request-status-history-title">
                             <h3 id="request-status-history-title" className="text-sm font-bold text-[#0f233a]">Status history</h3>
                             {requestDetail.statusHistory?.length ? (

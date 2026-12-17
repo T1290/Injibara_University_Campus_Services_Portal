@@ -24,6 +24,7 @@ import type {
   TeamUpdateInput,
   UpdateAdminUserInput,
 } from "../validators/admin.validator";
+import type { ServiceCreateInput, ServiceUpdateInput } from "../validators/catalog.validator";
 import type { ListRequestsQuery } from "../validators/request.validator";
 
 export interface AdminSubject {
@@ -541,6 +542,103 @@ export async function updateCategory(
     });
 
     return { category };
+  });
+}
+
+export async function listServices() {
+  const services = await adminRepository.listServices();
+  return { services };
+}
+
+export async function createService(
+  subject: AdminSubject,
+  input: ServiceCreateInput,
+  meta: RequestMeta,
+) {
+  const category = await adminRepository.findCategoryById(input.categoryId);
+  if (!category) throw notFound("Service category");
+
+  return adminRepository.runInTransaction(async (tx) => {
+    const service = await adminRepository.createService(tx, {
+      categoryId: input.categoryId,
+      name: input.name,
+      description: input.description || null,
+      sortOrder: input.sortOrder ?? 0,
+      isActive: input.isActive ?? true,
+    });
+
+    await recordAudit(tx, {
+      actorUserId: subject.userId,
+      action: AuditAction.SERVICE_CREATED,
+      entityType: "Service",
+      entityId: service.id,
+      description: "Service created",
+      newValues: {
+        name: service.name,
+        categoryId: service.categoryId,
+        isActive: service.isActive,
+      },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return { service };
+  });
+}
+
+export async function updateService(
+  subject: AdminSubject,
+  serviceId: string,
+  input: ServiceUpdateInput,
+  meta: RequestMeta,
+) {
+  const existing = await adminRepository.findServiceById(serviceId);
+  if (!existing) throw notFound("Service");
+
+  if (input.categoryId !== undefined) {
+    const category = await adminRepository.findCategoryById(input.categoryId);
+    if (!category) throw notFound("Service category");
+  }
+
+  return adminRepository.runInTransaction(async (tx) => {
+    const service = await adminRepository.updateService(tx, serviceId, {
+      ...(input.categoryId !== undefined ? { category: { connect: { id: input.categoryId } } } : {}),
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.description !== undefined ? { description: input.description || null } : {}),
+      ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+    });
+
+    const action =
+      input.isActive !== undefined && input.isActive !== existing.isActive
+        ? input.isActive
+          ? AuditAction.SERVICE_ACTIVATED
+          : AuditAction.SERVICE_DEACTIVATED
+        : AuditAction.SERVICE_UPDATED;
+
+    await recordAudit(tx, {
+      actorUserId: subject.userId,
+      action,
+      entityType: "Service",
+      entityId: service.id,
+      description: "Service updated",
+      oldValues: {
+        name: existing.name,
+        categoryId: existing.categoryId,
+        isActive: existing.isActive,
+        sortOrder: existing.sortOrder,
+      },
+      newValues: {
+        name: service.name,
+        categoryId: service.categoryId,
+        isActive: service.isActive,
+        sortOrder: service.sortOrder,
+      },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return { service };
   });
 }
 

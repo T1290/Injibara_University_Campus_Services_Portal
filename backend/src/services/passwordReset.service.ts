@@ -4,9 +4,16 @@ import { prisma } from "../config/db";
 import { passwordResetRepository } from "../repositories/passwordReset.repository";
 import { userRepository } from "../repositories/user.repository";
 import { recordAudit } from "./audit.service";
+import { sendPasswordResetEmail } from "./email.service";
 import type { RequestMeta } from "./auth.service";
 import { ApiError } from "../utils/apiError";
 import { hashPassword, verifyPassword } from "../utils/password";
+import {
+  buildPasswordResetUrl,
+  generatePasswordResetToken,
+  hashPasswordResetToken,
+  passwordResetTokenExpiry,
+} from "../utils/passwordResetToken";
 import { generateResetCode, resetCodeExpiry } from "../utils/resetCode";
 
 const INVALID_RESET = () =>
@@ -172,13 +179,165 @@ export async function completePasswordReset(
   return { message: "Password reset completed successfully. Sign in with the new password." };
 }
 
+export const GENERIC_RESET_REQUEST_MESSAGE =
+  "If an account exists for that email address, a password reset link has been sent.";
+
+interface TokenRecord {
+  id: string;
+  userId: string;
+  usedAt: Date | null;
+  expiresAt: Date;
+  user: { id: string; email: string; status: string };
+}
+
+function tokenProblem(record: Pick<TokenRecord, "usedAt" | "expiresAt">) {
+  if (record.usedAt) {
+    return {
+      code: "RESET_TOKEN_USED",
+      message: "This password reset link has already been used. Request a new one.",
+    };
+  }
+  if (record.expiresAt.getTime() <= Date.now()) {
+    return {
+      code: "RESET_TOKEN_EXPIRED",
+      message: "This password reset link has expired. Request a new one.",
+    };
+  }
+  return null;
+}
+
+async function loadTokenOrThrow(token: string): Promise<TokenRecord> {
+  const record = await passwordResetRepository.findTokenByHash(
+    hashPasswordResetToken(token),
+  );
+  if (!record) {
+    throw new ApiError(
+      400,
+      "INVALID_RESET_TOKEN",
+      "This password reset link is invalid. Request a new one.",
+    );
+  }
+  const problem = tokenProblem(record);
+  if (problem) throw new ApiError(400, problem.code, problem.message);
+  return record;
+}
+
+/**
+ * Emailed reset link request. The response is identical whether or not the
+ * account exists, so the endpoint cannot be used to enumerate accounts.
+ */
+export async function requestPasswordReset(input: { email: string } & RequestMeta) {
+  const user = await userRepository.findByEmailWithRoles(input.email);
+
+  if (user && user.status === "ACTIVE") {
+    const token = generatePasswordResetToken();
+    const tokenHash = hashPasswordResetToken(token);
+    const expiresAt = passwordResetTokenExpiry(env.passwordResetTokenTtlMinutes);
+
+    await prisma.$transaction(async (tx) => {
+      // A new request supersedes older links for the same account.
+      await passwordResetRepository.invalidateActiveTokensForUser(tx, user.id);
+      await passwordResetRepository.createToken(tx, {
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+        requestedIp: input.ipAddress ?? null,
+      });
+      await recordAudit(tx, {
+        actorUserId: user.id,
+        targetUserId: user.id,
+        action: AuditAction.PASSWORD_RESET_REQUESTED,
+        entityType: "User",
+        entityId: user.id,
+        description: "Password reset link requested",
+        ipAddress: input.ipAddress,
+        userAgent: input.userAgent,
+      });
+    });
+
+    // Delivery problems are logged inside the email service; the API response
+    // stays generic either way.
+    await sendPasswordResetEmail({
+      to: user.email,
+      resetUrl: buildPasswordResetUrl(env.frontendUrl, token),
+      expiresMinutes: env.passwordResetTokenTtlMinutes,
+    });
+  }
+
+  return { message: GENERIC_RESET_REQUEST_MESSAGE };
+}
+
+export async function validatePasswordResetToken(token: string) {
+  const record = await loadTokenOrThrow(token);
+  return { valid: true, expiresAt: record.expiresAt };
+}
+
+export async function resetPasswordWithToken(
+  input: { token: string; newPassword: string } & RequestMeta,
+) {
+  const record = await loadTokenOrThrow(input.token).catch(async (error) => {
+    const stored = await passwordResetRepository.findTokenByHash(
+      hashPasswordResetToken(input.token),
+    );
+    if (stored) {
+      await recordAudit(prisma, {
+        action: AuditAction.PASSWORD_RESET_FAILED,
+        targetUserId: stored.userId,
+        entityType: "User",
+        entityId: stored.userId,
+        description: "Password reset link rejected (invalid, used, or expired)",
+        ipAddress: input.ipAddress,
+        userAgent: input.userAgent,
+      });
+    }
+    throw error;
+  });
+
+  const newPasswordHash = await hashPassword(input.newPassword);
+
+  await prisma.$transaction(async (tx) => {
+    const consumed = await passwordResetRepository.consumeToken(tx, record.id);
+    if (consumed.count !== 1) {
+      throw new ApiError(
+        409,
+        "RESET_TOKEN_CONFLICT",
+        "This password reset link can no longer be used. Request a new one.",
+      );
+    }
+
+    await tx.user.update({
+      where: { id: record.userId },
+      data: {
+        passwordHash: newPasswordHash,
+        passwordChangedAt: new Date(),
+        // Revokes every existing session for this account.
+        tokenVersion: { increment: 1 },
+      },
+    });
+
+    await passwordResetRepository.invalidateActiveTokensForUser(tx, record.userId);
+
+    await recordAudit(tx, {
+      actorUserId: record.userId,
+      targetUserId: record.userId,
+      action: AuditAction.PASSWORD_RESET_COMPLETED,
+      entityType: "User",
+      entityId: record.userId,
+      description: "Password reset completed from an emailed link",
+      ipAddress: input.ipAddress,
+      userAgent: input.userAgent,
+    });
+  });
+
+  return { message: "Password reset successfully. Sign in with your new password." };
+}
+
 export async function invalidateResetCode(
   adminUserId: string,
   resetCodeId: string,
   reason: string | undefined,
   meta: RequestMeta,
-) {
-  const record = await passwordResetRepository.findById(resetCodeId);
+) {  const record = await passwordResetRepository.findById(resetCodeId);
   if (!record) {
     throw new ApiError(404, "RESET_CODE_NOT_FOUND", "Password reset code was not found");
   }

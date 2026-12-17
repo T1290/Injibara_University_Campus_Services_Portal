@@ -17,6 +17,12 @@ export async function listTeams(_req: Request, res: Response) {
   sendSuccess(res, data);
 }
 
+export async function listServices(req: Request, res: Response) {
+  const { categoryId } = req.query as { categoryId?: string };
+  const data = await catalogService.listServices(categoryId);
+  sendSuccess(res, data);
+}
+
 export async function listTeamTechnicians(req: Request, res: Response) {
   const data = await catalogService.listTeamTechnicians(req.params.teamId);
   sendSuccess(res, data);

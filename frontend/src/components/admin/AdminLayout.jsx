@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, Bell, Building2, ChevronDown, ClipboardList, FolderKanban, Home, LayoutDashboard, LogOut, MapPin, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, ScrollText, Search, Settings, ShieldCheck, Users, UsersRound, X, } from 'lucide-react';
+import { BarChart3, Bell, Building2, ChevronDown, ClipboardList, FolderKanban, Home, LayoutDashboard, LogOut, MapPin, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, ScrollText, Search, Settings, ShieldCheck, Users, UsersRound, Wrench, X, } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 import { adminApi } from '@/services/adminApi';
@@ -20,6 +20,7 @@ const NAV_GROUPS = [
         items: [
             { to: '/workspace/requests', label: 'Service Requests', icon: ClipboardList },
             { to: '/workspace/categories', label: 'Service Categories', icon: FolderKanban },
+            { to: '/workspace/services', label: 'Services', icon: Wrench },
             { to: '/workspace/teams', label: 'Service Teams', icon: UsersRound },
             { to: '/workspace/locations', label: 'Campus Locations', icon: MapPin },
         ],
@@ -50,6 +51,7 @@ const ROUTE_TITLES = [
     { path: '/workspace/users', title: 'User Management' },
     { path: '/workspace/requests', title: 'Service Requests' },
     { path: '/workspace/categories', title: 'Service Categories' },
+    { path: '/workspace/services', title: 'Services' },
     { path: '/workspace/teams', title: 'Service Teams' },
     { path: '/workspace/locations', title: 'Campus Locations' },
     { path: '/workspace/announcements', title: 'Announcements' },

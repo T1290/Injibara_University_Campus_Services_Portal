@@ -15,6 +15,27 @@ export const assignmentApi = {
         const res = await api.post('/requests', payload);
         return res.data.data.request;
     },
+    async uploadRequestAttachments(requestId, files) {
+        const formData = new FormData();
+        for (const file of files)
+            formData.append('files', file);
+        const res = await api.post(`/requests/${encodePathId(requestId)}/attachments`, formData);
+        return res.data.data.attachments;
+    },
+    async downloadRequestAttachment(requestId, attachmentId, fallbackName) {
+        const res = await api.get(
+            `/requests/${encodePathId(requestId)}/attachments/${encodePathId(attachmentId)}/download`,
+            { responseType: 'blob' },
+        );
+        const url = URL.createObjectURL(res.data);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fallbackName || 'attachment';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    },
     async listRequests(params) {
         const res = await api.get('/requests', { params });
         return res.data.data;
@@ -26,6 +47,12 @@ export const assignmentApi = {
     async listCategories() {
         const res = await api.get('/catalog/categories');
         return res.data.data.categories;
+    },
+    async listServices(categoryId) {
+        const res = await api.get('/catalog/services', {
+            params: categoryId ? { categoryId } : undefined,
+        });
+        return res.data.data.services;
     },
     async listLocations() {
         const res = await api.get('/catalog/locations');

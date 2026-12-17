@@ -167,6 +167,7 @@ export function canManageCatalog(subject: RequestAccessSubject): boolean {
   return (
     hasPermission(subject.roles, PERMISSIONS.CATALOG_MANAGE) ||
     hasPermission(subject.roles, PERMISSIONS.ADMIN_CATEGORIES) ||
+    hasPermission(subject.roles, PERMISSIONS.ADMIN_SERVICES) ||
     hasPermission(subject.roles, PERMISSIONS.ADMIN_TEAMS) ||
     hasPermission(subject.roles, PERMISSIONS.ADMIN_LOCATIONS)
   );

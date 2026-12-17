@@ -159,9 +159,10 @@ export const workRepository = {
     requestId: string,
     skip: number,
     take: number,
+    scope: Prisma.WorkUpdateWhereInput = {},
   ): Promise<WorkUpdateRecord[]> {
     return prisma.workUpdate.findMany({
-      where: { requestId },
+      where: { requestId, ...scope },
       select: workUpdateSelect,
       orderBy: { createdAt: "asc" },
       skip,
@@ -169,8 +170,8 @@ export const workRepository = {
     });
   },
 
-  countWorkUpdates(requestId: string): Promise<number> {
-    return prisma.workUpdate.count({ where: { requestId } });
+  countWorkUpdates(requestId: string, scope: Prisma.WorkUpdateWhereInput = {}): Promise<number> {
+    return prisma.workUpdate.count({ where: { requestId, ...scope } });
   },
 
   createClarification(

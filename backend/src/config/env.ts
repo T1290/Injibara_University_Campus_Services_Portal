@@ -3,7 +3,7 @@ import "dotenv/config";
 function required(name: string): string {
   const value = process.env[name];
   if (!value || !value.trim()) {
-    throw new Error(`Missing requiredenvironment variable: ${name}`);
+    throw new Error(`Missing required environment variable: ${name}`);
   }
   return value.trim();
 }
@@ -33,6 +33,14 @@ export const env = {
   bcryptSaltRounds: int("BCRYPT_SALT_ROUNDS", 12),
   passwordResetCodeTtlMinutes: int("PASSWORD_RESET_CODE_TTL_MINUTES", 15),
   passwordResetCodeLength: int("PASSWORD_RESET_CODE_LENGTH", 8),
+  passwordResetTokenTtlMinutes: int("PASSWORD_RESET_TOKEN_TTL_MINUTES", 30),
+  frontendUrl: optional("FRONTEND_URL", "http://localhost:5173"),
+  smtpHost: optional("SMTP_HOST", ""),
+  smtpPort: int("SMTP_PORT", 587),
+  smtpSecure: optional("SMTP_SECURE", "false") === "true",
+  smtpUser: optional("SMTP_USER", ""),
+  smtpPass: optional("SMTP_PASS", ""),
+  smtpFrom: optional("SMTP_FROM", "INU CampServe <no-reply@inu.edu.et>"),
   corsOrigin: optional("CORS_ORIGIN", "http://localhost:5173"),
   uploadDir: optional("UPLOAD_DIR", "uploads"),
   maxUploadSizeBytes: int("MAX_UPLOAD_SIZE_BYTES", 5 * 1024 * 1024),

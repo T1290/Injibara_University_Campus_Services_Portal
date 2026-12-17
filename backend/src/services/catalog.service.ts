@@ -16,6 +16,11 @@ export async function listTeams() {
   return { teams };
 }
 
+export async function listServices(categoryId?: string) {
+  const services = await catalogRepository.listActiveServices(categoryId);
+  return { services };
+}
+
 export async function listTeamTechnicians(teamId: string) {
   const team = await catalogRepository.findActiveTeamById(teamId);
   if (!team) {

@@ -16,6 +16,7 @@ const dateQuerySchema = z
 
 export const createRequestSchema = z.object({
   categoryId: z.string().uuid("Select a valid service category"),
+  serviceId: z.string().uuid("Select a valid service").optional().nullable(),
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(200, "Title is too long"),
   description: z
     .string()
@@ -35,6 +36,7 @@ const UPDATABLE_FIELDS = [
   "title",
   "description",
   "categoryId",
+  "serviceId",
   "locationText",
   "campusLocationId",
   "priority",
@@ -46,6 +48,7 @@ export const updateRequestSchema = z
     title: z.string().trim().min(3).max(200).optional(),
     description: z.string().trim().min(5).max(4000).optional(),
     categoryId: z.string().uuid().optional(),
+    serviceId: z.string().uuid().nullable().optional(),
     locationText: z.string().trim().min(2).max(255).optional(),
     campusLocationId: z.string().uuid().nullable().optional(),
     priority: requestPrioritySchema.optional(),

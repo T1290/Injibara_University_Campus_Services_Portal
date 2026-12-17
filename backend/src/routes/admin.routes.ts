@@ -30,6 +30,10 @@ import {
 } from "../validators/admin.validator";
 import { listRequestsQuerySchema } from "../validators/request.validator";
 import { reportFilterSchema } from "../validators/report.validator";
+import {
+  serviceCreateSchema,
+  serviceUpdateSchema,
+} from "../validators/catalog.validator";
 
 const router = Router();
 
@@ -137,6 +141,28 @@ router.patch(
   validateUuidParam("categoryId"),
   validateBody(categoryUpdateSchema),
   asyncHandler(adminController.updateCategory),
+);
+
+// Services
+router.get(
+  "/services",
+  authorizePermission(PERMISSIONS.ADMIN_SERVICES),
+  asyncHandler(adminController.listServices),
+);
+
+router.post(
+  "/services",
+  authorizePermission(PERMISSIONS.ADMIN_SERVICES),
+  validateBody(serviceCreateSchema),
+  asyncHandler(adminController.createService),
+);
+
+router.patch(
+  "/services/:serviceId",
+  authorizePermission(PERMISSIONS.ADMIN_SERVICES),
+  validateUuidParam("serviceId"),
+  validateBody(serviceUpdateSchema),
+  asyncHandler(adminController.updateService),
 );
 
 // Locations

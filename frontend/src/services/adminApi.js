@@ -60,6 +60,18 @@ export const adminApi = {
         const res = await api.patch(`/admin/categories/${categoryId}`, payload);
         return res.data.data.category;
     },
+    async listServices() {
+        const res = await api.get('/admin/services');
+        return res.data.data.services;
+    },
+    async createService(payload) {
+        const res = await api.post('/admin/services', payload);
+        return res.data.data.service;
+    },
+    async updateService(serviceId, payload) {
+        const res = await api.patch(`/admin/services/${serviceId}`, payload);
+        return res.data.data.service;
+    },
     async listTeams() {
         const res = await api.get('/admin/teams');
         return res.data.data.teams;

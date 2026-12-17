@@ -10,6 +10,8 @@ erDiagram
   USER ||--o{ SERVICE_TEAM_MEMBERSHIP : belongs_to
   SERVICE_TEAM ||--o{ SERVICE_TEAM_MEMBERSHIP : contains
   SERVICE_CATEGORY ||--o{ SERVICE_TEAM : groups
+  SERVICE_CATEGORY ||--o{ SERVICE : offers
+  SERVICE ||--o{ SERVICE_REQUEST : specifies
   SERVICE_CATEGORY ||--o{ SERVICE_REQUEST : classifies
   CAMPUS_LOCATION ||--o{ SERVICE_REQUEST : locates
   SERVICE_REQUEST ||--o{ ASSIGNMENT : receives
@@ -53,6 +55,12 @@ erDiagram
   SERVICE_TEAM {
     uuid id PK
     string name UK
+  }
+  SERVICE {
+    uuid id PK
+    uuid categoryId FK
+    string name
+    boolean isActive
   }
   SERVICE_REQUEST {
     uuid id PK

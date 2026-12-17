@@ -155,16 +155,14 @@ export const MESSAGE_TYPE_LABELS = Object.freeze({
 export const ATTACHMENT_TYPES = Object.freeze([
   'image/jpeg',
   'image/png',
-  'image/webp',
   'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ]);
 
-export const ATTACHMENT_ACCEPT =
-  '.jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,image/jpeg,image/png,image/webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const ATTACHMENT_ACCEPT = '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf';
 
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+export const MAX_ATTACHMENT_FILES = 5;
 
 export const PORTALS = Object.freeze([
   {

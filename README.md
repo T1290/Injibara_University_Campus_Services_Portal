@@ -46,6 +46,9 @@ npm run dev                   # http://localhost:5173
 
 The frontend calls the API at `VITE_API_BASE_URL` + `/api/v1`.
 
+Development demo accounts for every role are created by the backend seed; see
+`backend/README.md`. They are never provisioned when `NODE_ENV=production`.
+
 ## Verification
 
 ```powershell

@@ -203,6 +203,29 @@ export const adminRepository = {
     return tx.serviceCategory.update({ where: { id }, data });
   },
 
+  // Services
+  listServices() {
+    return prisma.service.findMany({
+      include: {
+        category: { select: { id: true, code: true, name: true } },
+        _count: { select: { requests: true } },
+      },
+      orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
+    });
+  },
+
+  findServiceById(id: string) {
+    return prisma.service.findUnique({ where: { id } });
+  },
+
+  createService(tx: DbClient, data: Prisma.ServiceUncheckedCreateInput) {
+    return tx.service.create({ data });
+  },
+
+  updateService(tx: DbClient, id: string, data: Prisma.ServiceUpdateInput) {
+    return tx.service.update({ where: { id }, data });
+  },
+
   // Locations
   listLocations() {
     return prisma.campusLocation.findMany({ orderBy: { name: "asc" } });

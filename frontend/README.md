@@ -23,11 +23,9 @@ frontend/
     ├── assets/
     ├── components/   # shared UI, admin UI, assignment components
     ├── contexts/     # authentication context
-    ├── hooks/
-    ├── layouts/      # shared workspace top bar
+    ├── layouts/      # role workspace layout
     ├── pages/        # authentication, workspaces, admin modules
     ├── services/     # API client and endpoint modules
-    ├── types/
     ├── utils/
     ├── App.jsx
     ├── main.jsx

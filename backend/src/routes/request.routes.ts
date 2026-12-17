@@ -2,9 +2,11 @@ import { Router } from "express";
 import * as requestController from "../controllers/request.controller";
 import * as assignmentController from "../controllers/assignment.controller";
 import * as workController from "../controllers/work.controller";
+import * as attachmentController from "../controllers/attachment.controller";
 import { PERMISSIONS } from "../constants/permissions";
 import { authenticate } from "../middleware/authenticate";
 import { authorizeAnyPermission, authorizePermission } from "../middleware/authorizePermission";
+import { uploadAttachments } from "../middleware/upload";
 import { validateBody, validateQuery } from "../middleware/validate";
 import { validateUuidParam } from "../middleware/validateUuidParam";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -58,6 +60,30 @@ router.get(
   authorizeAnyPermission(...requestReadPermissions),
   validateUuidParam("requestId"),
   asyncHandler(requestController.history),
+);
+
+// Attachments (requester uploads; anyone with request access may read/download)
+router.post(
+  "/:requestId/attachments",
+  validateUuidParam("requestId"),
+  attachmentController.authorizeUpload,
+  uploadAttachments,
+  asyncHandler(attachmentController.upload),
+);
+
+router.get(
+  "/:requestId/attachments",
+  authorizeAnyPermission(...requestReadPermissions),
+  validateUuidParam("requestId"),
+  asyncHandler(attachmentController.list),
+);
+
+router.get(
+  "/:requestId/attachments/:attachmentId/download",
+  authorizeAnyPermission(...requestReadPermissions),
+  validateUuidParam("requestId"),
+  validateUuidParam("attachmentId"),
+  asyncHandler(attachmentController.download),
 );
 
 router.post(

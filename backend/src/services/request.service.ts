@@ -16,6 +16,7 @@ import { recordAudit } from "./audit.service";
 import {
   buildClarificationRequestedNotification,
   buildRequestCancelledNotification,
+  buildRequestCreatedNotification,
   buildRequestRejectedNotification,
   buildRequestReviewedNotification,
   buildRequestSubmittedForReviewNotification,
@@ -152,6 +153,17 @@ export async function createRequest(
     throw new ApiError(400, "INVALID_CATEGORY", "Select an active service category");
   }
 
+  if (input.serviceId) {
+    const service = await catalogRepository.findServiceById(input.serviceId);
+    if (!service || !service.isActive || service.categoryId !== input.categoryId) {
+      throw new ApiError(
+        400,
+        "INVALID_SERVICE",
+        "Select an active service that belongs to the chosen category",
+      );
+    }
+  }
+
   if (input.campusLocationId) {
     const location = await catalogRepository.findLocationById(input.campusLocationId);
     if (!location || !location.isActive) {
@@ -172,6 +184,7 @@ export async function createRequest(
         status: RequestStatus.SUBMITTED,
         requester: { connect: { id: subject.userId } },
         category: { connect: { id: input.categoryId } },
+        ...(input.serviceId ? { service: { connect: { id: input.serviceId } } } : {}),
         ...(input.campusLocationId
           ? { campusLocation: { connect: { id: input.campusLocationId } } }
           : {}),
@@ -211,6 +224,15 @@ export async function createRequest(
             referenceNumber: created.referenceNumber,
           }),
         { excludeUserIds: [subject.userId] },
+      );
+
+      await createNotification(
+        tx,
+        buildRequestCreatedNotification({
+          recipientUserId: subject.userId,
+          requestId: created.id,
+          referenceNumber: created.referenceNumber,
+        }),
       );
 
       return created;
@@ -307,6 +329,32 @@ export async function updateRequest(
     }
     data.category = { connect: { id: input.categoryId } };
     changedFields.push("categoryId");
+  }
+
+  if (input.serviceId !== undefined) {
+    requireOwnerEditable("serviceId");
+    if (input.serviceId === null) {
+      data.service = { disconnect: true };
+    } else {
+      const service = await catalogRepository.findServiceById(input.serviceId);
+      const targetCategoryId = input.categoryId ?? context.categoryId;
+      if (!service || !service.isActive || service.categoryId !== targetCategoryId) {
+        throw new ApiError(
+          400,
+          "INVALID_SERVICE",
+          "Select an active service that belongs to the chosen category",
+        );
+      }
+      data.service = { connect: { id: input.serviceId } };
+    }
+    changedFields.push("serviceId");
+  } else if (input.categoryId !== undefined && context.serviceId) {
+    // The category changed without an explicit service: keep the pair consistent.
+    const currentService = await catalogRepository.findServiceById(context.serviceId);
+    if (!currentService || currentService.categoryId !== input.categoryId) {
+      data.service = { disconnect: true };
+      changedFields.push("serviceId");
+    }
   }
 
   if (input.campusLocationId !== undefined) {

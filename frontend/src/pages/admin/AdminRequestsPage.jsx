@@ -35,6 +35,8 @@ export function AdminRequestsPage() {
     const [priorityFilter, setPriorityFilter] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('');
     const [teamFilter, setTeamFilter] = useState('');
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
     const [page, setPage] = useState(1);
     const [detail, setDetail] = useState(null);
     const [detailLoading, setDetailLoading] = useState(false);
@@ -64,6 +66,8 @@ export function AdminRequestsPage() {
                 priority: priorityFilter || undefined,
                 categoryId: categoryFilter || undefined,
                 teamId: teamFilter || undefined,
+                from: fromDate || undefined,
+                to: toDate || undefined,
             })
             .then((data) => {
             if (current) {
@@ -83,7 +87,7 @@ export function AdminRequestsPage() {
         return () => {
             current = false;
         };
-    }, [page, search, statusFilter, priorityFilter, categoryFilter, teamFilter]);
+    }, [page, search, statusFilter, priorityFilter, categoryFilter, teamFilter, fromDate, toDate]);
     const openDetail = async (id) => {
         setDetailLoading(true);
         setError('');
@@ -163,6 +167,34 @@ export function AdminRequestsPage() {
                 {team.name}
               </option>))}
           </select>
+        </div>
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="text-xs font-semibold text-[#4f6272]">
+            Submitted from
+            <input type="date" value={fromDate} max={toDate || undefined} onChange={(e) => {
+            setLoading(true);
+            setError('');
+            setFromDate(e.target.value);
+            setPage(1);
+        }} className="mt-1 block h-10 rounded-xl border border-[#d6e0e6] bg-[#fafcfb] px-3 text-sm outline-none focus:border-[#0b533b]"/>
+          </label>
+          <label className="text-xs font-semibold text-[#4f6272]">
+            Submitted to
+            <input type="date" value={toDate} min={fromDate || undefined} onChange={(e) => {
+            setLoading(true);
+            setError('');
+            setToDate(e.target.value);
+            setPage(1);
+        }} className="mt-1 block h-10 rounded-xl border border-[#d6e0e6] bg-[#fafcfb] px-3 text-sm outline-none focus:border-[#0b533b]"/>
+          </label>
+          {(fromDate || toDate) && (<button type="button" onClick={() => {
+                setLoading(true);
+                setFromDate('');
+                setToDate('');
+                setPage(1);
+            }} className="h-10 rounded-xl border border-[#d6e0e6] px-3 text-xs font-semibold text-[#0f233a] hover:bg-slate-50">
+              Clear dates
+            </button>)}
         </div>
       </section>
 

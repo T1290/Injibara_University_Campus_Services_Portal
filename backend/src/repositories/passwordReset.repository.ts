@@ -74,4 +74,43 @@ export const passwordResetRepository = {
       },
     });
   },
+
+  // -------------------------------------------------------------------------
+  // Email-delivered reset tokens (separate from the admin-issued codes above)
+  // -------------------------------------------------------------------------
+
+  createToken(
+    db: DbClient,
+    data: {
+      userId: string;
+      tokenHash: string;
+      expiresAt: Date;
+      requestedIp?: string | null;
+    },
+  ) {
+    return db.passwordResetToken.create({ data });
+  },
+
+  /** Supersedes any outstanding links so only the newest one can be used. */
+  invalidateActiveTokensForUser(db: DbClient, userId: string) {
+    return db.passwordResetToken.updateMany({
+      where: { userId, usedAt: null, expiresAt: { gt: new Date() } },
+      data: { usedAt: new Date() },
+    });
+  },
+
+  findTokenByHash(tokenHash: string) {
+    return prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: { user: { select: { id: true, email: true, status: true } } },
+    });
+  },
+
+  /** Single-use consumption: succeeds only for an unused, unexpired token. */
+  consumeToken(db: DbClient, id: string) {
+    return db.passwordResetToken.updateMany({
+      where: { id, usedAt: null, expiresAt: { gt: new Date() } },
+      data: { usedAt: new Date() },
+    });
+  },
 };

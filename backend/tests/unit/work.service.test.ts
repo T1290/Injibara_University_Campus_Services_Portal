@@ -30,6 +30,7 @@ vi.mock("../../src/repositories/request.repository", () => ({
     createStatusHistory: vi.fn(),
     findAccessContextById: vi.fn(),
     listStatusHistoryForTimeline: vi.fn(),
+    listAssignmentsForTimeline: vi.fn(),
   },
 }));
 
@@ -164,6 +165,7 @@ beforeEach(() => {
   vi.mocked(requestRepository.update).mockResolvedValue({ id: requestId } as never);
   vi.mocked(requestRepository.createStatusHistory).mockResolvedValue({} as never);
   vi.mocked(requestRepository.listStatusHistoryForTimeline).mockResolvedValue([] as never);
+  vi.mocked(requestRepository.listAssignmentsForTimeline).mockResolvedValue([] as never);
   vi.mocked(workRepository.findRequestForWork).mockResolvedValue(requestForWork() as never);
   vi.mocked(workRepository.createWorkUpdate).mockResolvedValue(workUpdateRecord as never);
   vi.mocked(workRepository.findOpenClarification).mockResolvedValue(null);
@@ -244,14 +246,23 @@ describe("work updates", () => {
       currentAssigneeId: technicianId,
       assignments: [{ assignedToUserId: technicianId }],
     } as never);
-    vi.mocked(workRepository.listWorkUpdates).mockResolvedValue([
-      { ...workUpdateRecord, id: "public", isInternal: false },
-      { ...workUpdateRecord, id: "internal", isInternal: true },
-    ] as never);
-    vi.mocked(workRepository.countWorkUpdates).mockResolvedValue(2);
+    vi.mocked(workRepository.listWorkUpdates).mockImplementation(
+      ((_requestId: string, _skip: number, _take: number, scope?: { isInternal?: boolean }) =>
+        Promise.resolve(
+          [
+            { ...workUpdateRecord, id: "public", isInternal: false },
+            { ...workUpdateRecord, id: "internal", isInternal: true },
+          ].filter((entry) => scope?.isInternal === undefined || entry.isInternal === scope.isInternal),
+        )) as never,
+    );
+    vi.mocked(workRepository.countWorkUpdates).mockImplementation(
+      ((_requestId: string, scope?: { isInternal?: boolean }) =>
+        Promise.resolve(scope?.isInternal === false ? 1 : 2)) as never,
+    );
 
     const result = await listWorkUpdates(subjects.student, requestId, 1, 20);
     expect(result.items.map((item) => item.id)).toEqual(["public"]);
+    expect(result.pagination.total).toBe(1);
   });
 
   it("shows internal notes to oversight roles", async () => {
@@ -632,12 +643,23 @@ describe("work history", () => {
     vi.mocked(requestRepository.listStatusHistoryForTimeline).mockResolvedValue([
       { id: "s1", changedAt: new Date("2026-02-01T08:00:00Z"), toStatus: "IN_PROGRESS", fromStatus: "ASSIGNED", changedByUser: { id: coordinatorId } },
     ] as never);
+    vi.mocked(requestRepository.listAssignmentsForTimeline).mockResolvedValue([
+      {
+        id: "a1",
+        assignedAt: new Date("2026-02-01T07:30:00Z"),
+        status: "ACTIVE",
+        assignedByUser: { id: coordinatorId },
+        serviceTeam: { id: "team-1", name: "Electrical" },
+        assignedToUser: { id: technicianId, fullName: "Technician" },
+      },
+    ] as never);
   });
 
   it("returns a chronological timeline and hides internal notes from the owner", async () => {
     const { timeline } = await getWorkHistory(subjects.student, requestId);
 
     expect(timeline.map((entry) => entry.type)).toEqual([
+      "ASSIGNMENT",
       "STATUS_CHANGED",
       "CLARIFICATION",
       "WORK_UPDATE",

@@ -2,7 +2,6 @@ import { UserAccountStatus } from "@prisma/client";
 import { z } from "zod";
 import { ALL_ROLE_CODES } from "../constants/roles";
 import { paginationQuerySchema } from "./pagination.validator";
-import { listRequestsQuerySchema } from "./request.validator";
 
 const roleCodeSchema = z.enum(ALL_ROLE_CODES as [string, ...string[]]);
 const accountStatusSchema = z.enum(
@@ -127,10 +126,6 @@ export const auditLogListQuerySchema = paginationQuerySchema.extend({
   to: z.string().trim().refine((value) => !Number.isNaN(Date.parse(value)), "Invalid date").optional(),
 });
 
-export const adminRequestListQuerySchema = listRequestsQuerySchema.extend({
-  teamId: z.string().uuid().optional(),
-});
-
 const noticeDateSchema = z
   .string()
   .trim()
@@ -167,4 +162,3 @@ export type LocationUpdateInput = z.infer<typeof locationUpdateSchema>;
 export type TeamCreateInput = z.infer<typeof teamCreateSchema>;
 export type TeamUpdateInput = z.infer<typeof teamUpdateSchema>;
 export type AuditLogListQuery = z.infer<typeof auditLogListQuerySchema>;
-export type AdminRequestListQuery = z.infer<typeof adminRequestListQuerySchema>;

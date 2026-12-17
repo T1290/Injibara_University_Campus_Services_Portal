@@ -9,6 +9,7 @@ import { recordAudit } from "./audit.service";
 import {
   buildClarificationRequestedNotification,
   buildRequestResolvedNotification,
+  buildRequesterResolutionApprovedNotification,
   buildResolutionApprovedNotification,
   buildResolutionAwaitingReviewNotification,
   buildResolutionRejectedNotification,
@@ -154,18 +155,21 @@ export async function createWorkUpdate(
 export async function listWorkUpdates(subject: WorkSubject, requestId: string, page: number, pageSize: number) {
   await assertRequestVisible(subject, requestId);
   const { skip, take } = toPagination({ page, pageSize });
-  const [items, total] = await Promise.all([
-    workRepository.listWorkUpdates(requestId, skip, take),
-    workRepository.countWorkUpdates(requestId),
-  ]);
 
   const isRequesterScope =
     !hasPermission(subject.roles, PERMISSIONS.REQUEST_READ_ALL) &&
     !hasPermission(subject.roles, PERMISSIONS.REQUEST_READ_OVERSIGHT) &&
     !hasPermission(subject.roles, PERMISSIONS.ADMIN_REQUESTS);
-  const visible = isRequesterScope ? items.filter((item) => !item.isInternal) : items;
 
-  return buildPaginatedData(visible, page, pageSize, total);
+  // Internal notes are excluded in the query (not after pagination) so
+  // requester pages and totals stay accurate.
+  const scope = isRequesterScope ? { isInternal: false } : {};
+  const [items, total] = await Promise.all([
+    workRepository.listWorkUpdates(requestId, skip, take, scope),
+    workRepository.countWorkUpdates(requestId, scope),
+  ]);
+
+  return buildPaginatedData(items, page, pageSize, total);
 }
 
 export async function requestClarification(
@@ -472,6 +476,17 @@ export async function approveResolution(
       );
     }
 
+    if (resolution.request.requesterId !== subject.userId) {
+      await createNotification(
+        tx,
+        buildRequesterResolutionApprovedNotification({
+          recipientUserId: resolution.request.requesterId,
+          requestId: resolution.requestId,
+          referenceNumber: resolution.request.referenceNumber,
+        }),
+      );
+    }
+
     return { id: resolutionId, status: ResolutionStatus.APPROVED };
   });
 }
@@ -686,11 +701,12 @@ export async function getWorkHistory(subject: WorkSubject, requestId: string) {
     !hasPermission(subject.roles, PERMISSIONS.REQUEST_READ_OVERSIGHT) &&
     !hasPermission(subject.roles, PERMISSIONS.ADMIN_REQUESTS);
 
-  const [workUpdates, clarifications, resolutions, statusHistory] = await Promise.all([
+  const [workUpdates, clarifications, resolutions, statusHistory, assignments] = await Promise.all([
     workRepository.listWorkUpdates(requestId, 0, 200),
     workRepository.listClarifications(requestId),
     workRepository.listResolutions(requestId),
     requestRepository.listStatusHistoryForTimeline(requestId),
+    requestRepository.listAssignmentsForTimeline(requestId),
   ]);
 
   const timeline = [
@@ -739,6 +755,19 @@ export async function getWorkHistory(subject: WorkSubject, requestId: string) {
       fromStatus: entry.fromStatus,
       toStatus: entry.toStatus,
       reason: entry.reason,
+    })),
+    ...assignments.map((entry) => ({
+      id: `assignment-${entry.id}`,
+      type: "ASSIGNMENT",
+      at: entry.assignedAt,
+      actor: entry.assignedByUser,
+      status: entry.status,
+      team: entry.serviceTeam,
+      technician: entry.assignedToUser,
+      reason: entry.reason,
+      acceptedAt: entry.acceptedAt,
+      completedAt: entry.completedAt,
+      unassignedAt: entry.unassignedAt,
     })),
   ].sort((left, right) => new Date(left.at).getTime() - new Date(right.at).getTime());
 

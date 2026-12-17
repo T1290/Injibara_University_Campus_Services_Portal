@@ -34,6 +34,23 @@ export const completePasswordResetSchema = z.object({
   newPassword: passwordSchema,
 });
 
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetTokenSchema = z
+  .string()
+  .trim()
+  .min(20, "A valid reset token is required")
+  .max(200, "Reset token is too long");
+
+export const resetTokenQuerySchema = z.object({ token: resetTokenSchema });
+
+export const resetPasswordSchema = z.object({
+  token: resetTokenSchema,
+  newPassword: passwordSchema,
+});
+
 export const invalidateResetCodeSchema = z.object({
   reason: z.string().trim().max(255).optional(),
 });

@@ -8,10 +8,6 @@
     "vscode": "^1.95.0"
   },
   "categories": ["Visualization", "Programming Languages"],
-  "activationEvents": [
-    "onCommand:inuVisualizer.visualizeSelection",
-    "onCommand:inuVisualizer.visualizeProject"
-  ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [

@@ -48,8 +48,45 @@ export function normalizeNotificationInput(input: NotificationInput): Notificati
   };
 }
 
+const CATEGORY_BY_TYPE: Partial<
+  Record<NotificationType, "assignments" | "announcements">
+> = {
+  REQUEST_ASSIGNED: "assignments",
+  REQUEST_REASSIGNED: "assignments",
+  SERVICE_NOTICE_PUBLISHED: "announcements",
+};
+
+/**
+ * A user's notification preferences are honoured at creation time. Missing
+ * preferences (or a client without the model, e.g. in isolated tests) allow the
+ * notification. Security-relevant delivery does not go through this table.
+ */
+async function recipientAllowsNotification(
+  db: DbClient,
+  userId: string,
+  type: NotificationType,
+): Promise<boolean> {
+  const preferencesModel = (
+    db as DbClient & { userPreferences?: DbClient["userPreferences"] }
+  ).userPreferences;
+  if (!preferencesModel) return true;
+
+  const preferences = await preferencesModel.findUnique({
+    where: { userId },
+    select: { notificationPreferences: true },
+  });
+  const stored = preferences?.notificationPreferences;
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return true;
+
+  const category = CATEGORY_BY_TYPE[type] ?? "requestUpdates";
+  return (stored as Record<string, unknown>)[category] !== false;
+}
+
 export async function createNotification(db: DbClient, input: NotificationInput) {
   const normalized = normalizeNotificationInput(input);
+  if (!(await recipientAllowsNotification(db, normalized.userId, normalized.type))) {
+    return null;
+  }
   return db.notification.create({
     data: {
       userId: normalized.userId,
@@ -64,10 +101,16 @@ export async function createNotification(db: DbClient, input: NotificationInput)
 
 export async function createNotifications(db: DbClient, inputs: NotificationInput[]) {
   const normalized = inputs.map(normalizeNotificationInput);
-  if (normalized.length === 0) return { count: 0 };
+  const allowed: NotificationInput[] = [];
+  for (const input of normalized) {
+    if (await recipientAllowsNotification(db, input.userId, input.type)) {
+      allowed.push(input);
+    }
+  }
+  if (allowed.length === 0) return { count: 0 };
 
   return db.notification.createMany({
-    data: normalized.map((input) => ({
+    data: allowed.map((input) => ({
       userId: input.userId,
       requestId: input.requestId ?? null,
       type: input.type,

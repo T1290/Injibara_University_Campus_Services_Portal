@@ -3,6 +3,9 @@ dist/
 .env
 .env.*
 !.env.example
+backend.env
+*.env
+!*.env.example
 uploads/*
 !uploads/.gitkeep
 coverage/

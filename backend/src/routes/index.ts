@@ -9,6 +9,7 @@ import notificationRoutes from "./notification.routes";
 import requestRoutes from "./request.routes";
 import reportRoutes from "./report.routes";
 import resolutionRoutes from "./resolution.routes";
+import userRoutes from "./user.routes";
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use("/notices", noticeRoutes);
 router.use("/requests", requestRoutes);
 router.use("/reports", reportRoutes);
 router.use("/resolutions", resolutionRoutes);
+router.use("/users", userRoutes);
 
 export default router;

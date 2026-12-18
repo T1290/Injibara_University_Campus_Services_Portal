@@ -163,7 +163,7 @@ export function SupervisorWorkspace() {
         { href: '#reports', label: 'Reports' },
         { href: '/notifications', label: 'Notifications' },
         { href: '/profile', label: 'Profile' },
-        { href: '/profile#account-settings', label: 'Settings' },
+        { href: '/settings', label: 'Settings' },
       ]}
       searchValue={search}
       onSearchChange={setSearch}

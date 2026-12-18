@@ -83,18 +83,11 @@ export function PasswordResetPage() {
   });
 
   useEffect(() => {
+    if (!token) return undefined;
     let current = true;
-    if (!token) {
-      setTokenState('invalid');
-      setTokenError(MISSING_TOKEN_MESSAGE);
-      return undefined;
-    }
-
-    setTokenState('checking');
-    setTokenError('');
 
     api
-      .get('/auth/password-reset/validate', { params: { token } })
+      .get('/auth/reset-password/validate', { params: { token } })
       .then(() => {
         if (current) {
           setTokenState('valid');
@@ -125,7 +118,7 @@ export function PasswordResetPage() {
   const onSubmit = handleSubmit(async (values) => {
     setServerError('');
     try {
-      const response = await api.post('/auth/password-reset/confirm', {
+      const response = await api.post('/auth/reset-password', {
         token,
         newPassword: values.newPassword,
       });
@@ -152,13 +145,16 @@ export function PasswordResetPage() {
             className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
             aria-hidden="true"
           />
-          <span>{success}</span>
+          <span>
+            Your password has been reset successfully. You can now sign in using your new
+            password.
+          </span>
         </div>
         <Link
           to="/login"
           className="btn-press mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-[#0b533b] px-5 text-sm font-bold text-white shadow-md shadow-[#0b533b]/20 transition hover:bg-[#08422f]"
         >
-          Go to Sign In
+          Back to Login
         </Link>
         <p className="mt-3 text-center text-xs text-[#5d7080]">
           You will be redirected to the login page shortly.

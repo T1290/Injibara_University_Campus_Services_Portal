@@ -69,24 +69,27 @@ only - never use them in a deployed environment.
 
 ## Password recovery
 
-Two paths are supported:
+Two paths share one `password_reset_tokens` table, token generator, 20-minute
+expiry, password policy, session revocation and audit trail:
 
-1. **Email reset link (primary).** `POST /auth/password-reset/request` always
-   returns the same generic message. For active accounts it creates a
-   single-use token (only its SHA-256 hash is stored, valid for
-   `PASSWORD_RESET_TOKEN_TTL_MINUTES`, default 30) and emails
-   `${FRONTEND_URL}/reset-password?token=...`. The link is validated with
-   `GET /auth/password-reset/validate?token=...` and redeemed with
-   `POST /auth/password-reset/confirm` (`{ token, newPassword }`), which also
-   revokes all existing sessions.
-2. **Administrator-issued code (break-glass).** `POST /admin/users/:id/password-reset`
-   issues a one-time code redeemed at `POST /auth/password-reset/complete`
-   (`{ email, code, newPassword }`).
+1. **Self-service.** `POST /auth/forgot-password` accepts `{ email }` or
+   `{ universityId }` and always returns
+   `"If an active account matches, a reset link has been sent."` For active
+   accounts it stores only the SHA-256 hash of a 256-bit token and delivers
+   `${FRONTEND_URL}/reset-password?token=...`.
+   `GET /auth/reset-password/validate?token=...` checks the link and
+   `POST /auth/reset-password` (`{ token, newPassword }`) redeems it, revoking
+   all existing sessions.
+2. **Administrator-assisted.** `POST /admin/users/:id/reset-link`
+   (ADMIN_USERS permission) returns `{ resetUrl, expiresAt }` once for an active
+   account. The administrator communicates the link securely to the verified
+   owner. Reissuing invalidates earlier links.
 
-Email delivery needs `SMTP_HOST` (plus port, user, password and from address as
-appropriate). Without SMTP the API still responds normally, but no email is
-delivered: in development the reset link is printed to the server console, and
-in production the failure is logged without the link.
+Mail delivery is controlled by `MAIL_MODE`:
+- `console` (default in development): the reset link is printed in the backend
+  terminal; nothing is emailed. Never used in production.
+- `smtp`: Nodemailer delivers via `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+  `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (compatible with Mailpit/MailHog).
 
 ## Tests
 

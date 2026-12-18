@@ -27,12 +27,13 @@ const PNG = Buffer.from(
   "base64",
 );
 
+// Supertest's parser signature uses superagent's Response type; the readable
+// stream API is all this parser needs.
 const binaryParser = (
-  res: NodeJS.ReadableStream,
+  res: any,
   callback: (err: Error | null, body: Buffer) => void,
-) => {
-  const chunks: Buffer[] = [];
-  res.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+) => {  const chunks: Buffer[] = [];
+  res.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
   res.on("end", () => callback(null, Buffer.concat(chunks)));
 };
 

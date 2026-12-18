@@ -2,6 +2,8 @@ import "dotenv/config";
 import { PrismaClient, UserAccountStatus } from "@prisma/client";
 import bcrypt from "bcrypt";
 import crypto from "node:crypto";
+import { formatUserCode, prefixForRole } from "../src/constants/userCode";
+import type { RoleCode } from "../src/constants/roles";
 
 const prisma = new PrismaClient();
 
@@ -136,6 +138,46 @@ async function seedDemoAccounts(): Promise<void> {
   console.log("[seed] Development-only accounts; never provisioned when NODE_ENV=production.");
 }
 
+/**
+ * Assigns CampServe IDs to accounts created before the identity system.
+ * Existing codes are never changed, so this is safe to run repeatedly.
+ */
+async function backfillUserCodes(): Promise<void> {
+  const users = await prisma.user.findMany({
+    where: { userCode: null },
+    select: {
+      id: true,
+      createdAt: true,
+      roles: {
+        where: { isActive: true },
+        select: { role: { select: { code: true } } },
+        orderBy: { assignedAt: "asc" },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  for (const user of users) {
+    const role = user.roles[0]?.role.code as RoleCode | undefined;
+    const prefix = prefixForRole(role ?? "STUDENT");
+    const year = user.createdAt.getFullYear();
+    const sequence = await prisma.userCodeSequence.upsert({
+      where: { prefix_year: { prefix, year } },
+      update: { value: { increment: 1 } },
+      create: { prefix, year, value: 1 },
+      select: { value: true },
+    });
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { userCode: formatUserCode(prefix, year, sequence.value) },
+    });
+  }
+
+  if (users.length > 0) {
+    console.log(`[seed] CampServe IDs assigned to ${users.length} existing account(s).`);
+  }
+}
+
 async function main() {
   console.log("[seed] Starting INU CampServe seed...");
 
@@ -238,6 +280,7 @@ async function main() {
   console.log("[seed] Note: change the seeded admin password after first login.");
 
   await seedDemoAccounts();
+  await backfillUserCodes();
 }
 
 main()

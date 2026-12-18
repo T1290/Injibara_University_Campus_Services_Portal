@@ -25,6 +25,7 @@ import {
   SuccessBanner,
 } from '@/components/admin/AdminUi';
 import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
+import { formatDisplayName } from '@/utils/format';
 import { assignmentApi } from '@/services/assignmentApi';
 import ActiveNotices from '@/components/notices/ActiveNotices';
 import { getApiErrorMessage } from '@/services/api';
@@ -304,7 +305,7 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
         { href: '#reports', label: 'Reports' },
         { href: '/notifications', label: 'Notifications' },
         { href: '/profile', label: 'Profile' },
-        { href: '/profile#account-settings', label: 'Settings' },
+        { href: '/settings', label: 'Settings' },
       ]}
       searchValue={search}
       onSearchChange={handleSearchChange}
@@ -316,7 +317,7 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
       >
         <WelcomeBanner
           eyebrow="Service operations"
-          title={`Welcome, ${user?.fullName || 'Coordinator'}`}
+          title={`Welcome, ${formatDisplayName(user?.fullName) || 'Coordinator'}`}
           description="Review incoming campus service requests and connect each one with an eligible team and technician."
           actions={
             <>

@@ -41,6 +41,10 @@ vi.mock("../../src/repositories/admin.repository", () => ({
 
 vi.mock("../../src/services/audit.service", () => ({ recordAudit: vi.fn() }));
 
+vi.mock("../../src/repositories/userCode.repository", () => ({
+  userCodeRepository: { nextSequence: vi.fn(async () => 1) },
+}));
+
 import { createApp } from "../../src/app";
 import { adminRepository } from "../../src/repositories/admin.repository";
 import { recordAudit } from "../../src/services/audit.service";
@@ -167,10 +171,12 @@ describe("user administration", () => {
     const data = vi.mocked(adminRepository.createUser).mock.calls[0][1];
     expect(data.passwordHash).toMatch(/^\$2/);
     expect(data.passwordHash).not.toBe("StrongPass1");
+    expect(data.userCode).toBe(`INU-STD-${new Date().getFullYear()}-0001`);
+    expect(data.mustChangePassword).toBe(true);
     expect(adminRepository.replaceUserRoles).toHaveBeenCalled();
     expect(recordAudit).toHaveBeenCalledWith(
       {},
-      expect.objectContaining({ action: "USER_CREATED", newValues: expect.not.objectContaining({ password: expect.anything() }) }),
+      expect.objectContaining({ action: "USER_ACCOUNT_CREATED", newValues: expect.not.objectContaining({ password: expect.anything() }) }),
     );
   });
 

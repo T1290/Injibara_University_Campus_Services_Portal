@@ -14,12 +14,14 @@ export interface RequestMeta {
 
 export interface SafeUser {
   id: string;
+  userCode: string | null;
   universityId: string | null;
   email: string;
   fullName: string;
   phoneNumber: string | null;
   department: string | null;
   status: string;
+  mustChangePassword: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;
   roles: Array<{ code: string; name: string }>;
@@ -28,12 +30,14 @@ export interface SafeUser {
 export function toSafeUser(user: UserWithRoles): SafeUser {
   return {
     id: user.id,
+    userCode: user.userCode,
     universityId: user.universityId,
     email: user.email,
     fullName: user.fullName,
     phoneNumber: user.phoneNumber,
     department: user.department,
     status: user.status,
+    mustChangePassword: user.mustChangePassword,
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
     roles: user.roles.map((entry) => ({ code: entry.role.code, name: entry.role.name })),
@@ -44,9 +48,12 @@ const INVALID_CREDENTIALS = () =>
   new ApiError(401, "INVALID_CREDENTIALS", "Invalid email or password");
 
 export async function login(
-  input: { email: string; password: string } & RequestMeta,
+  input: { identifier: string; password: string } & RequestMeta,
 ) {
-  const user = await userRepository.findByEmailWithRoles(input.email);
+  const identifier = input.identifier.trim();
+  const user = identifier.includes("@")
+    ? await userRepository.findByEmailWithRoles(identifier)
+    : await userRepository.findByUserCodeWithRoles(identifier);
 
   if (!user) {
     // Keep the timing similar to a real hash comparison to reduce account enumeration.
@@ -81,6 +88,18 @@ export async function login(
     throw new ApiError(403, "ACCOUNT_INACTIVE", "This account is not active");
   }
 
+  if (
+    user.mustChangePassword &&
+    user.temporaryPasswordExpiresAt &&
+    user.temporaryPasswordExpiresAt.getTime() <= Date.now()
+  ) {
+    throw new ApiError(
+      403,
+      "TEMPORARY_PASSWORD_EXPIRED",
+      "Your temporary password has expired. Contact your system administrator to request a new one.",
+    );
+  }
+
   const updatedUser = await prisma.$transaction(async (tx) => {
     const updated = await tx.user.update({
       where: { id: user.id },
@@ -99,10 +118,91 @@ export async function login(
       userAgent: input.userAgent,
     });
 
+    if (user.mustChangePassword) {
+      await recordAudit(tx, {
+        actorUserId: user.id,
+        targetUserId: user.id,
+        action: AuditAction.FIRST_LOGIN_SUCCESS,
+        entityType: "User",
+        entityId: user.id,
+        description: "First login with a temporary credential; password change required",
+        ipAddress: input.ipAddress,
+        userAgent: input.userAgent,
+      });
+    }
+
     return updated;
   });
 
   return {
+    token: signAccessToken(updatedUser.id, updatedUser.tokenVersion),
+    tokenType: "Bearer" as const,
+    expiresIn: env.jwtAccessExpiresIn,
+    user: toSafeUser(updatedUser),
+  };
+}
+
+/**
+ * Mandatory first-login password replacement. Requires a valid session whose
+ * account still has `mustChangePassword` set and an unexpired credential.
+ */
+export async function changeFirstLoginPassword(
+  userId: string,
+  input: { newPassword: string } & RequestMeta,
+) {
+  const user = await userRepository.findByIdWithRoles(userId);
+  if (!user) {
+    throw new ApiError(404, "USER_NOT_FOUND", "User account was not found");
+  }
+
+  if (!user.mustChangePassword) {
+    throw new ApiError(
+      409,
+      "PASSWORD_CHANGE_NOT_REQUIRED",
+      "Your account already has a personal password.",
+    );
+  }
+
+  if (user.temporaryPasswordExpiresAt && user.temporaryPasswordExpiresAt.getTime() <= Date.now()) {
+    throw new ApiError(
+      403,
+      "TEMPORARY_PASSWORD_EXPIRED",
+      "Your temporary password has expired. Contact your system administrator to request a new one.",
+    );
+  }
+
+  const newPasswordHash = await hashPassword(input.newPassword);
+
+  const updatedUser = await prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash: newPasswordHash,
+        mustChangePassword: false,
+        temporaryPasswordExpiresAt: null,
+        passwordChangedAt: new Date(),
+        // Revokes the temporary-credential session.
+        tokenVersion: { increment: 1 },
+      },
+      include: userWithRolesInclude,
+    });
+
+    await recordAudit(tx, {
+      actorUserId: userId,
+      targetUserId: userId,
+      action: AuditAction.FIRST_LOGIN_PASSWORD_CHANGED,
+      entityType: "User",
+      entityId: userId,
+      description: "First-login password established",
+      ipAddress: input.ipAddress,
+      userAgent: input.userAgent,
+    });
+
+    return updated;
+  });
+
+  return {
+    message: "Your password has been set. Welcome to INU CampServe.",
     token: signAccessToken(updatedUser.id, updatedUser.tokenVersion),
     tokenType: "Bearer" as const,
     expiresIn: env.jwtAccessExpiresIn,

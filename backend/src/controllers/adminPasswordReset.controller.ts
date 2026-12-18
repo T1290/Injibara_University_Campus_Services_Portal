@@ -1,18 +1,13 @@
 import type { Request, Response } from "express";
-import { invalidateResetCode, issueResetCode } from "../services/passwordReset.service";
+import { issueAdminResetLink } from "../services/passwordReset.service";
 import { requestMeta } from "../utils/requestMeta";
+import { sendSuccess } from "../utils/response";
 
-export async function issueReset(req: Request, res: Response) {
-  const result = await issueResetCode(req.auth!.userId, req.params.userId, requestMeta(req));
-  res.status(201).json({ success: true, data: result });
-}
-
-export async function invalidateReset(req: Request, res: Response) {
-  const result = await invalidateResetCode(
+export async function issueResetLink(req: Request, res: Response) {
+  const result = await issueAdminResetLink(
     req.auth!.userId,
-    req.params.resetCodeId,
-    req.body.reason,
+    req.params.userId,
     requestMeta(req),
   );
-  res.status(200).json({ success: true, data: result });
+  sendSuccess(res, result, 201);
 }

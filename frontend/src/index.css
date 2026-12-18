@@ -136,6 +136,34 @@
     outline-offset: 2px;
   }
 
+  /*
+   * Pointer cursor for genuinely interactive elements only. Disabled controls
+   * are excluded so they keep their normal cursor (components may still opt
+   * into not-allowed/wait utilities). Static text, cards and decorative icons
+   * are never matched.
+   */
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type='submit']:not(:disabled),
+  input[type='button']:not(:disabled),
+  input[type='reset']:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='file']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='link']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='option']:not([aria-disabled='true']),
+  [role='menuitem']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']),
+  [role='checkbox']:not([aria-disabled='true']),
+  [role='radio']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
   ::selection {
     background: var(--color-inu-200);
     color: var(--color-inu-950);

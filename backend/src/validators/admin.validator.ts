@@ -25,7 +25,8 @@ export const adminUserListQuerySchema = paginationQuerySchema.extend({
 export const createAdminUserSchema = z.object({
   fullName: z.string().trim().min(2).max(150),
   email: emailSchema,
-  password: passwordSchema,
+  // Optional: when omitted the system generates a temporary credential.
+  password: passwordSchema.optional(),
   universityId: optionalText(50),
   phoneNumber: optionalText(30),
   department: optionalText(150),

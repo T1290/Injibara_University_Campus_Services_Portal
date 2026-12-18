@@ -658,7 +658,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                 { href: '#student-requests-title', label: 'My Requests' },
                 { href: '/notifications', label: 'Notifications' },
                 { href: '/profile', label: 'Profile' },
-                { href: '/profile#account-settings', label: 'Settings' },
+                { href: '/settings', label: 'Settings' },
             ]}
             searchValue={search}
             onSearchChange={(value) => {

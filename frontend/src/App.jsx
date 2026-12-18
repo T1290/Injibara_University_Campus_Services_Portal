@@ -3,6 +3,7 @@ import { Compass } from 'lucide-react';
 import { useAuth } from '@/contexts/useAuth';
 import { ProtectedRoute, RoleProtectedRoute, AuthLoading } from '@/components/RouteGuards';
 import { LoginPage } from '@/pages/LoginPage';
+import { FirstLoginPage } from '@/pages/FirstLoginPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { PasswordResetPage } from '@/pages/PasswordResetPage';
 import { RoleSelectionPage } from '@/pages/RoleSelectionPage';
@@ -21,12 +22,14 @@ import { AdminAnnouncementsPage } from '@/pages/admin/AdminAnnouncementsPage';
 import { AdminNotificationsPage } from '@/pages/admin/AdminNotificationsPage';
 import { AdminReportsPage } from '@/pages/admin/AdminReportsPage';
 import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
-import { AdminSettingsPage } from '@/pages/admin/AdminSettingsPage';
+import { SettingsPage } from '@/pages/SettingsPage';
+import { RolePageShell } from '@/components/layout/RolePageShell';
 
 function HomeRedirect() {
   const { user, activeRole, loading } = useAuth();
   if (loading) return <AuthLoading />;
   if (!user) return <Navigate to="/login" replace />;
+  if (user.mustChangePassword) return <Navigate to="/first-login" replace />;
 
   const needsRoleChoice = (user.roles?.length ?? 0) > 1 && !activeRole;
   return <Navigate to={needsRoleChoice ? '/choose-role' : '/workspace'} replace />;
@@ -69,9 +72,15 @@ export default function App() {
       <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
       <Route element={<ProtectedRoute />}>
+        <Route path="/first-login" element={<FirstLoginPage />} />
         <Route path="/choose-role" element={<RoleSelectionPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/notifications" element={<NotificationsPage />} />
+
+        {/* Shared pages keep the role's sidebar mounted while content changes */}
+        <Route element={<RolePageShell />}>
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+        </Route>
 
         {/* Workspace shell: role-specific for everyone, with administrator modules nested */}
         <Route path="/workspace" element={<WorkspacePage />}>
@@ -89,7 +98,7 @@ export default function App() {
             <Route path="notifications" element={<AdminNotificationsPage />} />
             <Route path="reports" element={<AdminReportsPage />} />
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />
-            <Route path="settings" element={<AdminSettingsPage />} />
+            <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>
       </Route>

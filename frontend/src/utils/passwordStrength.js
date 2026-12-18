@@ -9,12 +9,14 @@ export const PASSWORD_RULES = Object.freeze([
   { id: 'number', label: 'Contains a number', test: (value) => /[0-9]/.test(value) },
 ]);
 
-export function evaluatePassword(password) {
+export function evaluatePassword(password, options = {}) {
+  const minLength = Number(options.minLength) > 0 ? Number(options.minLength) : 8;
   const value = String(password ?? '');
   const rules = PASSWORD_RULES.map((rule) => ({
     id: rule.id,
-    label: rule.label,
-    passed: rule.test(value),
+    label:
+      rule.id === 'length' ? `At least ${minLength} characters` : rule.label,
+    passed: rule.id === 'length' ? value.length >= minLength : rule.test(value),
   }));
   const allPassed = rules.every((rule) => rule.passed);
 

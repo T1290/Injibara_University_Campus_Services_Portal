@@ -50,6 +50,7 @@ describeDb("email-based password recovery", () => {
     const user = await prisma.user.create({
       data: {
         email,
+        universityId: `REC-${Date.now()}`,
         fullName: "Recovery Test User",
         passwordHash: await hashPassword(OLD_PASSWORD),
         status: "ACTIVE",
@@ -75,32 +76,50 @@ describeDb("email-based password recovery", () => {
     sendMock.mockClear();
 
     const known = await request(app)
-      .post("/api/v1/auth/password-reset/request")
+      .post("/api/v1/auth/forgot-password")
       .send({ email });
     const unknown = await request(app)
-      .post("/api/v1/auth/password-reset/request")
+      .post("/api/v1/auth/forgot-password")
       .send({ email: `nobody.${Date.now()}@inu.test` });
 
     expect(known.status).toBe(200);
     expect(unknown.status).toBe(200);
     expect(known.body.data.message).toBe(unknown.body.data.message);
-    expect(known.body.data.message).toContain("If an account exists");
+    expect(known.body.data.message).toContain("If an active account matches");
     // Only the real account triggers an email.
     expect(sendMock).toHaveBeenCalledTimes(1);
   });
 
   it("rejects an invalid email format", async () => {
     const response = await request(app)
-      .post("/api/v1/auth/password-reset/request")
+      .post("/api/v1/auth/forgot-password")
       .send({ email: "not-an-email" });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
   });
 
+  it("supports recovery by university ID", async () => {
+    sendMock.mockClear();
+    const stored = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+
+    const response = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .send({ universityId: stored.universityId });
+    expect(response.status).toBe(200);
+    expect(sendMock).toHaveBeenCalledTimes(1);
+
+    const unknown = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .send({ universityId: "NO-SUCH-ID" });
+    expect(unknown.status).toBe(200);
+    expect(unknown.body.data.message).toBe(response.body.data.message);
+    expect(sendMock).toHaveBeenCalledTimes(1);
+  });
+
   it("validates the emailed token", async () => {
     const token = latestToken();
     const response = await request(app)
-      .get("/api/v1/auth/password-reset/validate")
+      .get("/api/v1/auth/reset-password/validate")
       .query({ token });
     expect(response.status).toBe(200);
     expect(response.body.data.valid).toBe(true);
@@ -108,7 +127,7 @@ describeDb("email-based password recovery", () => {
 
   it("rejects an unknown token", async () => {
     const response = await request(app)
-      .get("/api/v1/auth/password-reset/validate")
+      .get("/api/v1/auth/reset-password/validate")
       .query({ token: "x".repeat(43) });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("INVALID_RESET_TOKEN");
@@ -116,7 +135,7 @@ describeDb("email-based password recovery", () => {
 
   it("rejects a weak password", async () => {
     const response = await request(app)
-      .post("/api/v1/auth/password-reset/confirm")
+      .post("/api/v1/auth/reset-password")
       .send({ token: latestToken(), newPassword: "short" });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
@@ -131,7 +150,7 @@ describeDb("email-based password recovery", () => {
 
     const token = latestToken();
     const reset = await request(app)
-      .post("/api/v1/auth/password-reset/confirm")
+      .post("/api/v1/auth/reset-password")
       .send({ token, newPassword: NEW_PASSWORD });
     expect(reset.status).toBe(200);
 
@@ -155,13 +174,13 @@ describeDb("email-based password recovery", () => {
   it("prevents reusing a consumed reset link", async () => {
     const token = latestToken();
     const reuse = await request(app)
-      .post("/api/v1/auth/password-reset/confirm")
+      .post("/api/v1/auth/reset-password")
       .send({ token, newPassword: "AnotherPass1" });
     expect(reuse.status).toBe(400);
     expect(reuse.body.error.code).toBe("RESET_TOKEN_USED");
 
     const validate = await request(app)
-      .get("/api/v1/auth/password-reset/validate")
+      .get("/api/v1/auth/reset-password/validate")
       .query({ token });
     expect(validate.status).toBe(400);
   });
@@ -177,7 +196,7 @@ describeDb("email-based password recovery", () => {
     });
 
     const response = await request(app)
-      .post("/api/v1/auth/password-reset/confirm")
+      .post("/api/v1/auth/reset-password")
       .send({ token: raw, newPassword: "AnotherPass1" });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("RESET_TOKEN_EXPIRED");
@@ -185,21 +204,21 @@ describeDb("email-based password recovery", () => {
 
   it("supersedes earlier links when recovery is requested again", async () => {
     sendMock.mockClear();
-    await request(app).post("/api/v1/auth/password-reset/request").send({ email });
+    await request(app).post("/api/v1/auth/forgot-password").send({ email });
     const first = latestToken();
 
-    await request(app).post("/api/v1/auth/password-reset/request").send({ email });
+    await request(app).post("/api/v1/auth/forgot-password").send({ email });
     const second = latestToken();
     expect(second).not.toBe(first);
 
     const firstResponse = await request(app)
-      .get("/api/v1/auth/password-reset/validate")
+      .get("/api/v1/auth/reset-password/validate")
       .query({ token: first });
     expect(firstResponse.status).toBe(400);
     expect(firstResponse.body.error.code).toBe("RESET_TOKEN_USED");
 
     const secondResponse = await request(app)
-      .get("/api/v1/auth/password-reset/validate")
+      .get("/api/v1/auth/reset-password/validate")
       .query({ token: second });
     expect(secondResponse.status).toBe(200);
   });
@@ -207,9 +226,9 @@ describeDb("email-based password recovery", () => {
   it("still returns the generic response when email delivery fails", async () => {
     sendMock.mockResolvedValueOnce({ delivered: false, reason: "EMAIL_DELIVERY_FAILED" });
     const response = await request(app)
-      .post("/api/v1/auth/password-reset/request")
+      .post("/api/v1/auth/forgot-password")
       .send({ email });
     expect(response.status).toBe(200);
-    expect(response.body.data.message).toContain("If an account exists");
+    expect(response.body.data.message).toContain("If an active account matches");
   });
 });

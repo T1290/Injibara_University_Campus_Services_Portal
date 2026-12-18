@@ -8,7 +8,7 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { env } from "../config/env";
 import {
   changePasswordSchema,
-  completePasswordResetSchema,
+  firstLoginPasswordSchema,
   forgotPasswordSchema,
   loginSchema,
   resetPasswordSchema,
@@ -26,7 +26,7 @@ const loginLimiter = rateLimit({
 const resetLimiter = rateLimit({
   windowMs: env.authRateLimitWindowMs,
   max: 10,
-  keyPrefix: "auth:reset-complete",
+  keyPrefix: "auth:reset-password",
 });
 
 const forgotLimiter = rateLimit({
@@ -37,31 +37,31 @@ const forgotLimiter = rateLimit({
 
 router.post("/login", loginLimiter, validateBody(loginSchema), asyncHandler(authController.login));
 
-// Email-based reset link flow (primary user experience).
+// Mandatory first-login password replacement (session with a temporary credential).
 router.post(
-  "/password-reset/request",
+  "/first-login/change-password",
+  authenticate,
+  validateBody(firstLoginPasswordSchema),
+  asyncHandler(authController.changeFirstLoginPassword),
+);
+
+// Self-service recovery: request a link, validate it, redeem it.
+router.post(
+  "/forgot-password",
   forgotLimiter,
   validateBody(forgotPasswordSchema),
-  asyncHandler(passwordResetController.requestReset),
+  asyncHandler(passwordResetController.forgot),
 );
 router.get(
-  "/password-reset/validate",
+  "/reset-password/validate",
   validateQuery(resetTokenQuerySchema),
   asyncHandler(passwordResetController.validateReset),
 );
 router.post(
-  "/password-reset/confirm",
+  "/reset-password",
   resetLimiter,
   validateBody(resetPasswordSchema),
-  asyncHandler(passwordResetController.confirmReset),
-);
-
-// Administratively issued one-time code flow (kept as a break-glass path).
-router.post(
-  "/password-reset/complete",
-  resetLimiter,
-  validateBody(completePasswordResetSchema),
-  asyncHandler(passwordResetController.completeReset),
+  asyncHandler(passwordResetController.reset),
 );
 
 router.get("/me", authenticate, asyncHandler(authController.me));

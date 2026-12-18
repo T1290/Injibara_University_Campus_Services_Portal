@@ -21,15 +21,18 @@ export function AuthLoading() {
 }
 
 export function ProtectedRoute() {
-  const { authenticated, loading } = useAuth();
+  const { authenticated, loading, user } = useAuth();
   const location = useLocation();
 
   if (loading) return <AuthLoading />;
-  return authenticated ? (
-    <Outlet />
-  ) : (
-    <Navigate to="/login" replace state={{ from: location }} />
-  );
+  if (!authenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  // A temporary credential must be replaced before any workspace is reachable.
+  if (user?.mustChangePassword && location.pathname !== '/first-login') {
+    return <Navigate to="/first-login" replace />;
+  }
+  return <Outlet />;
 }
 
 /**

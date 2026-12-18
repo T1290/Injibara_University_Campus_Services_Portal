@@ -8,6 +8,7 @@ declare global {
         email: string;
         roles: RoleCode[];
         tokenVersion: number;
+        mustChangePassword: boolean;
       };
     }
   }

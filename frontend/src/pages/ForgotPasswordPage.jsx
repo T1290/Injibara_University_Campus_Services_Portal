@@ -7,13 +7,18 @@ import { Link } from 'react-router-dom';
 import { api, getApiErrorMessage } from '@/services/api';
 import { AuthRecoveryShell } from '@/components/auth/AuthRecoveryShell';
 
+const GENERIC_MESSAGE = 'If an active account matches, a reset link has been sent.';
+
 const schema = z.object({
-  email: z
+  identifier: z
     .string()
     .trim()
-    .min(1, 'Email is required')
-    .max(255, 'Email is too long')
-    .email('Enter a valid university email address'),
+    .min(1, 'Enter your university email or university ID')
+    .max(255, 'This value is too long')
+    .refine(
+      (value) => !value.includes('@') || z.string().email().safeParse(value).success,
+      'Enter a valid university email address',
+    ),
 });
 
 export function ForgotPasswordPage() {
@@ -26,10 +31,10 @@ export function ForgotPasswordPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { email: '' },
+    defaultValues: { identifier: '' },
   });
 
-  const emailField = register('email', {
+  const identifierField = register('identifier', {
     onChange: () => {
       if (sent) setSent('');
       if (serverError) setServerError('');
@@ -39,14 +44,13 @@ export function ForgotPasswordPage() {
   const onSubmit = handleSubmit(async (values) => {
     setServerError('');
     setSent('');
+    const identifier = values.identifier.trim();
     try {
-      const response = await api.post('/auth/password-reset/request', {
-        email: values.email.trim(),
-      });
-      const message =
-        response?.data?.data?.message ||
-        'If an account matches that university email, a password reset link has been sent.';
-      setSent(message);
+      const response = await api.post(
+        '/auth/forgot-password',
+        identifier.includes('@') ? { email: identifier } : { universityId: identifier },
+      );
+      setSent(response?.data?.data?.message || GENERIC_MESSAGE);
     } catch (error) {
       setServerError(getApiErrorMessage(error));
     }
@@ -55,7 +59,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthRecoveryShell
       title="Forgot Your Password?"
-      subtitle="Enter your registered university email address to receive a password reset link."
+      subtitle="Enter your registered university email address or university ID to receive a password reset link."
       footer={
         <p className="mt-5 text-center text-sm">
           <Link
@@ -70,28 +74,28 @@ export function ForgotPasswordPage() {
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <div>
           <label
-            htmlFor="forgot-email"
+            htmlFor="forgot-identifier"
             className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#0f233a]"
           >
             <Mail className="h-4 w-4 text-[#0b533b]" aria-hidden="true" />
-            University Email
+            University Email or University ID
           </label>
           <input
-            id="forgot-email"
-            type="email"
-            autoComplete="email"
-            placeholder="name@inu.edu.et"
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? 'forgot-email-error' : undefined}
-            {...emailField}
+            id="forgot-identifier"
+            type="text"
+            autoComplete="username"
+            placeholder="name@inu.edu.et or INU12345"
+            aria-invalid={Boolean(errors.identifier)}
+            aria-describedby={errors.identifier ? 'forgot-identifier-error' : undefined}
+            {...identifierField}
             className="h-12 w-full rounded-xl border border-[#d6e0e6] bg-[#fafcfb] px-4 text-sm text-[#0f233a] outline-none transition focus:border-[#0b533b] focus:bg-white focus:ring-4 focus:ring-[#0b533b]/10"
           />
-          {errors.email && (
+          {errors.identifier && (
             <p
-              id="forgot-email-error"
+              id="forgot-identifier-error"
               className="mt-1.5 text-xs font-medium text-red-600"
             >
-              {errors.email.message}
+              {errors.identifier.message}
             </p>
           )}
         </div>
@@ -105,7 +109,14 @@ export function ForgotPasswordPage() {
               className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
               aria-hidden="true"
             />
-            <span>{sent}</span>
+            <div>
+              <p className="font-semibold">{sent}</p>
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5">
+                <li>Open the reset link sent to your registered university email inbox.</li>
+                <li>If you do not see it, check your spam or junk folder.</li>
+                <li>The link expires after 20 minutes - request a new one if it has expired.</li>
+              </ul>
+            </div>
           </div>
         )}
 
@@ -139,6 +150,11 @@ export function ForgotPasswordPage() {
             </>
           )}
         </button>
+
+        <p className="rounded-xl bg-[#f4f8f6] px-3.5 py-3 text-xs leading-5 text-[#4b5e6f]">
+          If you cannot access your registered email address, contact your system
+          administrator or university IT helpdesk for assistance.
+        </p>
       </form>
     </AuthRecoveryShell>
   );

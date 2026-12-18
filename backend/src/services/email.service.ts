@@ -5,15 +5,16 @@ export interface PasswordResetEmailInput {
   to: string;
   resetUrl: string;
   expiresMinutes: number;
+  expiresAt: Date;
 }
 
 export interface EmailDeliveryResult {
   delivered: boolean;
-  reason?: "SMTP_NOT_CONFIGURED" | "EMAIL_DELIVERY_FAILED";
+  reason?: "CONSOLE_MODE" | "SMTP_NOT_CONFIGURED" | "EMAIL_DELIVERY_FAILED";
 }
 
 export function isEmailConfigured(): boolean {
-  return Boolean(env.smtpHost);
+  return env.mailMode === "smtp" && Boolean(env.smtpHost);
 }
 
 let transporter: Transporter | null = null;
@@ -49,6 +50,8 @@ export function buildPasswordResetEmailText(input: PasswordResetEmailInput): str
     input.resetUrl,
     "",
     `The link expires in ${input.expiresMinutes} minutes and can be used only once.`,
+    "",
+    "If the link has expired, request a new one from the Forgot Password page.",
     "",
     "If you did not request a password reset, you can safely ignore this email;",
     "your password will not change.",
@@ -88,6 +91,7 @@ export function buildPasswordResetEmailHtml(input: PasswordResetEmailInput): str
                 </table>
                 <p style="margin:0 0 8px;font-size:13px;line-height:20px;color:#5d7080;">
                   This link expires in <strong>${input.expiresMinutes} minutes</strong> and can be used only once.
+                  If it has expired, request a new one from the Forgot Password page.
                 </p>
                 <p style="margin:0 0 24px;font-size:13px;line-height:20px;color:#5d7080;word-break:break-all;">
                   If the button does not work, copy this address into your browser:<br/>
@@ -115,21 +119,35 @@ export function buildPasswordResetEmailHtml(input: PasswordResetEmailInput): str
 }
 
 /**
- * Sends the reset email when SMTP is configured. When it is not, the failure is
- * reported honestly (never silently pretending delivery) and, in development
- * only, the reset link is written to the server console so the flow remains
- * testable. The link is never logged in production.
+ * Sends the reset email according to MAIL_MODE.
+ * - `console`: prints the reset URL and expiry to the backend terminal (development only;
+ *   never in production).
+ * - `smtp`: delivers through Nodemailer.
+ * Delivery problems are reported honestly and never surface in API responses.
  */
 export async function sendPasswordResetEmail(
   input: PasswordResetEmailInput,
 ): Promise<EmailDeliveryResult> {
-  if (!isEmailConfigured()) {
-    if (env.nodeEnv !== "production") {
-      console.warn("[email] SMTP is not configured - the password reset email was NOT delivered.");
-      console.warn(`[email][dev] password reset link for ${input.to}: ${input.resetUrl}`);
-    } else {
-      console.error("[email] SMTP is not configured - the password reset email could not be sent.");
+  if (env.mailMode === "console") {
+    if (env.nodeEnv === "production") {
+      console.error(
+        "[mail] MAIL_MODE=console is not allowed in production - no reset email was sent.",
+      );
+      return { delivered: false, reason: "CONSOLE_MODE" };
     }
+    console.log("[mail][console][development-only] INU CampServe password reset");
+    console.log(`[mail][console][development-only] To: ${input.to}`);
+    console.log(`[mail][console][development-only] Reset URL: ${input.resetUrl}`);
+    console.log(
+      `[mail][console][development-only] Expires: ${input.expiresAt.toISOString()} (${input.expiresMinutes} minutes)`,
+    );
+    return { delivered: false, reason: "CONSOLE_MODE" };
+  }
+
+  if (!env.smtpHost) {
+    console.error(
+      "[mail] MAIL_MODE=smtp but SMTP_HOST is not configured - the password reset email was NOT delivered.",
+    );
     return { delivered: false, reason: "SMTP_NOT_CONFIGURED" };
   }
 

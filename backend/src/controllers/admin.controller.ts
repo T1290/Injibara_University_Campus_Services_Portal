@@ -33,8 +33,8 @@ export async function getUser(req: Request, res: Response) {
 }
 
 export async function createUser(req: Request, res: Response) {
-  const user = await adminService.createUser(subject(req), req.body, requestMeta(req));
-  sendSuccess(res, { user }, 201);
+  const data = await adminService.createUser(subject(req), req.body, requestMeta(req));
+  sendSuccess(res, data, 201);
 }
 
 export async function updateUser(req: Request, res: Response) {

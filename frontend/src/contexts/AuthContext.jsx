@@ -86,9 +86,9 @@ export function AuthProvider({ children }) {
       window.removeEventListener('inu-campserve:unauthorized', handleUnauthorized);
   }, [clearSession]);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (identifier, password) => {
     const gen = ++authGenRef.current;
-    const response = await api.post('/auth/login', { email, password });
+    const response = await api.post('/auth/login', { identifier, password });
     const payload = response.data.data;
     if (gen !== authGenRef.current) return payload.user;
     tokenStore.set(payload.token);

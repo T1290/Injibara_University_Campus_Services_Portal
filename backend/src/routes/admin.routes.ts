@@ -8,7 +8,6 @@ import { authorizePermission } from "../middleware/authorizePermission";
 import { validateBody, validateQuery } from "../middleware/validate";
 import { validateUuidParam } from "../middleware/validateUuidParam";
 import { asyncHandler } from "../utils/asyncHandler";
-import { invalidateResetCodeSchema } from "../validators/auth.validator";
 import {
   adminUserListQuerySchema,
   auditLogListQuerySchema,
@@ -105,20 +104,12 @@ router.put(
   asyncHandler(adminController.updateUserRoles),
 );
 
-// Admin-assisted password reset (existing workflow)
+// Administrator-assisted password reset link (returned once, never stored raw)
 router.post(
-  "/users/:userId/password-reset",
-  authorizePermission(PERMISSIONS.ADMIN_PASSWORD_RESET),
+  "/users/:userId/reset-link",
+  authorizePermission(PERMISSIONS.ADMIN_USERS),
   validateUuidParam("userId"),
-  asyncHandler(adminPasswordResetController.issueReset),
-);
-
-router.post(
-  "/password-resets/:resetCodeId/invalidate",
-  authorizePermission(PERMISSIONS.ADMIN_PASSWORD_RESET),
-  validateUuidParam("resetCodeId"),
-  validateBody(invalidateResetCodeSchema),
-  asyncHandler(adminPasswordResetController.invalidateReset),
+  asyncHandler(adminPasswordResetController.issueResetLink),
 );
 
 // Categories

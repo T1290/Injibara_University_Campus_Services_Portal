@@ -59,6 +59,17 @@ export function initials(name) {
     .join('');
 }
 
+/**
+ * Display-only name formatting: capitalizes the first character and leaves the
+ * rest exactly as stored. Never mutates the underlying user record.
+ */
+export function formatDisplayName(name) {
+  if (!name || typeof name !== 'string') {
+    return '';
+  }
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 export function formatFileSize(bytes) {
   const size = Number(bytes);
   if (!Number.isFinite(size) || size <= 0) return '0 KB';

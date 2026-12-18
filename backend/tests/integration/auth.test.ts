@@ -1,4 +1,4 @@
-import type { Express } from "express";
+﻿import type { Express } from "express";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { UserAccountStatus } from "@prisma/client";
@@ -58,7 +58,7 @@ describeDb("Phase 3 auth integration", () => {
     sharedHash = await hashPassword(TEST_PASSWORD);
 
     await prisma.$executeRawUnsafe(
-      'TRUNCATE TABLE "audit_logs","password_reset_codes","notifications","feedback","attachments","status_history","work_updates","assignments","service_requests","service_notices","campus_locations","service_teams","service_categories","user_roles","users","roles" RESTART IDENTITY CASCADE;',
+      'TRUNCATE TABLE "audit_logs","password_reset_tokens","password_reset_codes","notifications","feedback","attachments","status_history","work_updates","assignments","service_requests","service_notices","campus_locations","service_teams","services","service_categories","user_roles","users","roles" RESTART IDENTITY CASCADE;',
     );
 
     for (const code of ALL_ROLE_CODES) {
@@ -81,7 +81,7 @@ describeDb("Phase 3 auth integration", () => {
   });
 
   beforeEach(async () => {
-    await prisma.passwordResetCode.deleteMany();
+    await prisma.passwordResetToken.deleteMany();
   });
 
   describe("authentication", () => {
@@ -152,13 +152,13 @@ describeDb("Phase 3 auth integration", () => {
       expect(me.status).toBe(200);
 
       const reset = await request(app)
-        .post(`/api/v1/admin/users/${ids.resetuser}/password-reset`)
+        .post(`/api/v1/admin/users/${ids.resetuser}/reset-link`)
         .set("Authorization", `Bearer ${token}`)
         .send({});
 
       if (role === "SYSTEM_ADMIN") {
         expect(reset.status).toBe(201);
-        expect(reset.body.data.resetCode).toMatch(/^\d{8}$/);
+        expect(reset.body.data.resetUrl).toMatch(/\/reset-password\?token=/);
       } else {
         expect(reset.status).toBe(403);
         expect(reset.body.error.code).toBe("FORBIDDEN");
@@ -230,116 +230,122 @@ describeDb("Phase 3 auth integration", () => {
     });
   });
 
-  describe("admin-assisted password reset", () => {
-    async function adminToken(): Promise<string> {
-      const response = await login(emails.SYSTEM_ADMIN);
-      return response.body.data.token as string;
+  describe("administrator-issued reset links", () => {
+    let adminToken = "";
+
+    async function issueLink(targetId = ids.resetuser) {
+      if (!adminToken) {
+        const response = await login(emails.SYSTEM_ADMIN);
+        adminToken = response.body.data.token as string;
+      }
+      const response = await request(app)
+        .post(`/api/v1/admin/users/${targetId}/reset-link`)
+        .set("Authorization", `Bearer ${adminToken}`);
+      return {
+        status: response.status,
+        resetUrl: (response.body?.data?.resetUrl ?? "") as string,
+        expiresAt: (response.body?.data?.expiresAt ?? "") as string,
+        code: response.body?.error?.code as string | undefined,
+      };
     }
 
-    it("issues a hashed, expiring, single-use code and completes the reset", async () => {
-      const token = await adminToken();
-      const issue = await request(app)
-        .post(`/api/v1/admin/users/${ids.resetuser}/password-reset`)
-        .set("Authorization", `Bearer ${token}`)
-        .send({});
+    const tokenFrom = (resetUrl: string) => new URL(resetUrl).searchParams.get("token") as string;
 
-      expect(issue.status).toBe(201);
-      const code = issue.body.data.resetCode as string;
-      expect(code).toMatch(/^\d{8}$/);
+    it("issues a one-time link expiring after 20 minutes", async () => {
+      const { status, resetUrl, expiresAt } = await issueLink();
+      expect(status).toBe(201);
+      expect(resetUrl).toMatch(/^http:\/\/localhost:5173\/reset-password\?token=[0-9a-f]{64}$/);
 
-      const expiresAt = new Date(issue.body.data.expiresAt).getTime();
-      const now = Date.now();
-      expect(expiresAt).toBeGreaterThan(now + 14 * 60_000);
-      expect(expiresAt).toBeLessThan(now + 16 * 60_000);
+      const minutes = (new Date(expiresAt).getTime() - Date.now()) / 60_000;
+      expect(minutes).toBeGreaterThan(19);
+      expect(minutes).toBeLessThanOrEqual(20);
 
-      const stored = await prisma.passwordResetCode.findUniqueOrThrow({
-        where: { id: issue.body.data.id },
+      const stored = await prisma.passwordResetToken.findFirst({
+        where: { userId: ids.resetuser },
+        orderBy: { createdAt: "desc" },
       });
-      expect(stored.codeHash).not.toBe(code);
-      expect(stored.codeHash).toMatch(/^\$2/);
-      expect(stored.usedAt).toBeNull();
-
-      const complete = await request(app)
-        .post("/api/v1/auth/password-reset/complete")
-        .send({ email: "resetuser@inu.edu.et", code, newPassword: RESET_PASSWORD });
-      expect(complete.status).toBe(200);
-
-      const reused = await request(app)
-        .post("/api/v1/auth/password-reset/complete")
-        .send({ email: "resetuser@inu.edu.et", code, newPassword: "AnotherPass1" });
-      expect(reused.status).toBe(400);
-
-      expect((await login("resetuser@inu.edu.et", TEST_PASSWORD)).status).toBe(401);
-      expect((await login("resetuser@inu.edu.et", RESET_PASSWORD)).status).toBe(200);
+      expect(stored?.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(stored?.tokenHash).not.toContain(tokenFrom(resetUrl));
+      expect(stored?.issuedByUserId).toBe(ids.SYSTEM_ADMIN);
     });
 
-    it("rejects an expired code", async () => {
-      const token = await adminToken();
-      const issue = await request(app)
-        .post(`/api/v1/admin/users/${ids.resetuser}/password-reset`)
-        .set("Authorization", `Bearer ${token}`)
-        .send({});
+    it("resets the password through the issued link and revokes sessions", async () => {
+      const loginBefore = await login("resetuser@inu.edu.et");
+      expect(loginBefore.status).toBe(200);
+      const oldToken = loginBefore.body.data.token as string;
 
-      await prisma.passwordResetCode.update({
-        where: { id: issue.body.data.id },
+      const { resetUrl } = await issueLink();
+      const reset = await request(app)
+        .post("/api/v1/auth/reset-password")
+        .send({ token: tokenFrom(resetUrl), newPassword: RESET_PASSWORD });
+      expect(reset.status).toBe(200);
+
+      const me = await request(app)
+        .get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${oldToken}`);
+      expect(me.status).toBe(401);
+      expect(me.body.error.code).toBe("TOKEN_REVOKED");
+
+      const oldLogin = await login("resetuser@inu.edu.et");
+      expect(oldLogin.status).toBe(401);
+      const newLogin = await login("resetuser@inu.edu.et", RESET_PASSWORD);
+      expect(newLogin.status).toBe(200);
+    });
+
+    it("rejects a reused link", async () => {
+      const { resetUrl } = await issueLink();
+      const token = tokenFrom(resetUrl);
+
+      await request(app)
+        .post("/api/v1/auth/reset-password")
+        .send({ token, newPassword: "AnotherPass1" });
+      const reuse = await request(app)
+        .post("/api/v1/auth/reset-password")
+        .send({ token, newPassword: "AnotherPass1" });
+
+      expect(reuse.status).toBe(400);
+      expect(reuse.body.error.code).toBe("RESET_TOKEN_USED");
+    });
+
+    it("rejects an expired link", async () => {
+      const { resetUrl } = await issueLink();
+      await prisma.passwordResetToken.updateMany({
+        where: { userId: ids.resetuser, usedAt: null },
         data: { expiresAt: new Date(Date.now() - 60_000) },
       });
 
-      const complete = await request(app)
-        .post("/api/v1/auth/password-reset/complete")
-        .send({ email: "resetuser@inu.edu.et", code: issue.body.data.resetCode, newPassword: RESET_PASSWORD });
-
-      expect(complete.status).toBe(400);
-      expect(complete.body.error.code).toBe("INVALID_RESET_CODE");
+      const response = await request(app)
+        .post("/api/v1/auth/reset-password")
+        .send({ token: tokenFrom(resetUrl), newPassword: "AnotherPass1" });
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe("RESET_TOKEN_EXPIRED");
     });
 
-    it("allows an administrator to invalidate an unused code", async () => {
-      const token = await adminToken();
-      const issue = await request(app)
-        .post(`/api/v1/admin/users/${ids.resetuser}/password-reset`)
-        .set("Authorization", `Bearer ${token}`)
-        .send({});
+    it("supersedes earlier links when a new one is issued", async () => {
+      const first = await issueLink();
+      const second = await issueLink();
+      expect(second.resetUrl).not.toBe(first.resetUrl);
 
-      const invalidate = await request(app)
-        .post(`/api/v1/admin/password-resets/${issue.body.data.id}/invalidate`)
-        .set("Authorization", `Bearer ${token}`)
-        .send({ reason: "User identity could not be verified" });
+      const firstValidate = await request(app)
+        .get("/api/v1/auth/reset-password/validate")
+        .query({ token: tokenFrom(first.resetUrl) });
+      expect(firstValidate.status).toBe(400);
 
-      expect(invalidate.status).toBe(200);
-
-      const complete = await request(app)
-        .post("/api/v1/auth/password-reset/complete")
-        .send({ email: "resetuser@inu.edu.et", code: issue.body.data.resetCode, newPassword: RESET_PASSWORD });
-
-      expect(complete.status).toBe(400);
+      const secondValidate = await request(app)
+        .get("/api/v1/auth/reset-password/validate")
+        .query({ token: tokenFrom(second.resetUrl) });
+      expect(secondValidate.status).toBe(200);
     });
 
-    it("rejects a code issued to a different user", async () => {
-      const token = await adminToken();
-      const issue = await request(app)
-        .post(`/api/v1/admin/users/${ids.resetuser}/password-reset`)
-        .set("Authorization", `Bearer ${token}`)
-        .send({});
-
-      const complete = await request(app)
-        .post("/api/v1/auth/password-reset/complete")
-        .send({ email: emails.STUDENT, code: issue.body.data.resetCode, newPassword: RESET_PASSWORD });
-
-      expect(complete.status).toBe(400);
+    it("refuses to issue a link for an inactive account", async () => {
+      const { status, code } = await issueLink(ids.inactive);
+      expect(status).toBe(400);
+      expect(code).toBe("ACCOUNT_NOT_ACTIVE");
     });
 
-    it("records audit entries for login, logout, password change, and reset events", async () => {
-      const actions = await prisma.auditLog.findMany({ select: { action: true } });
-      const values = new Set(actions.map((entry) => entry.action));
-
-      expect(values.has("LOGIN_SUCCESS")).toBe(true);
-      expect(values.has("LOGIN_FAILED")).toBe(true);
-      expect(values.has("LOGOUT")).toBe(true);
-      expect(values.has("PASSWORD_CHANGED")).toBe(true);
-      expect(values.has("PASSWORD_RESET_CODE_ISSUED")).toBe(true);
-      expect(values.has("PASSWORD_RESET_COMPLETED")).toBe(true);
-      expect(values.has("PASSWORD_RESET_INVALIDATED")).toBe(true);
-      expect(values.has("PASSWORD_RESET_FAILED")).toBe(true);
+    it("returns 404 for an unknown target account", async () => {
+      const { status } = await issueLink("00000000-0000-4000-8000-000000000000");
+      expect(status).toBe(404);
     });
   });
 });

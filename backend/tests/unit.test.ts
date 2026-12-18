@@ -5,9 +5,10 @@ import { generateResetCode } from "../src/utils/resetCode";
 import { ApiError } from "../src/utils/apiError";
 import { ALL_ROLE_CODES, ROLE_CODES } from "../src/constants/roles";
 import {
-  completePasswordResetSchema,
+  forgotPasswordSchema,
   loginSchema,
   passwordSchema,
+  resetPasswordSchema,
 } from "../src/validators/auth.validator";
 import { toSafeUser } from "../src/services/auth.service";
 import type { UserWithRoles } from "../src/repositories/user.repository";
@@ -66,10 +67,15 @@ describe("role catalogue", () => {
 });
 
 describe("request validation", () => {
-  it("normalizes login email and requires a valid address", () => {
-    const parsed = loginSchema.parse({ email: "  Student@INU.EDU.ET ", password: "Password1" });
-    expect(parsed.email).toBe("student@inu.edu.et");
-    expect(loginSchema.safeParse({ email: "not-an-email", password: "Password1" }).success).toBe(false);
+  it("accepts a university email or a CampServe ID for login", () => {
+    const byEmail = loginSchema.parse({ email: "  Student@INU.EDU.ET ", password: "Password1" });
+    expect(byEmail.identifier).toBe("Student@INU.EDU.ET");
+
+    const byCode = loginSchema.parse({ identifier: "INU-STD-2026-0001", password: "Password1" });
+    expect(byCode.identifier).toBe("INU-STD-2026-0001");
+
+    expect(loginSchema.safeParse({ password: "Password1" }).success).toBe(false);
+    expect(loginSchema.safeParse({ identifier: "", password: "Password1" }).success).toBe(false);
   });
 
   it("enforces password strength rules", () => {
@@ -79,10 +85,22 @@ describe("request validation", () => {
     expect(passwordSchema.safeParse("GoodPass1").success).toBe(true);
   });
 
-  it("requires a numeric reset code", () => {
-    const base = { email: "user@inu.edu.et", newPassword: "GoodPass1" };
-    expect(completePasswordResetSchema.safeParse({ ...base, code: "12345678" }).success).toBe(true);
-    expect(completePasswordResetSchema.safeParse({ ...base, code: "abcdefgh" }).success).toBe(false);
+  it("accepts an email or a university ID for recovery, but not both", () => {
+    expect(forgotPasswordSchema.safeParse({ email: "user@inu.edu.et" }).success).toBe(true);
+    expect(forgotPasswordSchema.safeParse({ universityId: "INU12345" }).success).toBe(true);
+    expect(
+      forgotPasswordSchema.safeParse({ email: "user@inu.edu.et", universityId: "INU12345" })
+        .success,
+    ).toBe(false);
+    expect(forgotPasswordSchema.safeParse({}).success).toBe(false);
+    expect(forgotPasswordSchema.safeParse({ email: "not-an-email" }).success).toBe(false);
+  });
+
+  it("requires a token and a strong password to reset", () => {
+    const token = "a".repeat(64);
+    expect(resetPasswordSchema.safeParse({ token, newPassword: "GoodPass1" }).success).toBe(true);
+    expect(resetPasswordSchema.safeParse({ token: "short", newPassword: "GoodPass1" }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ token, newPassword: "weak" }).success).toBe(false);
   });
 });
 

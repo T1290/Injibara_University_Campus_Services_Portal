@@ -21,6 +21,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import universityLogo from '@/assets/Injibara_University_Logo_Transparent.png';
 import { useAuth } from '@/contexts/useAuth';
+import { formatDisplayName } from '@/utils/format';
 import LogoutConfirmModal from '@/components/auth/LogoutConfirmModal';
 
 function iconForLabel(label = '') {
@@ -51,7 +52,13 @@ export default function RoleWorkspaceLayout({
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('inu-campserve.role-sidebar-collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const profileRef = useRef(null);
   const mobileCloseRef = useRef(null);
   const drawerReturnFocusRef = useRef(null);
@@ -282,7 +289,17 @@ export default function RoleWorkspaceLayout({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCollapsed((current) => !current)}
+                  onClick={() =>
+                    setCollapsed((current) => {
+                      const next = !current;
+                      try {
+                        localStorage.setItem('inu-campserve.role-sidebar-collapsed', String(next));
+                      } catch {
+                        // Ignore storage errors
+                      }
+                      return next;
+                    })
+                  }
                   aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                   className="hidden rounded-lg border border-slate-200 p-2 text-slate-700 transition-colors duration-150 hover:bg-slate-50 lg:inline-flex"
                 >
@@ -309,7 +326,7 @@ export default function RoleWorkspaceLayout({
                   </label>
                 ) : null}
                 <div className="hidden text-right sm:block">
-                  <p className="text-xs font-bold text-slate-800">Hello, {firstName}</p>
+                  <p className="text-xs font-bold text-slate-800">{formatDisplayName(firstName)}</p>
                   <p className="text-[10px] text-slate-500">{eyebrow}</p>
                 </div>
                 <NotificationBell />

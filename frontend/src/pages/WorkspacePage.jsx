@@ -9,6 +9,7 @@ import { TechnicianWorkspace } from '@/pages/technician/TechnicianWorkspace';
 import { SupervisorWorkspace } from '@/pages/supervisor/SupervisorWorkspace';
 import { ManagementWorkspace } from '@/pages/management/ManagementWorkspace';
 import { resolveActiveRole, roleCodesFromUser } from '@/utils/roleRouting';
+import { formatDisplayName } from '@/utils/format';
 import LogoutConfirmModal from '@/components/auth/LogoutConfirmModal';
 
 function UnsupportedRole({ user, onSignOut }) {
@@ -36,7 +37,7 @@ function UnsupportedRole({ user, onSignOut }) {
                 INU CampServe
               </p>
               <p className="mt-1 text-sm font-semibold text-[#0f233a]">
-                {user.fullName}
+                {formatDisplayName(user.fullName)}
               </p>
             </div>
             <button

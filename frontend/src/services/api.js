@@ -35,7 +35,8 @@ export const tokenStore = {
 
 export const api = axios.create({
   baseURL: apiBaseURL,
-  headers: { 'Content-Type': 'application/json' },
+  // Content-Type is intentionally not set globally: axios uses JSON for plain
+  // objects and multipart/form-data (with boundary) for FormData uploads.
   timeout: 15000,
 });
 
@@ -51,7 +52,8 @@ api.interceptors.request.use((config) => {
 function isAuthEntryRequest(url = '') {
   return (
     url.includes('/auth/login') ||
-    url.includes('/auth/password-reset/')
+    url.includes('/auth/forgot-password') ||
+    url.includes('/auth/reset-password')
   );
 }
 

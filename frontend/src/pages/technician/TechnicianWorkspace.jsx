@@ -28,6 +28,7 @@ import {
   SuccessBanner,
 } from '@/components/admin/AdminUi';
 import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
+import { formatDisplayName } from '@/utils/format';
 import RoleWorkspaceLayout from '@/layouts/RoleWorkspaceLayout';
 import WelcomeBanner from '@/components/dashboard/WelcomeBanner';
 import QuickActions from '@/components/dashboard/QuickActions';
@@ -635,7 +636,7 @@ export function TechnicianWorkspace({ user }) {
           .map(({ id, label }) => ({ href: `#${id}`, label })),
         { href: '/notifications', label: 'Notifications' },
         { href: '/profile', label: 'Profile' },
-        { href: '/profile#account-settings', label: 'Settings' },
+        { href: '/settings', label: 'Settings' },
       ]}
       searchValue={search}
       onSearchChange={setSearch}
@@ -645,7 +646,7 @@ export function TechnicianWorkspace({ user }) {
         <div className="min-w-0 space-y-6">
           <WelcomeBanner
             eyebrow="Technician workspace"
-            title={`Welcome back, ${user.fullName}`}
+            title={`Welcome back, ${formatDisplayName(user.fullName)}`}
             description="Review your assigned campus service requests, respond to new work, and track active assignments."
             actions={
               <>

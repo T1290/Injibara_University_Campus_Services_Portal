@@ -15,6 +15,7 @@ import { api, getApiErrorMessage } from '@/services/api';
 import { reportApi } from '@/services/reportApi';
 import { useAuth } from '@/contexts/useAuth';
 import { formatCount, formatHours, formatPercent, normalizeOverview } from '@/utils/reportHelpers';
+import { formatDisplayName } from '@/utils/format';
 import ReportsOverview from '@/components/reports/ReportsOverview';
 import ActiveNotices from '@/components/notices/ActiveNotices';
 import RecentNotificationsCard from '@/components/notifications/RecentNotificationsCard';
@@ -124,7 +125,7 @@ export function ManagementWorkspace() {
         { href: '#catalog', label: 'Reference data' },
         { href: '/notifications', label: 'Notifications' },
         { href: '/profile', label: 'Profile' },
-        { href: '/profile#account-settings', label: 'Settings' },
+        { href: '/settings', label: 'Settings' },
       ]}
       searchValue={search}
       onSearchChange={setSearch}
@@ -136,7 +137,7 @@ export function ManagementWorkspace() {
       >
         <WelcomeBanner
           eyebrow="University management"
-          title={`Welcome, ${user?.fullName || 'management user'}`}
+          title={`Welcome, ${formatDisplayName(user?.fullName) || 'Management user'}`}
           description="Authorised read-only access to institutional service metrics, trends, and campus reference catalogs."
           actions={
             <>

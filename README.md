@@ -1,3 +1,4 @@
+git add README.md
 <<<<<<< HEAD
 # INU CampServe
 

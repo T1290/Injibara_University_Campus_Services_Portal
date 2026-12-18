@@ -33,17 +33,11 @@ import {
   StatusBadge,
   SuccessBanner,
 } from '@/components/admin/AdminUi';
-import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
+import { formatDateTime } from '@/components/admin/adminFormatters';
 
 const createUserFormSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(150),
   email: z.string().trim().email('Enter a valid university email address').max(255),
-  password: z
-    .string()
-    .min(8, 'Use at least 8 characters')
-    .max(72)
-    .regex(/[A-Za-z]/, 'Include at least one letter')
-    .regex(/[0-9]/, 'Include at least one number'),
   universityId: z.string().trim().max(50).optional(),
   phoneNumber: z.string().trim().max(30).optional(),
   department: z.string().trim().max(150).optional(),
@@ -100,8 +94,11 @@ export function AdminUsersPage() {
   const [rolesError, setRolesError] = useState('');
   const [detailData, setDetailData] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [issuedCode, setIssuedCode] = useState(null);
-  const [copiedCode, setCopiedCode] = useState(false);
+  const [issuedLink, setIssuedLink] = useState(null);
+  const [issuingLink, setIssuingLink] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [createdCredentials, setCreatedCredentials] = useState(null);
+  const [copiedField, setCopiedField] = useState('');
   const [statusTarget, setStatusTarget] = useState(null);
   const [statusSaving, setStatusSaving] = useState(false);
   const [formServerError, setFormServerError] = useState('');
@@ -114,7 +111,6 @@ export function AdminUsersPage() {
     defaultValues: {
       fullName: '',
       email: '',
-      password: '',
       universityId: '',
       phoneNumber: '',
       department: '',
@@ -191,8 +187,8 @@ export function AdminUsersPage() {
   const openDetail = async (userId) => {
     const seq = ++detailSeqRef.current;
     setDetailLoading(true);
-    setIssuedCode(null);
-    setCopiedCode(false);
+    setIssuedLink(null);
+    setCopiedLink(false);
     setError('');
     try {
       const detail = await adminApi.getUserDetail(userId);
@@ -213,10 +209,9 @@ export function AdminUsersPage() {
   const handleCreateSubmit = createForm.handleSubmit(async (values) => {
     setFormServerError('');
     try {
-      await adminApi.createUser({
+      const created = await adminApi.createUser({
         fullName: values.fullName,
         email: values.email,
-        password: values.password,
         universityId: values.universityId || null,
         phoneNumber: values.phoneNumber || null,
         department: values.department || null,
@@ -225,12 +220,23 @@ export function AdminUsersPage() {
       });
       setCreateOpen(false);
       createForm.reset();
+      setCopiedField('');
+      setCreatedCredentials(created);
       setBanner(`User account created for ${values.email}.`);
       await loadUsers();
     } catch (err) {
       setFormServerError(getApiErrorMessage(err));
     }
   });
+
+  const copyCredential = async (label, value) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(label);
+    } catch {
+      setCopiedField('');
+    }
+  };
 
   const openEditModal = (u) => {
     setFormServerError('');
@@ -314,38 +320,26 @@ export function AdminUsersPage() {
     }
   };
 
-  const handleIssueResetCode = async (userId) => {
+  const handleIssueResetLink = async (userId) => {
     setError('');
+    setIssuingLink(true);
     try {
-      const issued = await adminApi.issuePasswordReset(userId);
-      setIssuedCode(issued);
-      setCopiedCode(false);
-      await openDetail(userId);
-      setIssuedCode(issued);
+      const issued = await adminApi.createResetLink(userId);
+      setIssuedLink(issued);
+      setCopiedLink(false);
     } catch (err) {
       setError(getApiErrorMessage(err));
+    } finally {
+      setIssuingLink(false);
     }
   };
 
-  const handleInvalidateCode = async (userId, resetCodeId) => {
+  const handleCopyLink = async (url) => {
     try {
-      await adminApi.invalidatePasswordReset(
-        resetCodeId,
-        'Invalidated by System Administrator',
-      );
-      await openDetail(userId);
-      setBanner('Active password reset code invalidated.');
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    }
-  };
-
-  const handleCopyCode = async (code) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(true);
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
     } catch {
-      setCopiedCode(false);
+      setCopiedLink(false);
     }
   };
 
@@ -365,7 +359,6 @@ export function AdminUsersPage() {
               createForm.reset({
                 fullName: '',
                 email: '',
-                password: '',
                 universityId: '',
                 phoneNumber: '',
                 department: '',
@@ -516,6 +509,11 @@ export function AdminUsersPage() {
                               )}
                             </p>
                             <p className="truncate text-xs text-[#5d7080]">{item.email}</p>
+                            {item.userCode && (
+                              <p className="truncate font-mono text-[11px] text-[#0b533b]">
+                                {item.userCode}
+                              </p>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -656,23 +654,6 @@ export function AdminUsersPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="create-password" className="field-label mb-1.5 block text-xs">
-                Initial Password *
-              </label>
-              <input
-                id="create-password"
-                type="password"
-                {...createForm.register('password')}
-                placeholder="Min 8 chars, letters & numbers"
-                className={controlClass}
-              />
-              {createForm.formState.errors.password && (
-                <p className="mt-1 text-xs font-medium text-red-600">
-                  {createForm.formState.errors.password.message}
-                </p>
-              )}
-            </div>
             <div>
               <label htmlFor="create-status" className="field-label mb-1.5 block text-xs">
                 Account Status
@@ -965,7 +946,7 @@ export function AdminUsersPage() {
           detailSeqRef.current += 1;
           setDetailLoading(false);
           setDetailData(null);
-          setIssuedCode(null);
+          setIssuedLink(null);
         }}
         maxWidth="max-w-2xl"
       >
@@ -1008,82 +989,143 @@ export function AdminUsersPage() {
                   {formatDateTime(detailData.user.lastLoginAt)}
                 </p>
               </div>
+              <div>
+                <p className="text-xs text-[#5d7080]">CampServe ID</p>
+                <p className="font-mono text-xs font-semibold text-[#0b533b]">
+                  {detailData.user.userCode || '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#5d7080]">First Login</p>
+                <p className={`font-medium ${detailData.user.mustChangePassword ? 'text-amber-700' : 'text-[#0f233a]'}`}>
+                  {detailData.user.mustChangePassword ? 'Password change pending' : 'Completed'}
+                </p>
+              </div>
             </div>
 
-            {/* Admin-Assisted Password Reset */}
+            {/* Administrator-issued password reset link */}
             <div className="rounded-xl border border-[#d6e9dd] bg-[#f4faf6] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <KeyRound className="h-4 w-4 text-[#0b533b]" aria-hidden="true" />
                   <h4 className="text-sm font-bold text-[#0f233a]">
-                    Admin-Assisted Password Reset
+                    Password Reset Link
                   </h4>
                 </div>
                 <button
                   type="button"
-                  onClick={() => void handleIssueResetCode(detailData.user.id)}
-                  className="btn-press rounded-xl bg-[#0b533b] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#08422f]"
+                  onClick={() => void handleIssueResetLink(detailData.user.id)}
+                  disabled={issuingLink || detailData.user.status !== 'ACTIVE'}
+                  className="btn-press rounded-xl bg-[#0b533b] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#08422f] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Issue Reset Code
+                  {issuingLink ? 'Generating…' : 'Generate Reset Link'}
                 </button>
               </div>
 
-              {issuedCode && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#0b533b]/25 bg-white px-3 py-2 text-xs">
-                  <span className="font-mono font-bold text-[#0b533b]">
-                    {issuedCode.code || issuedCode.resetCode || 'Issued'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void handleCopyCode(issuedCode.code || issuedCode.resetCode || '')
-                    }
-                    className="inline-flex items-center gap-1 font-semibold text-[#0b533b] hover:underline"
-                  >
-                    {copiedCode ? (
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    {copiedCode ? 'Copied' : 'Copy'}
-                  </button>
-                </div>
+              <p className="mt-2 text-xs leading-5 text-[#5d7080]">
+                Verify the account owner's identity first. The link is shown once and
+                expires after 20 minutes; earlier links stop working when a new one is
+                generated.
+              </p>
+
+              {detailData.user.status !== 'ACTIVE' && (
+                <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  Reset links can only be issued for active accounts.
+                </p>
               )}
 
-              {/* Restore your existing reset-code history list here if your backend returns detailData.resetCodes */}
-              {Array.isArray(detailData.resetCodes) && detailData.resetCodes.length > 0 && (
-                <ul className="mt-3 divide-y divide-[#d6e9dd] text-xs">
-                  {detailData.resetCodes.map((rc) => (
-                    <li
-                      key={rc.id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+              {issuedLink && (
+                <div className="mt-3 space-y-2 rounded-lg border border-[#0b533b]/25 bg-white px-3 py-2.5 text-xs">
+                  <p className="break-all font-mono text-[#0b533b]">{issuedLink.resetUrl}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[#5d7080] tabular-nums">
+                      Expires: {formatDateTime(issuedLink.expiresAt)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyLink(issuedLink.resetUrl)}
+                      className="inline-flex items-center gap-1 font-semibold text-[#0b533b] hover:underline"
                     >
-                      <div>
-                        <span className="font-semibold text-[#0f233a]">
-                          {formatEnumLabel(rc.status || 'ACTIVE')}
-                        </span>
-                        <span className="ml-2 text-[#5d7080] tabular-nums">
-                          {formatDateTime(rc.createdAt)}
-                        </span>
-                      </div>
-                      {rc.status === 'ACTIVE' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleInvalidateCode(detailData.user.id, rc.id)
-                          }
-                          className="text-xs font-semibold text-red-700 hover:underline"
-                        >
-                          Invalidate
-                        </button>
+                      {copiedLink ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                    </li>
-                  ))}
-                </ul>
+                      {copiedLink ? 'Copied' : 'Copy Link'}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(createdCredentials)}
+        title="Account Created"
+        subtitle={createdCredentials?.user?.email}
+        onClose={() => {
+          setCreatedCredentials(null);
+          setCopiedField('');
+        }}
+        maxWidth="max-w-lg"
+      >
+        {createdCredentials && (
+          <div className="space-y-4 text-sm">
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-900">
+              Share these credentials securely with the account owner. The temporary
+              password is shown <strong>once</strong> and must be replaced at first login.
+            </p>
+
+            {[
+              ['CampServe ID', createdCredentials.user?.userCode],
+              ['University Email', createdCredentials.user?.email],
+              ['Temporary Password', createdCredentials.temporaryPassword],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-[#e5eeea] px-3.5 py-2.5">
+                <p className="text-[11px] font-bold tracking-wider text-[#5d7080] uppercase">
+                  {label}
+                </p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="truncate font-mono text-sm text-[#0f233a]">{value || '—'}</p>
+                  {value && (
+                    <button
+                      type="button"
+                      onClick={() => void copyCredential(label, value)}
+                      className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#0b533b] hover:underline"
+                    >
+                      {copiedField === label ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {copiedField === label ? 'Copied' : 'Copy'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            <p className="text-xs leading-5 text-[#5d7080]">
+              The owner signs in with the CampServe ID or email, then creates a personal
+              password. Temporary credentials expire after the configured period.
+            </p>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatedCredentials(null);
+                  setCopiedField('');
+                }}
+                className="rounded-xl bg-[#0b533b] px-4 py-2 text-sm font-bold text-white hover:bg-[#08422f]"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       <ConfirmDialog

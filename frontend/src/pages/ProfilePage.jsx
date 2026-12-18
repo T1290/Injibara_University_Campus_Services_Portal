@@ -1,50 +1,49 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KeyRound, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  BadgeCheck,
+  CalendarDays,
+  Camera,
+  IdCard,
+  KeyRound,
+  Loader2,
+  Mail,
+  Pencil,
+  Phone,
+  Trash2,
+  UserRound,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
-import { api, getApiErrorMessage } from '@/services/api';
+import { getApiErrorMessage } from '@/services/api';
+import { userApi } from '@/services/userApi';
+import { formatDateTime, formatDisplayName, initials } from '@/utils/format';
 import PageHeader from '@/components/ui/PageHeader';
 import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
 import Card, { CardBody, CardHeader } from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/FormField';
-import Alert from '@/components/ui/Alert';
-import Badge from '@/components/ui/Badge';
+import Modal from '@/components/ui/Modal';
+import LoadingState from '@/components/ui/LoadingState';
 
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Enter your current password').max(72),
-    newPassword: z
-      .string()
-      .min(8, 'Use at least 8 characters')
-      .max(72, 'Password is too long')
-      .regex(/[A-Za-z]/, 'Include at least one letter')
-      .regex(/[0-9]/, 'Include at least one number'),
-    confirmPassword: z.string().min(1, 'Confirm your new password'),
-  })
-  .refine((values) => values.newPassword === values.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'Passwords do not match',
-  })
-  .refine((values) => values.newPassword !== values.currentPassword, {
-    path: ['newPassword'],
-    message: 'Choose a password different from your current one',
-  });
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
-function DetailRow({ label, value, mono = false }) {
+const editSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required').max(150),
+  phoneNumber: z.string().trim().max(30).optional(),
+});
+
+function InfoRow({ label, value, mono = false }) {
   return (
     <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {label}
-      </dt>
-      <dd
-        className={`min-w-0 break-words text-sm font-medium text-slate-900 ${
-          mono ? 'font-mono text-xs tabular-nums' : ''
-        }`}
-      >
-        {value || 'Not recorded'}
+      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt>
+      <dd className={`min-w-0 break-words text-sm font-medium text-slate-900 ${mono ? 'font-mono text-xs tabular-nums' : ''}`}>
+        {value || 'Not provided'}
       </dd>
     </div>
   );
@@ -52,176 +51,394 @@ function DetailRow({ label, value, mono = false }) {
 
 export function ProfilePage() {
   const { user, updateSession } = useAuth();
-  const [success, setSuccess] = useState('');
-  const [serverError, setServerError] = useState('');
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [banner, setBanner] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editError, setEditError] = useState('');
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(passwordSchema) });
+  const editForm = useForm({
+    resolver: zodResolver(editSchema),
+    defaultValues: { fullName: '', phoneNumber: '' },
+  });
 
-  const clearFeedback = () => {
-    if (serverError) setServerError('');
-    if (success) setSuccess('');
+  useEffect(() => {
+    let current = true;
+    userApi
+      .getProfile()
+      .then((data) => {
+        if (current) setProfile(data);
+      })
+      .catch((reason) => {
+        if (current) setError(getApiErrorMessage(reason));
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  // The avatar endpoint is authenticated, so it is fetched as a blob.
+  useEffect(() => {
+    if (!profile?.hasAvatar) return undefined;
+    let objectUrl = '';
+    let cancelled = false;
+    userApi
+      .fetchAvatarBlob()
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setAvatarUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setAvatarUrl('');
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [profile?.hasAvatar, profile?.avatarUpdatedAt]);
+
+  const openEdit = () => {
+    setEditError('');
+    editForm.reset({
+      fullName: profile?.fullName ?? '',
+      phoneNumber: profile?.phoneNumber ?? '',
+    });
+    setEditOpen(true);
   };
 
-  const currentPasswordField = register('currentPassword', { onChange: clearFeedback });
-  const newPasswordField = register('newPassword', { onChange: clearFeedback });
-  const confirmPasswordField = register('confirmPassword', { onChange: clearFeedback });
-
-  const onSubmit = handleSubmit(async (values) => {
-    setServerError('');
-    setSuccess('');
+  const onEditSubmit = editForm.handleSubmit(async (values) => {
+    setEditError('');
     try {
-      const response = await api.post('/auth/change-password', {
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
+      const updated = await userApi.updateProfile({
+        fullName: values.fullName,
+        phoneNumber: values.phoneNumber?.trim() ? values.phoneNumber.trim() : null,
       });
-      const payload = response?.data?.data;
-      if (payload?.token) {
-        updateSession(payload.token, payload.user);
-      }
-      reset();
-      setSuccess('Password changed. Other active sessions have been signed out.');
-    } catch (error) {
-      setServerError(getApiErrorMessage(error));
+      setProfile(updated);
+      updateSession(undefined, {
+        ...user,
+        fullName: updated.fullName,
+        phoneNumber: updated.phoneNumber,
+      });
+      setEditOpen(false);
+      setBanner('Your profile has been updated.');
+    } catch (reason) {
+      setEditError(getApiErrorMessage(reason));
     }
   });
 
-  return (
-    <div className="min-h-screen bg-canvas">
-      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <BackToWorkspaceButton className="mb-5" />
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
 
-        <PageHeader
-          eyebrow="My account"
-          title="Profile and security"
-          description="Your account details are managed by the university. You can review them here and change your own password."
-        />
+    setAvatarError('');
+    if (!AVATAR_TYPES.includes(file.type)) {
+      setAvatarError('Choose a JPG, PNG or WebP image.');
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      setAvatarError('The image must be 5 MB or smaller.');
+      return;
+    }
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_1.15fr]">
-          <Card className="surface-card">
-            <CardHeader
-              title="Account details"
-              icon={UserRound}
-              description="Read-only information from your authenticated session."
-            />
-            <CardBody>
-              <dl className="divide-y divide-slate-100">
-                <DetailRow label="Full name" value={user?.fullName} />
-                <DetailRow label="University email" value={user?.email} />
-                <DetailRow label="University ID" value={user?.universityId} mono />
-                <DetailRow label="Department" value={user?.department} />
-                <DetailRow label="Account status" value={user?.status} />
-              </dl>
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Roles
-                </span>
-                {(user?.roles || []).map((role) => (
-                  <Badge key={role.code} tone="green">
-                    {role.name}
-                  </Badge>
-                ))}
-                {!user?.roles?.length ? (
-                  <span className="text-sm text-slate-500">No active role</span>
-                ) : null}
-              </div>
-              <p className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
-                <ShieldCheck
-                  className="mt-0.5 h-4 w-4 shrink-0 text-inu-600"
-                  aria-hidden="true"
-                />
-                Profile editing, contact-detail changes and role management are performed by
-                the system administrator through the backend administration module.
-              </p>
-            </CardBody>
-          </Card>
+    setAvatarBusy(true);
+    try {
+      const updated = await userApi.uploadAvatar(file);
+      setProfile(updated);
+      setBanner('Your profile photo has been updated.');
+    } catch (reason) {
+      setAvatarError(getApiErrorMessage(reason));
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
-          <Card id="account-settings" className="surface-card scroll-mt-24">
-            <CardHeader
-              title="Change password"
-              icon={KeyRound}
-              description="Use at least 8 characters with a letter and a number."
-            />
-            <CardBody>
-              <form onSubmit={onSubmit} className="space-y-4" noValidate>
-                {serverError ? (
-                  <div className="inu-notif-enter">
-                    <Alert
-                      type="error"
-                      title="Password not changed"
-                      onDismiss={() => setServerError('')}
-                    >
-                      {serverError}
-                    </Alert>
-                  </div>
-                ) : null}
-                {success ? (
-                  <div className="inu-notif-enter">
-                    <Alert type="success" title="Password updated">
-                      {success}
-                    </Alert>
-                  </div>
-                ) : null}
+  const handleAvatarRemove = async () => {
+    setAvatarError('');
+    setAvatarBusy(true);
+    try {
+      const updated = await userApi.removeAvatar();
+      setProfile(updated);
+      setAvatarUrl('');
+      setBanner('Your profile photo has been removed.');
+    } catch (reason) {
+      setAvatarError(getApiErrorMessage(reason));
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
-                <Field
-                  label="Current password"
-                  htmlFor="currentPassword"
-                  required
-                  error={errors.currentPassword?.message}
-                >
-                  <Input
-                    id="currentPassword"
-                    type="password"
-                    autoComplete="current-password"
-                    invalid={Boolean(errors.currentPassword)}
-                    {...currentPasswordField}
-                  />
-                </Field>
-                <Field
-                  label="New password"
-                  htmlFor="newPassword"
-                  required
-                  error={errors.newPassword?.message}
-                >
-                  <Input
-                    id="newPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    invalid={Boolean(errors.newPassword)}
-                    {...newPasswordField}
-                  />
-                </Field>
-                <Field
-                  label="Confirm new password"
-                  htmlFor="confirmPassword"
-                  required
-                  error={errors.confirmPassword?.message}
-                >
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    invalid={Boolean(errors.confirmPassword)}
-                    {...confirmPasswordField}
-                  />
-                </Field>
-
-                <Button
-                  type="submit"
-                  loading={isSubmitting}
-                  className="btn-press w-full sm:w-auto"
-                >
-                  Update password
-                </Button>
-              </form>
-            </CardBody>
-          </Card>
-        </div>
+  if (loading) {
+    return (
+      <div>
+        <LoadingState label="Loading your profile..." />
       </div>
+    );
+  }
+
+  if (error || !profile) {
+    return (
+      <div>
+        <Alert type="error" title="Profile unavailable">
+          {error || 'Your profile could not be loaded.'}
+        </Alert>
+      </div>
+    );
+  }
+
+  const showingAvatar = profile.hasAvatar && avatarUrl;
+
+  return (
+    <div>
+      <BackToWorkspaceButton className="mb-5" />
+      <PageHeader
+        eyebrow="My account"
+        title="Profile"
+        description="Your CampServe identity, institutional information and permitted personal details."
+      />
+
+      {banner && (
+        <div className="mt-5">
+          <Alert type="success" title="Saved" onDismiss={() => setBanner('')}>
+            {banner}
+          </Alert>
+        </div>
+      )}
+
+      {/* Identity header */}
+      <section className="surface-card mt-5 flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
+        <div className="relative shrink-0">
+          {showingAvatar ? (
+            <img
+              src={avatarUrl}
+              alt={`${formatDisplayName(profile.fullName)} profile photo`}
+              className="h-20 w-20 rounded-2xl object-cover ring-4 ring-[#eef6f1]"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex h-20 w-20 items-center justify-center rounded-2xl bg-[#0b533b] text-2xl font-bold text-white ring-4 ring-[#eef6f1]"
+            >
+              {initials(profile.fullName)}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-xl font-bold text-[#0f233a]">
+            {formatDisplayName(profile.fullName)}
+          </h2>
+          <p className="mt-0.5 truncate text-sm text-[#5d7080]">{profile.email}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {profile.roles.map((role) => (
+              <Badge key={role.code} tone="green">
+                {role.name}
+              </Badge>
+            ))}
+            <Badge tone={profile.status === 'ACTIVE' ? 'green' : 'amber'}>{profile.status}</Badge>
+            <Badge tone={profile.isEmailVerified ? 'green' : 'amber'}>
+              {profile.isEmailVerified ? 'Email verified' : 'Email not verified'}
+            </Badge>
+            {profile.userCode && (
+              <span className="rounded-md bg-[#eef6f1] px-2 py-0.5 font-mono text-xs font-semibold text-[#0b533b] ring-1 ring-[#0b533b]/10">
+                {profile.userCode}
+              </span>
+            )}
+          </div>
+        </div>
+        <Button type="button" variant="secondary" onClick={openEdit} className="shrink-0">
+          <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Edit Profile
+        </Button>
+      </section>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        {/* Personal information */}
+        <Card className="surface-card">
+          <CardHeader
+            title="Personal information"
+            icon={UserRound}
+            description="Details you may manage yourself."
+          />
+          <CardBody>
+            <dl className="divide-y divide-slate-100">
+              <InfoRow label="Full name" value={formatDisplayName(profile.fullName)} />
+              <InfoRow label="University email" value={profile.email} />
+              <InfoRow label="Phone number" value={profile.phoneNumber} />
+            </dl>
+            <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
+              Email address changes are handled by the university system administrator to keep
+              your institutional identity verified.
+            </p>
+
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Profile photo
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#d6e0e6] bg-white px-3 py-2 text-xs font-semibold text-[#0f233a] transition hover:bg-slate-50">
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                  {avatarBusy ? 'Uploading…' : profile.hasAvatar ? 'Replace photo' : 'Upload photo'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={avatarBusy}
+                    onChange={(event) => void handleAvatarChange(event)}
+                  />
+                </label>
+                {profile.hasAvatar && (
+                  <button
+                    type="button"
+                    onClick={() => void handleAvatarRemove()}
+                    disabled={avatarBusy}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Remove photo
+                  </button>
+                )}
+                {avatarBusy && <Loader2 className="h-4 w-4 animate-spin text-[#0b533b]" aria-hidden="true" />}
+              </div>
+              <p className="mt-1.5 text-xs text-[#64748B]">JPG, PNG or WebP, up to 5 MB.</p>
+              {avatarError && (
+                <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+                  {avatarError}
+                </p>
+              )}
+            </div>
+          </CardBody>
+        </Card>
+
+        {/* University information */}
+        <Card className="surface-card">
+          <CardHeader
+            title="University information"
+            icon={IdCard}
+            description="Institutional records managed by the university."
+          />
+          <CardBody>
+            <dl className="divide-y divide-slate-100">
+              <InfoRow label="Official university ID" value={profile.universityId} mono />
+              <InfoRow label="Department / unit" value={profile.department} />
+              <InfoRow
+                label="Assigned role(s)"
+                value={profile.roles.map((role) => role.name).join(', ')}
+              />
+            </dl>
+            <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
+              Programme, year of study, position and similar academic or employment records are
+              maintained by the university's own information systems and are not stored in
+              CampServe.
+            </p>
+          </CardBody>
+        </Card>
+
+        {/* Account information */}
+        <Card className="surface-card">
+          <CardHeader
+            title="Account information"
+            icon={BadgeCheck}
+            description="Read-only details about your CampServe account."
+          />
+          <CardBody>
+            <dl className="divide-y divide-slate-100">
+              <InfoRow label="CampServe ID" value={profile.userCode} mono />
+              <InfoRow label="Account status" value={profile.status} />
+              <InfoRow
+                label="Email verification"
+                value={profile.isEmailVerified ? 'Verified' : 'Not verified'}
+              />
+              <InfoRow label="Account created" value={formatDateTime(profile.createdAt)} />
+              <InfoRow label="Last login" value={formatDateTime(profile.lastLoginAt)} />
+              <InfoRow
+                label="Password last changed"
+                value={formatDateTime(profile.passwordChangedAt)}
+              />
+            </dl>
+          </CardBody>
+        </Card>
+
+        {/* Security shortcut */}
+        <Card className="surface-card">
+          <CardHeader
+            title="Security"
+            icon={KeyRound}
+            description="Password and session management live in Settings."
+          />
+          <CardBody>
+            <p className="text-sm leading-6 text-slate-600">
+              Change your password, review notification preferences, and configure your
+              workspace from the Settings page.
+            </p>
+            <Link
+              to="/settings"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#0b533b] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#08422f]"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              Open Settings
+            </Link>
+          </CardBody>
+        </Card>
+      </div>
+
+      <Modal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Edit profile"
+        description="Update the personal details you are allowed to change."
+        size="md"
+      >
+        <form onSubmit={onEditSubmit} className="space-y-4" noValidate>
+          <Field
+            label="Full name"
+            htmlFor="edit-full-name"
+            required
+            error={editForm.formState.errors.fullName?.message}
+          >
+            <Input
+              id="edit-full-name"
+              invalid={Boolean(editForm.formState.errors.fullName)}
+              {...editForm.register('fullName')}
+            />
+          </Field>
+
+          <Field
+            label="Phone number"
+            htmlFor="edit-phone"
+            hint="Optional. Include the country code, e.g. +251…"
+            error={editForm.formState.errors.phoneNumber?.message}
+          >
+            <Input
+              id="edit-phone"
+              invalid={Boolean(editForm.formState.errors.phoneNumber)}
+              {...editForm.register('phoneNumber')}
+            />
+          </Field>
+
+          <Field label="University email" htmlFor="edit-email" hint="Managed by the administrator.">
+            <Input id="edit-email" value={profile.email} readOnly disabled />
+          </Field>
+
+          {editError && <Alert type="error" title="Could not save">{editError}</Alert>}
+
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <Button type="button" variant="secondary" onClick={() => setEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={editForm.formState.isSubmitting}>
+              Save changes
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

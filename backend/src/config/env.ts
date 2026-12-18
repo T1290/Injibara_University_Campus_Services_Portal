@@ -23,6 +23,26 @@ function int(name: string, fallback: number): number {
   return parsed;
 }
 
+function url(name: string, fallback: string): string {
+  const raw = optional(name, fallback).replace(/\/+$/, "");
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(`Environment variable ${name} must be a valid absolute URL`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Environment variable ${name} must use http or https`);
+  }
+  return raw;
+}
+
+const mailModeRaw = optional("MAIL_MODE", "").toLowerCase();
+const mailMode = mailModeRaw || (process.env.SMTP_HOST ? "smtp" : "console");
+if (mailMode !== "console" && mailMode !== "smtp") {
+  throw new Error("MAIL_MODE must be either 'console' or 'smtp'");
+}
+
 export const env = {
   nodeEnv: optional("NODE_ENV", "development"),
   port: int("PORT", 4000),
@@ -33,8 +53,10 @@ export const env = {
   bcryptSaltRounds: int("BCRYPT_SALT_ROUNDS", 12),
   passwordResetCodeTtlMinutes: int("PASSWORD_RESET_CODE_TTL_MINUTES", 15),
   passwordResetCodeLength: int("PASSWORD_RESET_CODE_LENGTH", 8),
-  passwordResetTokenTtlMinutes: int("PASSWORD_RESET_TOKEN_TTL_MINUTES", 30),
-  frontendUrl: optional("FRONTEND_URL", "http://localhost:5173"),
+  passwordResetTokenTtlMinutes: int("PASSWORD_RESET_TOKEN_TTL_MINUTES", 20),
+  temporaryPasswordTtlHours: int("TEMPORARY_PASSWORD_TTL_HOURS", 72),
+  frontendUrl: url("FRONTEND_URL", "http://localhost:5173"),
+  mailMode,
   smtpHost: optional("SMTP_HOST", ""),
   smtpPort: int("SMTP_PORT", 587),
   smtpSecure: optional("SMTP_SECURE", "false") === "true",

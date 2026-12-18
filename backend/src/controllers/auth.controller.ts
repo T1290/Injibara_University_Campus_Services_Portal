@@ -24,3 +24,11 @@ export async function changePassword(req: Request, res: Response) {
   });
   res.status(200).json({ success: true, data: result });
 }
+
+export async function changeFirstLoginPassword(req: Request, res: Response) {
+  const result = await authService.changeFirstLoginPassword(req.auth!.userId, {
+    ...req.body,
+    ...requestMeta(req),
+  });
+  res.status(200).json({ success: true, data: result });
+}

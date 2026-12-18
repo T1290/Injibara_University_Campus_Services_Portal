@@ -86,6 +86,7 @@ export const passwordResetRepository = {
       tokenHash: string;
       expiresAt: Date;
       requestedIp?: string | null;
+      issuedByUserId?: string | null;
     },
   ) {
     return db.passwordResetToken.create({ data });

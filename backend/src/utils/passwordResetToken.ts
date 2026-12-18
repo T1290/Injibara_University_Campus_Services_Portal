@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 
-/** 256 bits of entropy, URL-safe for use inside the emailed link. */
+/** 256 bits of entropy, hex-encoded for use inside the reset link. */
 export function generatePasswordResetToken(): string {
-  return crypto.randomBytes(32).toString("base64url");
+  return crypto.randomBytes(32).toString("hex");
 }
 
 /**

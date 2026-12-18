@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import { prisma } from "../config/db";
+import { env } from "../config/env";
 import { ApiError } from "../utils/apiError";
 import { asyncHandler } from "../utils/asyncHandler";
 import { verifyAccessToken } from "../utils/jwt";
@@ -45,7 +46,26 @@ export const authenticate: RequestHandler = asyncHandler(async (req, _res, next)
     email: user.email,
     roles: user.roles.map((entry) => entry.role.code as RoleCode),
     tokenVersion: user.tokenVersion,
+    mustChangePassword: user.mustChangePassword,
   };
+
+  // Until the temporary credential is replaced, only the endpoints needed to
+  // finish that step (and inspect/end the session) are reachable.
+  if (user.mustChangePassword) {
+    const allowed = new Set([
+      `${env.apiPrefix}/auth/me`,
+      `${env.apiPrefix}/auth/logout`,
+      `${env.apiPrefix}/auth/first-login/change-password`,
+    ]);
+    const path = req.originalUrl.split("?")[0];
+    if (!allowed.has(path)) {
+      throw new ApiError(
+        403,
+        "PASSWORD_CHANGE_REQUIRED",
+        "Set a new password before using the rest of the application.",
+      );
+    }
+  }
 
   next();
 });

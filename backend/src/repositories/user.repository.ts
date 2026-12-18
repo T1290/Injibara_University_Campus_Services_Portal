@@ -25,6 +25,20 @@ export const userRepository = {
     });
   },
 
+  findByUniversityIdWithRoles(universityId: string): Promise<UserWithRoles | null> {
+    return prisma.user.findUnique({
+      where: { universityId: universityId.trim() },
+      include: userWithRolesInclude,
+    });
+  },
+
+  findByUserCodeWithRoles(userCode: string): Promise<UserWithRoles | null> {
+    return prisma.user.findUnique({
+      where: { userCode: userCode.trim().toUpperCase() },
+      include: userWithRolesInclude,
+    });
+  },
+
   findById(id: string) {
     return prisma.user.findUnique({ where: { id } });
   },

@@ -24,12 +24,15 @@ import universityLogo from '@/assets/Injibara_University_Logo_Transparent.png';
 import campusGate from '@/assets/Injibara_University_Campus_Gate.jpg';
 
 const schema = z.object({
-  email: z
+  identifier: z
     .string()
     .trim()
-    .min(1, 'Email is required')
-    .max(255, 'Email is too long')
-    .email('Enter a valid university email address'),
+    .min(1, 'Email or CampServe ID is required')
+    .max(255, 'This value is too long')
+    .refine(
+      (value) => !value.includes('@') || z.string().email().safeParse(value).success,
+      'Enter a valid university email address',
+    ),
   password: z
     .string()
     .min(1, 'Password is required')
@@ -59,7 +62,7 @@ export function LoginPage() {
     if (serverError) setServerError('');
   };
 
-  const emailField = register('email', { onChange: clearServerError });
+  const identifierField = register('identifier', { onChange: clearServerError });
   const passwordField = register('password', { onChange: clearServerError });
 
   if (loading) return <AuthLoading />;
@@ -75,7 +78,7 @@ export function LoginPage() {
   const onSubmit = handleSubmit(async (values) => {
     setServerError('');
     try {
-      const signedInUser = await login(values.email, values.password);
+      const signedInUser = await login(values.identifier, values.password);
       navigate(resolvePostLoginPath(signedInUser, location.state?.from), {
         replace: true,
       });
@@ -222,11 +225,11 @@ export function LoginPage() {
             <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
               <div>
                 <label
-                  htmlFor="email"
+                  htmlFor="identifier"
                   className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#0f233a]"
                 >
                   <Mail className="h-4 w-4 text-[#0b533b]" aria-hidden="true" />
-                  <span>University Email</span>
+                  <span>University Email or CampServe ID</span>
                 </label>
                 <div className="relative">
                   <Mail
@@ -234,22 +237,22 @@ export function LoginPage() {
                     aria-hidden="true"
                   />
                   <input
-                    id="email"
-                    type="email"
+                    id="identifier"
+                    type="text"
                     autoComplete="username"
-                    aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? 'email-error' : undefined}
-                    {...emailField}
-                    placeholder="name@inu.edu.et"
+                    aria-invalid={Boolean(errors.identifier)}
+                    aria-describedby={errors.identifier ? 'identifier-error' : undefined}
+                    {...identifierField}
+                    placeholder="name@inu.edu.et or INU-STD-2026-0001"
                     className="h-12 w-full rounded-xl border border-[#d6e0e6] bg-[#fafcfb] pr-4 pl-11 text-sm text-[#0f233a] placeholder-[#8b9cac] outline-none transition focus:border-[#0b533b] focus:bg-white focus:ring-4 focus:ring-[#0b533b]/10"
                   />
                 </div>
-                {errors.email && (
+                {errors.identifier && (
                   <p
-                    id="email-error"
+                    id="identifier-error"
                     className="mt-1.5 text-xs font-medium text-red-600"
                   >
-                    {errors.email.message}
+                    {errors.identifier.message}
                   </p>
                 )}
               </div>

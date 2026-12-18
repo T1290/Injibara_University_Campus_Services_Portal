@@ -65,13 +65,9 @@ export const adminApi = {
     return unwrapField(res, 'user');
   },
 
-  async issuePasswordReset(userId) {
-    const res = await api.post(`/admin/users/${userId}/password-reset`, {});
+  async createResetLink(userId) {
+    const res = await api.post(`/admin/users/${userId}/reset-link`, {});
     return unwrapData(res);
-  },
-
-  async invalidatePasswordReset(resetCodeId, reason) {
-    await api.post(`/admin/password-resets/${resetCodeId}/invalidate`, { reason });
   },
 
   async listRequests(params, options = {}) {

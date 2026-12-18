@@ -112,3 +112,52 @@ export const uploadAttachments: RequestHandler = (
     next(error);
   });
 };
+
+const AVATAR_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+const avatarUploader = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, callback) => callback(null, UPLOAD_DIR),
+    filename: (_req, file, callback) =>
+      callback(null, buildStoredName(file.originalname, file.mimetype)),
+  }),
+  limits: { fileSize: env.maxUploadSizeBytes, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (!AVATAR_MIME_TYPES.includes(file.mimetype)) {
+      callback(
+        new ApiError(400, "UNSUPPORTED_FILE_TYPE", "Profile photos must be JPG, PNG or WebP images"),
+      );
+      return;
+    }
+    callback(null, true);
+  },
+}).single("avatar");
+
+/** Single-image upload for the authenticated user's profile photo. */
+export const uploadAvatar: RequestHandler = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  avatarUploader(req, res, (error: unknown) => {
+    if (!error) {
+      next();
+      return;
+    }
+
+    if (req.file) removeUploadedFiles([req.file]);
+
+    if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+      next(
+        new ApiError(
+          413,
+          "FILE_TOO_LARGE",
+          `The image must be at most ${Math.round(env.maxUploadSizeBytes / 1024 / 1024)} MB`,
+        ),
+      );
+      return;
+    }
+
+    next(error);
+  });
+};

@@ -1,4 +1,5 @@
 import { AuditAction, Prisma } from "@prisma/client";
+import { env } from "../config/env";
 import { ROLE_CODES, type RoleCode } from "../constants/roles";
 import {
   adminRepository,
@@ -6,10 +7,12 @@ import {
   type AdminUserRecord,
 } from "../repositories/admin.repository";
 import { recordAudit } from "./audit.service";
+import { generateUserCode } from "./identity.service";
 import { listRequests, getRequestById } from "./request.service";
 import type { RequestMeta } from "./auth.service";
 import { ApiError } from "../utils/apiError";
 import { hashPassword } from "../utils/password";
+import { generateTemporaryPassword } from "../utils/temporaryPassword";
 import { buildPaginatedData } from "../utils/response";
 import { toPagination } from "../validators/pagination.validator";
 import type {
@@ -41,6 +44,7 @@ function notFound(entity: string): ApiError {
 export function toAdminUser(user: AdminUserRecord) {
   return {
     id: user.id,
+    userCode: user.userCode,
     universityId: user.universityId,
     email: user.email,
     fullName: user.fullName,
@@ -48,6 +52,7 @@ export function toAdminUser(user: AdminUserRecord) {
     department: user.department,
     status: user.status,
     isEmailVerified: user.isEmailVerified,
+    mustChangePassword: user.mustChangePassword,
     lastLoginAt: user.lastLoginAt,
     passwordChangedAt: user.passwordChangedAt,
     createdAt: user.createdAt,
@@ -122,13 +127,31 @@ export async function createUser(
   meta: RequestMeta,
 ) {
   const roleCodes = [...new Set(input.roleCodes)];
-  const passwordHash = await hashPassword(input.password);
+
+  // Reserved example domains are for development only.
+  if (env.nodeEnv === "production" && /@example\.(com|org|net)$/i.test(input.email)) {
+    throw new ApiError(
+      400,
+      "INVALID_EMAIL_DOMAIN",
+      "Example email addresses cannot be used for production accounts",
+    );
+  }
+
+  // Initial credential: admin-supplied or cryptographically generated. It is
+  // returned exactly once (to the creating administrator) and never stored raw.
+  const temporaryPassword = input.password ?? generateTemporaryPassword();
+  const passwordHash = await hashPassword(temporaryPassword);
+  const temporaryPasswordExpiresAt = new Date(
+    Date.now() + env.temporaryPasswordTtlHours * 3_600_000,
+  );
 
   const userId = await adminRepository.runInTransaction(async (tx) => {
     const roles = await adminRepository.findRolesByCodes(tx, roleCodes);
     if (roles.length !== roleCodes.length) {
       throw new ApiError(400, "UNKNOWN_ROLE", "One or more roles are not recognised");
     }
+
+    const userCode = await generateUserCode(tx, roleCodes as RoleCode[]);
 
     const created = await adminRepository.createUser(tx, {
       fullName: input.fullName,
@@ -138,6 +161,9 @@ export async function createUser(
       department: input.department || null,
       status: input.status,
       passwordHash,
+      userCode,
+      mustChangePassword: true,
+      temporaryPasswordExpiresAt,
     });
 
     await adminRepository.replaceUserRoles(
@@ -150,21 +176,59 @@ export async function createUser(
     await recordAudit(tx, {
       actorUserId: subject.userId,
       targetUserId: created.id,
-      action: AuditAction.USER_CREATED,
+      action: AuditAction.USER_ACCOUNT_CREATED,
       entityType: "User",
       entityId: created.id,
       description: "User account created",
-      newValues: { email: input.email, status: input.status, roleCodes },
+      newValues: { email: input.email, status: input.status, roleCodes, userCode },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
+
+    await recordAudit(tx, {
+      actorUserId: subject.userId,
+      targetUserId: created.id,
+      action: AuditAction.CAMPSERVE_ID_GENERATED,
+      entityType: "User",
+      entityId: created.id,
+      description: "CampServe ID generated",
+      newValues: { userCode },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    await recordAudit(tx, {
+      actorUserId: subject.userId,
+      targetUserId: created.id,
+      action: AuditAction.TEMPORARY_PASSWORD_GENERATED,
+      entityType: "User",
+      entityId: created.id,
+      // The credential itself is never recorded.
+      description: "Temporary initial credential generated",
+      newValues: { expiresAt: temporaryPasswordExpiresAt.toISOString() },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    if (input.status === "ACTIVE") {
+      await recordAudit(tx, {
+        actorUserId: subject.userId,
+        targetUserId: created.id,
+        action: AuditAction.ACCOUNT_ACTIVATED,
+        entityType: "User",
+        entityId: created.id,
+        description: "Account created in active status",
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+      });
+    }
 
     return created.id;
   });
 
   const created = await adminRepository.findUserById(userId);
   if (!created) throw notFound("User");
-  return toAdminUser(created);
+  return { user: toAdminUser(created), temporaryPassword };
 }
 
 export async function updateUser(

@@ -27,6 +27,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '@/contexts/useAuth';
 import { adminApi } from '@/services/adminApi';
 import universityLogo from '@/assets/Injibara_University_Logo_Transparent.png';
+import { formatDisplayName } from '@/utils/format';
 import { formatDateTime } from './adminFormatters';
 import LogoutConfirmModal from '@/components/auth/LogoutConfirmModal';
 import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
@@ -539,7 +540,7 @@ export function AdminLayout() {
                       {initials}
                     </span>
                     <div className="hidden min-w-0 sm:block">
-                      <p className="max-w-[140px] truncate text-xs font-bold text-[#0f233a]">{user?.fullName}</p>
+                      <p className="max-w-[140px] truncate text-xs font-bold text-[#0f233a]">{formatDisplayName(user?.fullName)}</p>
                       <p className="text-[11px] font-medium text-[#0b533b]">System Admin</p>
                     </div>
                     <ChevronDown
@@ -555,7 +556,7 @@ export function AdminLayout() {
                       className="animate-fade-in absolute right-0 mt-2 w-64 rounded-2xl border border-[#dce8e1] bg-white p-2 shadow-xl"
                     >
                       <div className="border-b border-[#eaf1ed] px-3 py-2.5">
-                        <p className="truncate text-sm font-bold text-[#0f233a]">{user?.fullName}</p>
+                        <p className="truncate text-sm font-bold text-[#0f233a]">{formatDisplayName(user?.fullName)}</p>
                         <p className="truncate text-xs text-[#5d7080]">{user?.email}</p>
                         <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#eef6f1] px-2.5 py-0.5 text-[11px] font-semibold text-[#0b533b]">
                           <ShieldCheck className="h-3 w-3" />

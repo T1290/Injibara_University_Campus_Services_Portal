@@ -22,12 +22,17 @@ export const adminUserListQuerySchema = paginationQuerySchema.extend({
   status: accountStatusSchema.optional(),
 });
 
+const inuEmailSchema = emailSchema.refine(
+  (value) => value.endsWith("@inu.edu.et"),
+  "Use a university email address ending with @inu.edu.et",
+);
+
 export const createAdminUserSchema = z.object({
   fullName: z.string().trim().min(2).max(150),
-  email: emailSchema,
+  email: inuEmailSchema,
   // Optional: when omitted the system generates a temporary credential.
   password: passwordSchema.optional(),
-  universityId: optionalText(50),
+  universityId: z.string().trim().min(3, "University ID is required").max(50),
   phoneNumber: optionalText(30),
   department: optionalText(150),
   status: accountStatusSchema.default("ACTIVE"),

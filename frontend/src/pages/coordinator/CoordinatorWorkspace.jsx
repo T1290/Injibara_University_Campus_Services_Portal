@@ -304,7 +304,7 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
         { href: '#assigned-work', label: 'Assigned Work' },
         { href: '#reports', label: 'Reports' },
         { href: '/notifications', label: 'Notifications' },
-        { href: '/profile', label: 'Profile' },
+        { href: '/profile', label: 'My Profile' },
         { href: '/settings', label: 'Settings' },
       ]}
       searchValue={search}
@@ -390,28 +390,28 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
         >
           <StatCard
             label="Submitted Queue"
-            value={loading ? '—' : submittedCount}
+            value={loading ? 'â€”' : submittedCount}
             hint="New requests awaiting initial triage"
             icon={ClipboardList}
             tone="amber"
           />
           <StatCard
             label="Review & Reopened"
-            value={loading ? '—' : reviewOrReopenedCount}
+            value={loading ? 'â€”' : reviewOrReopenedCount}
             hint="Under review or returned for reassignment"
             icon={Clock3}
             tone="sky"
           />
           <StatCard
             label="Active Assigned"
-            value={assignedLoading ? '—' : assignedRequests.length}
+            value={assignedLoading ? 'â€”' : assignedRequests.length}
             hint="Assigned, in progress, or escalated"
             icon={UsersRound}
             tone="green"
           />
           <StatCard
             label="Declined Tasks"
-            value={assignedLoading ? '—' : declinedCount}
+            value={assignedLoading ? 'â€”' : declinedCount}
             hint="Declined by technician; needs reassignment"
             icon={AlertTriangle}
             tone="rose"

@@ -32,13 +32,6 @@ export const userRepository = {
     });
   },
 
-  findByUserCodeWithRoles(userCode: string): Promise<UserWithRoles | null> {
-    return prisma.user.findUnique({
-      where: { userCode: userCode.trim().toUpperCase() },
-      include: userWithRolesInclude,
-    });
-  },
-
   findById(id: string) {
     return prisma.user.findUnique({ where: { id } });
   },

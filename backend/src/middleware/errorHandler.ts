@@ -5,6 +5,25 @@ import { env } from "../config/env";
 import { ApiError } from "../utils/apiError";
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  // Body-parser failures: malformed JSON (400) and oversized payloads (413).
+  if (error && typeof error === "object" && "type" in error) {
+    const bodyError = error as { type?: string; status?: number };
+    if (bodyError.type === "entity.too.large" || bodyError.status === 413) {
+      res.status(413).json({
+        success: false,
+        error: { code: "PAYLOAD_TOO_LARGE", message: "Request body is too large" },
+      });
+      return;
+    }
+    if (bodyError.type === "entity.parse.failed") {
+      res.status(400).json({
+        success: false,
+        error: { code: "INVALID_JSON", message: "Request body is not valid JSON" },
+      });
+      return;
+    }
+  }
+
   if (error instanceof ZodError) {
     res.status(400).json({
       success: false,

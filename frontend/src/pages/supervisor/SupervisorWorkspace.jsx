@@ -162,7 +162,7 @@ export function SupervisorWorkspace() {
         { href: '#requests', label: 'Request queue' },
         { href: '#reports', label: 'Reports' },
         { href: '/notifications', label: 'Notifications' },
-        { href: '/profile', label: 'Profile' },
+        { href: '/profile', label: 'My Profile' },
         { href: '/settings', label: 'Settings' },
       ]}
       searchValue={search}
@@ -250,28 +250,28 @@ export function SupervisorWorkspace() {
         >
           <StatCard
             label="Total requests"
-            value={loading ? '—' : total}
+            value={loading ? 'â€”' : total}
             icon={ClipboardList}
             tone="green"
             hint="Visible to your oversight role"
           />
           <StatCard
             label="Active"
-            value={loading ? '—' : summary.active}
+            value={loading ? 'â€”' : summary.active}
             icon={Activity}
             tone="sky"
             hint="In an open workflow state"
           />
           <StatCard
             label="Escalated"
-            value={loading ? '—' : summary.escalated}
+            value={loading ? 'â€”' : summary.escalated}
             icon={ShieldAlert}
             tone="rose"
             hint="Require supervisor attention"
           />
           <StatCard
             label="Resolved / closed"
-            value={loading ? '—' : summary.resolved}
+            value={loading ? 'â€”' : summary.resolved}
             icon={ClipboardList}
             tone="gold"
             hint="Recorded outcomes"
@@ -324,7 +324,7 @@ export function SupervisorWorkspace() {
                         <td className="max-w-[210px] px-5 py-3">
                           <p className="truncate font-semibold">{item.title}</p>
                           <p className="mt-0.5 truncate text-[11px] text-[#64748B] tabular-nums">
-                            {item.category?.name || 'Uncategorised'} ·{' '}
+                            {item.category?.name || 'Uncategorised'} Â·{' '}
                             {formatDateTime(item.submittedAt)}
                           </p>
                         </td>
@@ -441,7 +441,7 @@ export function SupervisorWorkspace() {
                             {item.title}
                           </p>
                           <p className="max-w-[280px] truncate text-xs text-slate-500">
-                            {item.category?.name || 'Uncategorised'} ·{' '}
+                            {item.category?.name || 'Uncategorised'} Â·{' '}
                             {item.locationText || 'Location not stated'}
                           </p>
                         </td>
@@ -462,7 +462,7 @@ export function SupervisorWorkspace() {
                 </table>
                 {filtered.length > 100 && (
                   <p className="border-t border-slate-100 px-4 py-2.5 text-center text-xs text-slate-500 tabular-nums">
-                    Showing first 100 of {filtered.length} matching requests — narrow your
+                    Showing first 100 of {filtered.length} matching requests â€” narrow your
                     search to inspect older records.
                   </p>
                 )}

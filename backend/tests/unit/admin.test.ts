@@ -41,10 +41,6 @@ vi.mock("../../src/repositories/admin.repository", () => ({
 
 vi.mock("../../src/services/audit.service", () => ({ recordAudit: vi.fn() }));
 
-vi.mock("../../src/repositories/userCode.repository", () => ({
-  userCodeRepository: { nextSequence: vi.fn(async () => 1) },
-}));
-
 import { createApp } from "../../src/app";
 import { adminRepository } from "../../src/repositories/admin.repository";
 import { recordAudit } from "../../src/services/audit.service";
@@ -125,6 +121,7 @@ describe("user administration", () => {
 
     expect(adminRepository.listUsers).toHaveBeenCalledWith(
       {
+        archivedAt: null,
         status: "ACTIVE",
         roles: { some: { isActive: true, role: { code: "STUDENT" } } },
         OR: [
@@ -162,6 +159,7 @@ describe("user administration", () => {
         fullName: "User One",
         email: "user@inu.edu.et",
         password: "StrongPass1",
+        universityId: "INU1700999",
         status: "ACTIVE",
         roleCodes: ["STUDENT"],
       },
@@ -171,8 +169,8 @@ describe("user administration", () => {
     const data = vi.mocked(adminRepository.createUser).mock.calls[0][1];
     expect(data.passwordHash).toMatch(/^\$2/);
     expect(data.passwordHash).not.toBe("StrongPass1");
-    expect(data.userCode).toBe(`INU-STD-${new Date().getFullYear()}-0001`);
-    expect(data.mustChangePassword).toBe(true);
+    expect(data.mustChangePassword).toBe(false);
+    expect(data.temporaryPasswordExpiresAt).toBeNull();
     expect(adminRepository.replaceUserRoles).toHaveBeenCalled();
     expect(recordAudit).toHaveBeenCalledWith(
       {},
@@ -185,7 +183,7 @@ describe("user administration", () => {
     await expect(
       createUser(
         actor,
-        { fullName: "User One", email: "user@inu.edu.et", password: "StrongPass1", status: "ACTIVE", roleCodes: ["STUDENT"] },
+        { fullName: "User One", email: "user@inu.edu.et", password: "StrongPass1", universityId: "INU1700999", status: "ACTIVE", roleCodes: ["STUDENT"] },
         meta,
       ),
     ).rejects.toMatchObject({ code: "UNKNOWN_ROLE" });

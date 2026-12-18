@@ -360,8 +360,8 @@ export function AdminRequestsPage() {
         <div className="inu-notif-enter">
           <EmptyState
             icon={<ClipboardList className="h-6 w-6" />}
-            title="No service requests found"
-            description="No records in the service_requests table match your current filters. Requests submitted through the requester workflow will appear here."
+            title="No Service Requests Yet"
+            description="Service requests submitted through INU CampServe will appear here."
           />
         </div>
       ) : (
@@ -377,12 +377,11 @@ export function AdminRequestsPage() {
             <table className="table-shell min-w-[920px]">
               <thead>
                 <tr>
-                  <th className="px-5 py-3.5">Request</th>
-                  <th className="px-5 py-3.5">Category</th>
-                  <th className="px-5 py-3.5">Priority</th>
+                  <th className="px-5 py-3.5">Request ID</th>
+                  <th className="px-5 py-3.5">Service Category</th>
                   <th className="px-5 py-3.5">Status</th>
                   <th className="px-5 py-3.5">Assigned Team</th>
-                  <th className="px-5 py-3.5">Submitted</th>
+                  <th className="px-5 py-3.5">Submission Date</th>
                   <th className="px-5 py-3.5">Completed</th>
                   <th className="px-5 py-3.5 text-right">Details</th>
                 </tr>
@@ -391,21 +390,15 @@ export function AdminRequestsPage() {
                 {requests.map((item) => (
                   <tr key={item.id}>
                     <td className="px-5 py-3.5">
-                      <p className="font-semibold text-[#0f233a]">
-                        <span className="mr-1.5 font-mono text-xs font-bold text-[#0b533b]">
-                          {item.referenceNumber}
-                        </span>
-                        {item.title}
+                      <p className="font-mono text-xs font-bold text-[#0b533b]">
+                        {item.referenceNumber}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#5d7080]">
-                        {item.requester?.fullName || 'Unknown requester'} · {item.locationText}
+                      <p className="mt-0.5 max-w-[220px] truncate text-xs text-[#5d7080]">
+                        {item.title}
                       </p>
                     </td>
                     <td className="px-5 py-3.5 text-xs font-medium text-[#0f233a]">
-                      {item.category?.name || '—'}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <StatusBadge value={item.priority} />
+                      {item.category?.name || 'Uncategorized'}
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge value={item.status} />
@@ -422,7 +415,9 @@ export function AdminRequestsPage() {
                       {formatDateTime(item.submittedAt)}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-xs text-[#5d7080] tabular-nums">
-                      {formatDateTime(item.closedAt || item.resolvedAt)}
+                      {item.status === 'RESOLVED' || item.status === 'CLOSED'
+                        ? formatDateTime(item.closedAt || item.resolvedAt) || '—'
+                        : '—'}
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <button
@@ -431,7 +426,7 @@ export function AdminRequestsPage() {
                         className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#dce8e1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0f233a] transition hover:border-[#0b533b]/40 hover:bg-[#edf6f1] hover:text-[#0b533b]"
                       >
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        Inspect
+                        View Details
                       </button>
                     </td>
                   </tr>

@@ -20,6 +20,9 @@ const requestSummarySelect = {
   requester: { select: requesterSummarySelect },
   category: { select: { id: true, code: true, name: true } },
   service: { select: { id: true, name: true } },
+  currentTeam: { select: { id: true, name: true } },
+  resolvedAt: true,
+  closedAt: true,
   campusLocation: { select: { id: true, name: true, building: true, block: true } },
 } satisfies Prisma.ServiceRequestSelect;
 

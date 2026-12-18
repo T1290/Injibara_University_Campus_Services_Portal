@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FolderKanban,
   Home,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -20,6 +21,7 @@ import {
   ShieldCheck,
   Users,
   UsersRound,
+  UserRound,
   Wrench,
   X,
 } from 'lucide-react';
@@ -31,8 +33,13 @@ import { formatDisplayName } from '@/utils/format';
 import { formatDateTime } from './adminFormatters';
 import LogoutConfirmModal from '@/components/auth/LogoutConfirmModal';
 import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 const SIDEBAR_STORAGE_KEY = 'inu-campserve.admin-sidebar-collapsed';
+
+/** One source of truth for account-menu typography and spacing. */
+const ACCOUNT_MENU_ITEM_CLASS =
+  'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold leading-5 text-[#0f233a] transition-colors duration-150 hover:bg-slate-50';
 
 const NAV_GROUPS = [
   {
@@ -56,6 +63,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/workspace/users', label: 'Users & Roles', icon: Users },
       { to: '/workspace/announcements', label: 'Announcements', icon: Megaphone },
+      { to: '/workspace/password-recovery', label: 'Password Recovery', icon: KeyRound },
       { to: '/workspace/notifications', label: 'Notifications', icon: Bell },
       { to: '/workspace/audit-logs', label: 'Audit Logs', icon: ScrollText },
     ],
@@ -69,6 +77,7 @@ const NAV_GROUPS = [
   {
     title: 'System',
     items: [
+      { to: '/profile', label: 'My Profile', icon: UserRound },
       { to: '/workspace/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -85,6 +94,7 @@ const ROUTE_TITLES = [
   { path: '/workspace/notifications', title: 'Notifications' },
   { path: '/workspace/reports', title: 'Reports & Analytics' },
   { path: '/workspace/audit-logs', title: 'Audit Logs' },
+  { path: '/workspace/password-recovery', title: 'Password Recovery Requests' },
   { path: '/workspace/settings', title: 'Settings' },
   { path: '/workspace', title: 'Dashboard' },
 ];
@@ -230,14 +240,6 @@ export function AdminLayout() {
       setLogoutOpen(false);
     }
   };
-
-  const initials = useMemo(() => {
-    const parts = (user?.fullName || 'SA').trim().split(/\s+/);
-    return parts
-      .slice(0, 2)
-      .map((p) => p.charAt(0).toUpperCase())
-      .join('');
-  }, [user?.fullName]);
 
   const renderSidebarContent = (isMobile) => (
     <div className="flex h-full flex-col bg-[#064E3B] text-emerald-50">
@@ -536,9 +538,7 @@ export function AdminLayout() {
                     }}
                     className="flex items-center gap-2.5 rounded-xl border border-[#dce8e1] bg-white px-2.5 py-1.5 text-left transition-colors duration-150 hover:bg-slate-50 motion-reduce:transition-none"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0b533b] text-xs font-bold text-white">
-                      {initials}
-                    </span>
+                    <UserAvatar user={user} size="sm" shape="square" />
                     <div className="hidden min-w-0 sm:block">
                       <p className="max-w-[140px] truncate text-xs font-bold text-[#0f233a]">{formatDisplayName(user?.fullName)}</p>
                       <p className="text-[11px] font-medium text-[#0b533b]">System Admin</p>
@@ -567,9 +567,18 @@ export function AdminLayout() {
                       <div className="mt-1.5 space-y-0.5">
                         <Link
                           role="menuitem"
+                          to="/profile"
+                          onClick={closeNavigationMenus}
+                          className={ACCOUNT_MENU_ITEM_CLASS}
+                        >
+                          <UserRound className="h-4 w-4 text-[#0b533b]" />
+                          My Profile
+                        </Link>
+                        <Link
+                          role="menuitem"
                           to="/workspace/settings"
                           onClick={closeNavigationMenus}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#0f233a] transition-colors duration-150 hover:bg-slate-50"
+                          className={ACCOUNT_MENU_ITEM_CLASS}
                         >
                           <Settings className="h-4 w-4 text-[#0b533b]" />
                           Account Settings
@@ -579,7 +588,7 @@ export function AdminLayout() {
                             role="menuitem"
                             to="/choose-role"
                             onClick={closeNavigationMenus}
-                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#0f233a] transition-colors duration-150 hover:bg-slate-50"
+                            className={ACCOUNT_MENU_ITEM_CLASS}
                           >
                             <Building2 className="h-4 w-4 text-[#0b533b]" />
                             Switch Workspace Role

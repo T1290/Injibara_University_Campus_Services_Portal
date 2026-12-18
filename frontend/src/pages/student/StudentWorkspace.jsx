@@ -121,7 +121,7 @@ function RequestCard({ request, onOpenDetails }) {
                     <dt className="text-xs font-semibold uppercase tracking-wide text-[#6d7f8e]">Category</dt>
                     <dd className="mt-1 font-medium text-[#0f233a]">
                         {request.category?.name || 'Category unavailable'}
-                        {request.service?.name ? ` · ${request.service.name}` : ''}
+                        {request.service?.name ? ` Â· ${request.service.name}` : ''}
                     </dd>
                 </div>
                 <div>
@@ -657,7 +657,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                 { label: 'Submit Request', onClick: openForm },
                 { href: '#student-requests-title', label: 'My Requests' },
                 { href: '/notifications', label: 'Notifications' },
-                { href: '/profile', label: 'Profile' },
+                { href: '/profile', label: 'My Profile' },
                 { href: '/settings', label: 'Settings' },
             ]}
             searchValue={search}
@@ -703,16 +703,16 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
 
                 <section aria-label="My request summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <button type="button" onClick={() => { setStatusFilter(''); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55]">
-                        <StatCard label="Total Requests" value={overviewLoading ? '—' : studentOverview.total} subtext="All your submitted requests" icon={<ClipboardList className="h-5 w-5" />} accent="navy" />
+                        <StatCard label="Total Requests" value={overviewLoading ? 'â€”' : studentOverview.total} subtext="All your submitted requests" icon={<ClipboardList className="h-5 w-5" />} accent="navy" />
                     </button>
                     <button type="button" onClick={() => { setStatusFilter('SUBMITTED'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55]">
-                        <StatCard label="Pending Requests" value={overviewLoading ? '—' : studentOverview.pending} subtext="Submitted or awaiting review" icon={<Clock3 className="h-5 w-5" />} accent="amber" />
+                        <StatCard label="Pending Requests" value={overviewLoading ? 'â€”' : studentOverview.pending} subtext="Submitted or awaiting review" icon={<Clock3 className="h-5 w-5" />} accent="amber" />
                     </button>
                     <button type="button" onClick={() => { setStatusFilter('IN_PROGRESS'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55]">
-                        <StatCard label="In Progress" value={overviewLoading ? '—' : studentOverview.active} subtext="Assigned or actively worked" icon={<MapPin className="h-5 w-5" />} accent="green" />
+                        <StatCard label="In Progress" value={overviewLoading ? 'â€”' : studentOverview.active} subtext="Assigned or actively worked" icon={<MapPin className="h-5 w-5" />} accent="green" />
                     </button>
                     <button type="button" onClick={() => { setStatusFilter('RESOLVED'); setPage(1); document.getElementById('student-requests-title')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087A55]">
-                        <StatCard label="Completed Requests" value={overviewLoading ? '—' : studentOverview.completed} subtext="Resolved or closed" icon={<CheckCircle2 className="h-5 w-5" />} accent="green" />
+                        <StatCard label="Completed Requests" value={overviewLoading ? 'â€”' : studentOverview.completed} subtext="Resolved or closed" icon={<CheckCircle2 className="h-5 w-5" />} accent="green" />
                     </button>
                 </section>
 
@@ -1023,7 +1023,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                 <option value="">Select a location (optional)</option>
                                 {locations.map((location) => (
                                     <option key={location.id} value={location.id}>
-                                        {[location.name, location.building, location.block].filter(Boolean).join(' · ')}
+                                        {[location.name, location.building, location.block].filter(Boolean).join(' Â· ')}
                                     </option>
                                 ))}
                             </select>
@@ -1144,7 +1144,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
             <Modal
                 open={Boolean(selectedRequestId)}
                 title={requestDetail
-                    ? `${requestDetail.referenceNumber} · ${requestDetail.title}`
+                    ? `${requestDetail.referenceNumber} Â· ${requestDetail.title}`
                     : selectedRequest?.referenceNumber || 'Request details'}
                 subtitle="Request details and status history"
                 onClose={closeDetails}
@@ -1226,8 +1226,8 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-semibold text-[#0f233a]">{attachment.originalName}</p>
                                                 <p className="mt-0.5 text-xs text-[#5d7080]">
-                                                    {formatFileSize(attachment.fileSizeBytes)} · {formatDateTime(attachment.createdAt)}
-                                                    {attachment.uploadedBy?.fullName ? ` · ${attachment.uploadedBy.fullName}` : ''}
+                                                    {formatFileSize(attachment.fileSizeBytes)} Â· {formatDateTime(attachment.createdAt)}
+                                                    {attachment.uploadedBy?.fullName ? ` Â· ${attachment.uploadedBy.fullName}` : ''}
                                                 </p>
                                             </div>
                                             <button
@@ -1256,12 +1256,12 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                             <span className="absolute -left-[1.36rem] top-1.5 h-2.5 w-2.5 rounded-full bg-[#0b533b]" />
                                             <p className="text-sm font-semibold text-[#0f233a]">
                                                 {entry.fromStatus
-                                                    ? `${formatEnumLabel(entry.fromStatus)} → ${formatEnumLabel(entry.toStatus)}`
+                                                    ? `${formatEnumLabel(entry.fromStatus)} â†’ ${formatEnumLabel(entry.toStatus)}`
                                                     : `Request ${formatEnumLabel(entry.toStatus)}`}
                                             </p>
                                             <p className="mt-0.5 text-xs text-[#5d7080]">
                                                 {formatDateTime(entry.changedAt)}
-                                                {entry.changedByUser?.fullName ? ` · ${entry.changedByUser.fullName}` : ''}
+                                                {entry.changedByUser?.fullName ? ` Â· ${entry.changedByUser.fullName}` : ''}
                                             </p>
                                             {entry.reason && (
                                                 <p className="mt-1 text-sm leading-5 text-[#4f6272]">{entry.reason}</p>

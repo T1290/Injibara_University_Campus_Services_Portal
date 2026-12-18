@@ -1,9 +1,8 @@
 import "dotenv/config";
-import { PrismaClient, UserAccountStatus } from "@prisma/client";
-import bcrypt from "bcrypt";
-import crypto from "node:crypto";
-import { formatUserCode, prefixForRole } from "../src/constants/userCode";
+import { PrismaClient } from "@prisma/client";
+import { validateManifest } from "../src/constants/accountManifest";
 import type { RoleCode } from "../src/constants/roles";
+import { syncRoleProfiles } from "../src/services/roleProfile.service";
 
 const prisma = new PrismaClient();
 
@@ -48,62 +47,39 @@ const SERVICES = [
 ] as const;
 
 /**
- * Development/testing accounts, one per supported role.
- *
- * IMPORTANT: these are only provisioned when NODE_ENV is not "production" and
- * SEED_DEMO_USERS is not "false". Production accounts must be created through
- * the approved administrator user-provisioning API.
+ * Synchronizes roles and role profiles for the 32-account manifest. It never
+ * creates accounts and never assigns or changes email addresses: email is an
+ * explicit administrator-provided field managed in User Management.
+ * Accounts outside the manifest are archived (not deleted) so historical
+ * records keep valid references.
  */
-const DEMO_USERS = [
-  { role: "STUDENT", email: "demo.student@inu.edu.et", fullName: "Demo Student", universityId: "INU-DEMO-001", department: "Software Engineering" },
-  { role: "INSTRUCTOR", email: "demo.instructor@inu.edu.et", fullName: "Demo Instructor", universityId: "INU-DEMO-002", department: "Software Engineering" },
-  { role: "ADMIN_STAFF", email: "demo.adminstaff@inu.edu.et", fullName: "Demo Administrative Staff", universityId: "INU-DEMO-003", department: "Registrar Office" },
-  { role: "COORDINATOR", email: "demo.coordinator@inu.edu.et", fullName: "Demo Service Coordinator", universityId: "INU-DEMO-004", department: "Campus Service Desk" },
-  { role: "TECHNICIAN", email: "demo.technician@inu.edu.et", fullName: "Demo Service Technician", universityId: "INU-DEMO-005", department: "Electrical Maintenance", teamCategoryCode: "ELECTRICAL" },
-  { role: "SUPERVISOR", email: "demo.supervisor@inu.edu.et", fullName: "Demo Service Supervisor", universityId: "INU-DEMO-006", department: "Campus Services" },
-  { role: "MANAGEMENT", email: "demo.management@inu.edu.et", fullName: "Demo Management", universityId: "INU-DEMO-007", department: "University Management" },
-  { role: "SYSTEM_ADMIN", email: "demo.sysadmin@inu.edu.et", fullName: "Demo System Administrator", universityId: "INU-DEMO-008", department: "ICT / System Administration" },
-] as const;
+async function seedManifestAccounts(): Promise<void> {
+  // Fails loudly before any database change if the manifest is inconsistent.
+  const entries = validateManifest();
 
-const DEFAULT_DEMO_PASSWORD = "CampServe123!";
-
-async function seedDemoAccounts(): Promise<void> {
-  const nodeEnv = process.env.NODE_ENV ?? "development";
-  if (nodeEnv === "production" || process.env.SEED_DEMO_USERS === "false") {
-    console.log(
-      "[seed] Demo accounts skipped (NODE_ENV=production or SEED_DEMO_USERS=false).",
-    );
+  const isProduction = (process.env.NODE_ENV ?? "development") === "production";
+  if (isProduction && process.env.SEED_MANIFEST_ACCOUNTS !== "true") {
+    console.log("[seed] Manifest accounts skipped in production (SEED_MANIFEST_ACCOUNTS != true).");
     return;
   }
 
-  const password = process.env.SEED_DEMO_PASSWORD?.trim() || DEFAULT_DEMO_PASSWORD;
-  let createdCount = 0;
+  const manifestUserIds: string[] = [];
+  const missing: string[] = [];
 
-  for (const demo of DEMO_USERS) {
-    const email = demo.email.toLowerCase();
-    const role = await prisma.role.findUnique({ where: { code: demo.role } });
-    if (!role) {
-      console.warn(`[seed] Role ${demo.role} is missing; skipping ${email}.`);
+  for (const entry of entries) {
+    const role = await prisma.role.findUnique({ where: { code: entry.role } });
+    if (!role) throw new Error(`[seed] Role ${entry.role} is missing`);
+
+    const user = await prisma.user.findFirst({
+      where: { fullName: entry.fullName },
+      orderBy: { status: "asc" },
+    });
+    if (!user) {
+      missing.push(entry.fullName);
       continue;
     }
 
-    // Existing accounts are preserved: passwords and personal details are
-    // never overwritten by a repeat seed run.
-    let user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
-      user = await prisma.user.create({
-        data: {
-          email,
-          fullName: demo.fullName,
-          universityId: demo.universityId,
-          department: demo.department,
-          passwordHash: await bcrypt.hash(password, 12),
-          status: UserAccountStatus.ACTIVE,
-          isEmailVerified: true,
-        },
-      });
-      createdCount += 1;
-    }
+    manifestUserIds.push(user.id);
 
     await prisma.userRole.upsert({
       where: { userId_roleId: { userId: user.id, roleId: role.id } },
@@ -111,70 +87,28 @@ async function seedDemoAccounts(): Promise<void> {
       create: { userId: user.id, roleId: role.id, isActive: true },
     });
 
-    if ("teamCategoryCode" in demo && demo.teamCategoryCode) {
-      const team = await prisma.serviceTeam.findFirst({
-        where: { category: { code: demo.teamCategoryCode }, isActive: true },
-        orderBy: { name: "asc" },
-      });
-      if (team) {
-        await prisma.serviceTeamMembership.upsert({
-          where: {
-            serviceTeamId_technicianId: { serviceTeamId: team.id, technicianId: user.id },
-          },
-          update: { isActive: true },
-          create: { serviceTeamId: team.id, technicianId: user.id },
-        });
-      }
-    }
+    await syncRoleProfiles(prisma, user.id, [entry.role as RoleCode]);
   }
 
-  console.log(
-    `[seed] Demo accounts ready for ${DEMO_USERS.length} roles (${createdCount} newly created).`,
-  );
-  if (createdCount > 0) {
-    console.log(`[seed] Demo password for newly created accounts: ${password}`);
-  }
-  console.log("[seed] Existing demo accounts keep their passwords (never overwritten).");
-  console.log("[seed] Development-only accounts; never provisioned when NODE_ENV=production.");
-}
-
-/**
- * Assigns CampServe IDs to accounts created before the identity system.
- * Existing codes are never changed, so this is safe to run repeatedly.
- */
-async function backfillUserCodes(): Promise<void> {
-  const users = await prisma.user.findMany({
-    where: { userCode: null },
-    select: {
-      id: true,
-      createdAt: true,
-      roles: {
-        where: { isActive: true },
-        select: { role: { select: { code: true } } },
-        orderBy: { assignedAt: "asc" },
-      },
+  // Accounts outside the manifest are archived (never deleted) so historical
+  // requests, notifications and audit records keep valid references. Archived
+  // accounts are excluded from user management and cannot authenticate.
+  const archived = await prisma.user.updateMany({
+    where: { id: { notIn: manifestUserIds }, archivedAt: null },
+    data: {
+      status: "INACTIVE",
+      archivedAt: new Date(),
+      tokenVersion: { increment: 1 },
     },
-    orderBy: { createdAt: "asc" },
   });
 
-  for (const user of users) {
-    const role = user.roles[0]?.role.code as RoleCode | undefined;
-    const prefix = prefixForRole(role ?? "STUDENT");
-    const year = user.createdAt.getFullYear();
-    const sequence = await prisma.userCodeSequence.upsert({
-      where: { prefix_year: { prefix, year } },
-      update: { value: { increment: 1 } },
-      create: { prefix, year, value: 1 },
-      select: { value: true },
-    });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { userCode: formatUserCode(prefix, year, sequence.value) },
-    });
-  }
-
-  if (users.length > 0) {
-    console.log(`[seed] CampServe IDs assigned to ${users.length} existing account(s).`);
+  console.log(
+    `[seed] Manifest ready: ${manifestUserIds.length}/${entries.length} accounts matched by name. Archived: ${archived.count}.`,
+  );
+  if (missing.length > 0) {
+    console.warn(
+      `[seed] No account found for: ${missing.join(", ")}. Create them in User Management with an explicit university email.`,
+    );
   }
 }
 
@@ -222,70 +156,14 @@ async function main() {
     });
   }
 
-  // Optional development admin account (local/dev only). Password is hashed; never stored in plain text.
-  // If SEED_ADMIN_PASSWORD is not supplied, a random password is generated and printed once.
-  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase() || "admin@inu.edu.et";
-  const suppliedAdminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
-  const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
+  await seedManifestAccounts();
 
-  let admin;
-  let generatedAdminPassword: string | null = null;
-
-  if (existingAdmin) {
-    admin = await prisma.user.update({
-      where: { email: adminEmail },
-      data: {
-        fullName: "System Administrator",
-        status: UserAccountStatus.ACTIVE,
-        isEmailVerified: true,
-      },
-    });
-  } else {
-    const adminPassword =
-      suppliedAdminPassword || `${crypto.randomBytes(18).toString("base64url")}1aA`;
-    if (!suppliedAdminPassword) generatedAdminPassword = adminPassword;
-
-    admin = await prisma.user.create({
-      data: {
-        email: adminEmail,
-        fullName: "System Administrator",
-        universityId: "INU-ADMIN-001",
-        department: "ICT / System Administration",
-        passwordHash: await bcrypt.hash(adminPassword, 12),
-        status: UserAccountStatus.ACTIVE,
-        isEmailVerified: true,
-      },
-    });
-  }
-
-  const adminRole = await prisma.role.findUnique({ where: { code: "SYSTEM_ADMIN" } });
-  if (adminRole) {
-    await prisma.userRole.upsert({
-      where: { userId_roleId: { userId: admin.id, roleId: adminRole.id } },
-      update: { isActive: true },
-      create: { userId: admin.id, roleId: adminRole.id, isActive: true },
-    });
-  }
-
-  // Sanity marker (no request data seeded by default to avoid fake production-like records).
-  console.log("[seed] Roles/categories/teams/services/admin seed complete.");
-  console.log(`[seed] Admin: ${adminEmail}`);
-  if (generatedAdminPassword) {
-    console.log(
-      `[seed] Generated admin password (store securely, shown once): ${generatedAdminPassword}`,
-    );
-  } else if (existingAdmin) {
-    console.log("[seed] Existing admin account preserved (password unchanged).");
-  }
-  console.log("[seed] Note: change the seeded admin password after first login.");
-
-  await seedDemoAccounts();
-  await backfillUserCodes();
+  console.log("[seed] Done.");
 }
 
 main()
   .catch((error) => {
-    console.error("[seed] Failed:", error);
+    console.error("[seed] Failed:", error instanceof Error ? error.message : error);
     process.exit(1);
   })
   .finally(async () => {

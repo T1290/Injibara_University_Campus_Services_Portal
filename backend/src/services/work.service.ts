@@ -653,7 +653,7 @@ export async function reopenRequest(
       resolvedAt: null,
       closedAt: null,
       currentAssigneeId: null,
-      currentTeamId: null,
+      currentTeam: { disconnect: true },
       lastActivityAt: new Date(),
     });
 

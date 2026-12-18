@@ -171,7 +171,20 @@ export default function NotificationBell() {
                       className={`flex gap-2 px-1.5 py-2.5 ${item.isRead ? '' : 'bg-inu-50/40'}`}
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-slate-800">{item.title}</p>
+                        {item.payload?.url ? (
+                          <Link
+                            to={item.payload.url}
+                            onClick={() => {
+                              setOpen(false);
+                              if (!item.isRead) void markRead(item.id);
+                            }}
+                            className="block truncate text-xs font-bold text-slate-800 hover:text-inu-700 hover:underline"
+                          >
+                            {item.title}
+                          </Link>
+                        ) : (
+                          <p className="truncate text-xs font-bold text-slate-800">{item.title}</p>
+                        )}
                         <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{item.message}</p>
                         <p className="mt-0.5 text-[10px] text-slate-400">
                           {formatDateTime(item.createdAt)}

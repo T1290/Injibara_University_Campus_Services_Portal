@@ -4,10 +4,16 @@ export const updateProfileSchema = z
   .object({
     fullName: z.string().trim().min(2, "Full name is required").max(150).optional(),
     phoneNumber: z.string().trim().max(30).optional().nullable(),
+    // Self-service email editing is restricted to SYSTEM_ADMIN in the service.
+    email: z.string().trim().email("Enter a valid email address").max(255).optional(),
   })
-  .refine((value) => value.fullName !== undefined || value.phoneNumber !== undefined, {
-    message: "Provide at least one field to update",
-  });
+  .refine(
+    (value) =>
+      value.fullName !== undefined ||
+      value.phoneNumber !== undefined ||
+      value.email !== undefined,
+    { message: "Provide at least one field to update" },
+  );
 
 export const notificationPreferencesSchema = z
   .object({

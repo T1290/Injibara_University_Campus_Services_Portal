@@ -43,29 +43,24 @@ npm run dev                   # http://localhost:4000
 
 Health check: `GET http://localhost:4000/health`.
 
-## Development demo accounts
+## Initial account manifest
 
-`npm run prisma:seed` provisions one development account per supported role.
-They are created **only** when `NODE_ENV` is not `production` and
-`SEED_DEMO_USERS` is not `false`; production accounts must be created through
-the administrator user-provisioning API.
+`npm run prisma:seed` synchronizes the approved 32-account manifest
+(`backend/src/constants/accountManifest.ts`): 1 SYSTEM_ADMIN (TUT MACHAR), 10
+students, 5 administrative staff, 5 technicians, 3 coordinators, 3 supervisors,
+3 instructors and 2 management users.
 
-| Role | Email | Workspace |
-|---|---|---|
-| Student | `demo.student@inu.edu.et` | Requester |
-| Instructor | `demo.instructor@inu.edu.et` | Requester |
-| Administrative Staff | `demo.adminstaff@inu.edu.et` | Requester |
-| Service Desk Coordinator | `demo.coordinator@inu.edu.et` | Coordinator |
-| Service Technician | `demo.technician@inu.edu.et` | Technician (member of Electrical Services team) |
-| Service Supervisor | `demo.supervisor@inu.edu.et` | Supervisor |
-| University Management | `demo.management@inu.edu.et` | Management (read-only reports) |
-| System Administrator | `demo.sysadmin@inu.edu.et` | Administration |
-
-The demo password defaults to `CampServe123!` and can be overridden with
-`SEED_DEMO_PASSWORD` before seeding. Re-running the seed is idempotent: existing
-accounts, passwords and profile details are preserved and only missing roles or
-accounts are added. These credentials are for local development and testing
-only - never use them in a deployed environment.
+- The seed never creates accounts and never assigns or changes email addresses.
+  Emails are explicit administrator-supplied fields managed in User Management
+  (`@inu.edu.et` required for new accounts). TUT MACHAR keeps `example@inu.edu.et`.
+- Accounts are matched by full name; roles and role-specific profiles are kept in
+  sync. Missing accounts are reported, not invented.
+- The manifest is validated before any database write and re-running the seed is
+  idempotent.
+- Accounts outside the manifest are archived by deactivation (never deleted), so
+  historical records remain intact, and are excluded from User Management.
+- Manifest synchronization is skipped when `NODE_ENV=production` unless
+  `SEED_MANIFEST_ACCOUNTS=true`.
 
 ## Password recovery
 

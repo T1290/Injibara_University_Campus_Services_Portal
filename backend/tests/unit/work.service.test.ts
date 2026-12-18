@@ -595,7 +595,7 @@ describe("closure and reopening", () => {
       expect.objectContaining({
         status: "REOPENED",
         currentAssigneeId: null,
-        currentTeamId: null,
+        currentTeam: { disconnect: true },
         closedAt: null,
       }),
     );

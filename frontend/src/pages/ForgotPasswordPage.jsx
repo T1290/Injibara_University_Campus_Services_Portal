@@ -9,6 +9,16 @@ import { AuthRecoveryShell } from '@/components/auth/AuthRecoveryShell';
 
 const GENERIC_MESSAGE = 'If an active account matches, a reset link has been sent.';
 
+const SUGGESTED_REASONS = [
+  { id: 'forgot', label: 'I forgot my password.', message: 'I forgot my password and need help regaining access to my account.' },
+  { id: 'not-accepted', label: 'My password is not being accepted.', message: 'My password is not being accepted when I try to sign in.' },
+  { id: 'email-access', label: 'I cannot access my registered university email.', message: 'I cannot access my registered university email, so I cannot receive the reset link.' },
+  { id: 'login-trouble', label: 'I am having trouble logging into my account.', message: 'I am having trouble logging into my account.' },
+  { id: 'unauthorized', label: 'I believe someone may have accessed my account without permission.', message: 'I believe someone may have accessed my account without permission.' },
+  { id: 'unavailable', label: 'My account appears to be unavailable.', message: 'My account appears to be unavailable when I try to use it.' },
+  { id: 'other', label: 'Other (I want to explain my situation).', message: '' },
+];
+
 const schema = z.object({
   identifier: z
     .string()
@@ -19,19 +29,22 @@ const schema = z.object({
       (value) => !value.includes('@') || z.string().email().safeParse(value).success,
       'Enter a valid university email address',
     ),
+  message: z.string().trim().max(2000, 'Message is too long').optional(),
 });
 
 export function ForgotPasswordPage() {
   const [sent, setSent] = useState('');
   const [serverError, setServerError] = useState('');
+  const [selectedReason, setSelectedReason] = useState('');
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { identifier: '' },
+    defaultValues: { identifier: '', message: '' },
   });
 
   const identifierField = register('identifier', {
@@ -45,10 +58,14 @@ export function ForgotPasswordPage() {
     setServerError('');
     setSent('');
     const identifier = values.identifier.trim();
+    const message = values.message?.trim();
     try {
       const response = await api.post(
         '/auth/forgot-password',
-        identifier.includes('@') ? { email: identifier } : { universityId: identifier },
+        {
+          ...(identifier.includes('@') ? { email: identifier } : { universityId: identifier }),
+          ...(message ? { message } : {}),
+        },
       );
       setSent(response?.data?.data?.message || GENERIC_MESSAGE);
     } catch (error) {
@@ -97,6 +114,57 @@ export function ForgotPasswordPage() {
             >
               {errors.identifier.message}
             </p>
+          )}
+        </div>
+
+        <div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="forgot-message"
+              className="block text-sm font-semibold text-[#0f233a]"
+            >
+              Message for the administrator <span className="font-normal text-[#5d7080]">(optional)</span>
+            </label>
+          </div>
+          <div className="mb-3">
+            <label
+              htmlFor="forgot-reason"
+              className="mb-1.5 block text-xs font-semibold tracking-wide text-[#475569] uppercase"
+            >
+              Select a reason (optional)
+            </label>
+            <select
+              id="forgot-reason"
+              value={selectedReason}
+              onChange={(event) => {
+                const reason = SUGGESTED_REASONS.find((item) => item.id === event.target.value);
+                setSelectedReason(event.target.value);
+                // Replaces any previous suggestion; "Other" clears for custom input.
+                setValue('message', reason?.message ?? '', {
+                  shouldDirty: true,
+                  shouldValidate: false,
+                });
+              }}
+              className="h-11 w-full rounded-xl border border-[#d6e0e6] bg-white px-3 text-sm text-[#0f233a] outline-none transition focus:border-[#0b533b] focus:ring-4 focus:ring-[#0b533b]/10"
+            >
+              <option value="">No reason selected</option>
+              {SUGGESTED_REASONS.map((reason) => (
+                <option key={reason.id} value={reason.id}>
+                  {reason.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <textarea
+            id="forgot-message"
+            rows={3}
+            maxLength={2000}
+            placeholder="Describe your problem, e.g. which account you cannot access and why."
+            {...register('message')}
+            className="w-full rounded-xl border border-[#d6e0e6] bg-[#fafcfb] px-4 py-3 text-sm text-[#0f233a] outline-none transition focus:border-[#0b533b] focus:bg-white focus:ring-4 focus:ring-[#0b533b]/10"
+          />
+          {errors.message && (
+            <p className="mt-1.5 text-xs font-medium text-red-600">{errors.message.message}</p>
           )}
         </div>
 

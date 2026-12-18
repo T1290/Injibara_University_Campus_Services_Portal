@@ -635,7 +635,7 @@ export function TechnicianWorkspace({ user }) {
           .filter(({ id }) => id !== 'overview')
           .map(({ id, label }) => ({ href: `#${id}`, label })),
         { href: '/notifications', label: 'Notifications' },
-        { href: '/profile', label: 'Profile' },
+        { href: '/profile', label: 'My Profile' },
         { href: '/settings', label: 'Settings' },
       ]}
       searchValue={search}
@@ -732,35 +732,35 @@ export function TechnicianWorkspace({ user }) {
           >
             <StatCard
               label="Active assignments"
-              value={loading ? '—' : assignments.length}
+              value={loading ? 'â€”' : assignments.length}
               hint="Total active assignments"
               icon={ClipboardList}
               tone="slate"
             />
             <StatCard
               label="Awaiting response"
-              value={loading ? '—' : awaitingResponse.length}
+              value={loading ? 'â€”' : awaitingResponse.length}
               hint="Requiring accept or decline"
               icon={Clock3}
               tone="amber"
             />
             <StatCard
               label="Accepted"
-              value={loading ? '—' : acceptedCount}
+              value={loading ? 'â€”' : acceptedCount}
               hint="Accepted by you"
               icon={CheckCircle2}
               tone="green"
             />
             <StatCard
               label="In progress"
-              value={loading ? '—' : activeWork.length}
+              value={loading ? 'â€”' : activeWork.length}
               hint="Currently being worked"
               icon={Activity}
               tone="sky"
             />
             <StatCard
               label="Escalated"
-              value={loading ? '—' : escalatedAssignments.length}
+              value={loading ? 'â€”' : escalatedAssignments.length}
               hint="Flagged for extra attention"
               icon={AlertTriangle}
               tone="rose"
@@ -814,7 +814,7 @@ export function TechnicianWorkspace({ user }) {
                             {assignment.request?.title}
                           </td>
                           <td className="px-5 py-3 text-[#64748B]">
-                            {assignment.serviceTeam?.name || '—'}
+                            {assignment.serviceTeam?.name || 'â€”'}
                           </td>
                           <td className="px-5 py-3">
                             <StatusBadge

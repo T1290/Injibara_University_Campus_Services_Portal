@@ -124,7 +124,7 @@ export function ManagementWorkspace() {
         { href: '#reports', label: 'Reports' },
         { href: '#catalog', label: 'Reference data' },
         { href: '/notifications', label: 'Notifications' },
-        { href: '/profile', label: 'Profile' },
+        { href: '/profile', label: 'My Profile' },
         { href: '/settings', label: 'Settings' },
       ]}
       searchValue={search}
@@ -208,28 +208,28 @@ export function ManagementWorkspace() {
         >
           <StatCard
             label="Total service requests"
-            value={loading ? '—' : formatCount(summary.totalRequests)}
+            value={loading ? 'â€”' : formatCount(summary.totalRequests)}
             icon={ClipboardList}
             tone="green"
             hint="All recorded campus requests"
           />
           <StatCard
             label="Open & active workload"
-            value={loading ? '—' : formatCount(openWorkload)}
+            value={loading ? 'â€”' : formatCount(openWorkload)}
             icon={Clock3}
             tone="amber"
             hint="Pending, assigned, in progress, or escalated"
           />
           <StatCard
             label="Completion rate"
-            value={loading ? '—' : formatPercent(summary.completionRatePercent)}
+            value={loading ? 'â€”' : formatPercent(summary.completionRatePercent)}
             icon={CheckCircle2}
             tone="sky"
             hint="Closed relative to eligible requests"
           />
           <StatCard
             label="Avg. resolution time"
-            value={loading ? '—' : formatHours(summary.averageResolutionHours)}
+            value={loading ? 'â€”' : formatHours(summary.averageResolutionHours)}
             icon={BarChart3}
             tone="gold"
             hint="Average hours from submission to resolution"
@@ -409,7 +409,7 @@ export function ManagementWorkspace() {
                 ))}
                 {filteredLocations.length > 30 && (
                   <p className="pt-1 text-center text-xs text-[#64748B] tabular-nums">
-                    Showing 30 of {filteredLocations.length} locations — use the search bar
+                    Showing 30 of {filteredLocations.length} locations â€” use the search bar
                     to narrow results.
                   </p>
                 )}

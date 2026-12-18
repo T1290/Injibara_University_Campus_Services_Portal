@@ -10,7 +10,14 @@ export interface PasswordResetEmailInput {
 
 export interface EmailDeliveryResult {
   delivered: boolean;
-  reason?: "CONSOLE_MODE" | "SMTP_NOT_CONFIGURED" | "EMAIL_DELIVERY_FAILED";
+  reason?:
+    | "CONSOLE_MODE"
+    | "ETHEREAL_UNAVAILABLE"
+    | "SMTP_NOT_CONFIGURED"
+    | "SMTP_VERIFICATION_FAILED"
+    | "EMAIL_DELIVERY_FAILED";
+  /** Development-only Ethereal preview URL (never contains the raw token). */
+  previewUrl?: string;
 }
 
 export function isEmailConfigured(): boolean {
@@ -29,6 +36,39 @@ function getTransporter(): Transporter {
     });
   }
   return transporter;
+}
+
+let smtpVerified: Promise<unknown> | null = null;
+
+/** Verifies the SMTP connection once per process before the first delivery. */
+function ensureSmtpVerified(): Promise<unknown> {
+  if (!smtpVerified) {
+    smtpVerified = getTransporter()
+      .verify()
+      .catch((error: unknown) => {
+        smtpVerified = null;
+        throw error;
+      });
+  }
+  return smtpVerified;
+}
+
+let etherealTransport: Transporter | null = null;
+
+/**
+ * Ethereal is Nodemailer's official test SMTP service. Credentials are created
+ * on demand and held in memory only - never logged or persisted.
+ */
+async function getEtherealTransport(): Promise<Transporter> {
+  if (etherealTransport) return etherealTransport;
+  const account = await nodemailer.createTestAccount();
+  etherealTransport = nodemailer.createTransport({
+    host: account.smtp.host,
+    port: account.smtp.port,
+    secure: account.smtp.secure,
+    auth: { user: account.user, pass: account.pass },
+  });
+  return etherealTransport;
 }
 
 function escapeHtml(value: string): string {
@@ -55,6 +95,8 @@ export function buildPasswordResetEmailText(input: PasswordResetEmailInput): str
     "",
     "If you did not request a password reset, you can safely ignore this email;",
     "your password will not change.",
+    "",
+    "INU CampServe administrators will never ask you to disclose your password.",
   ].join("\n");
 }
 
@@ -101,6 +143,7 @@ export function buildPasswordResetEmailHtml(input: PasswordResetEmailInput): str
                   <p style="margin:0;font-size:12px;line-height:19px;color:#6d7f8e;">
                     <strong>Security notice:</strong> if you did not request a password reset, please ignore this email.
                     Your password will not change unless you open the link and set a new one.
+                    INU CampServe administrators will never ask you to disclose your password.
                   </p>
                 </div>
               </td>
@@ -120,9 +163,10 @@ export function buildPasswordResetEmailHtml(input: PasswordResetEmailInput): str
 
 /**
  * Sends the reset email according to MAIL_MODE.
- * - `console`: prints the reset URL and expiry to the backend terminal (development only;
- *   never in production).
- * - `smtp`: delivers through Nodemailer.
+ * - `console`: prints the reset URL and expiry to the backend terminal (development only).
+ * - `ethereal`: sends to Nodemailer's official test SMTP account and logs the
+ *   browser preview URL (development only; disabled in production).
+ * - `smtp`: verifies the connection and delivers through Nodemailer.
  * Delivery problems are reported honestly and never surface in API responses.
  */
 export async function sendPasswordResetEmail(
@@ -144,11 +188,56 @@ export async function sendPasswordResetEmail(
     return { delivered: false, reason: "CONSOLE_MODE" };
   }
 
+  if (env.mailMode === "ethereal") {
+    if (env.nodeEnv === "production") {
+      console.error(
+        "[mail] MAIL_MODE=ethereal is a development preview and is disabled in production - no email was sent.",
+      );
+      return { delivered: false, reason: "ETHEREAL_UNAVAILABLE" };
+    }
+
+    try {
+      const info = await (await getEtherealTransport()).sendMail({
+        from: env.smtpFrom,
+        to: input.to,
+        subject: "Reset your INU CampServe password",
+        text: buildPasswordResetEmailText(input),
+        html: buildPasswordResetEmailHtml(input),
+      });
+      const preview = nodemailer.getTestMessageUrl(info);
+      const previewUrl = typeof preview === "string" ? preview : undefined;
+
+      console.log("[mail][ethereal][development-only] Test email sent (not to a real inbox).");
+      if (previewUrl) {
+        console.log(`[mail][ethereal][development-only] Preview: ${previewUrl}`);
+      } else {
+        console.log("[mail][ethereal][development-only] Preview URL was not available.");
+      }
+      return { delivered: true, ...(previewUrl ? { previewUrl } : {}) };
+    } catch (error) {
+      // Never log credentials or the reset link on failure.
+      etherealTransport = null;
+      console.error(
+        `[mail] Ethereal preview failed: ${error instanceof Error ? error.message : "unknown error"}`,
+      );
+      return { delivered: false, reason: "ETHEREAL_UNAVAILABLE" };
+    }
+  }
+
   if (!env.smtpHost) {
     console.error(
       "[mail] MAIL_MODE=smtp but SMTP_HOST is not configured - the password reset email was NOT delivered.",
     );
     return { delivered: false, reason: "SMTP_NOT_CONFIGURED" };
+  }
+
+  try {
+    await ensureSmtpVerified();
+  } catch (error) {
+    console.error(
+      `[mail] SMTP connection verification failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
+    return { delivered: false, reason: "SMTP_VERIFICATION_FAILED" };
   }
 
   try {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Bell, Check, CheckCheck, Loader2, Sparkles } from 'lucide-react';
 import { adminApi } from '@/services/adminApi';
 import { getApiErrorMessage } from '@/services/api';
@@ -227,7 +228,19 @@ export function AdminNotificationsPage() {
                   </div>
 
                   <h3 className="mt-1.5 text-sm font-bold text-[#0f233a]">
-                    {item.title}
+                    {item.payload?.url ? (
+                      <Link
+                        to={item.payload.url}
+                        onClick={() => {
+                          if (!item.isRead) void markRead(item.id);
+                        }}
+                        className="hover:text-[#0b533b] hover:underline"
+                      >
+                        {item.title}
+                      </Link>
+                    ) : (
+                      item.title
+                    )}
                   </h3>
                   <p className="mt-1 text-sm leading-relaxed text-[#3e5263]">
                     {item.message}

@@ -39,8 +39,8 @@ function url(name: string, fallback: string): string {
 
 const mailModeRaw = optional("MAIL_MODE", "").toLowerCase();
 const mailMode = mailModeRaw || (process.env.SMTP_HOST ? "smtp" : "console");
-if (mailMode !== "console" && mailMode !== "smtp") {
-  throw new Error("MAIL_MODE must be either 'console' or 'smtp'");
+if (mailMode !== "console" && mailMode !== "smtp" && mailMode !== "ethereal") {
+  throw new Error("MAIL_MODE must be 'console', 'ethereal' or 'smtp'");
 }
 
 export const env = {
@@ -61,7 +61,7 @@ export const env = {
   smtpPort: int("SMTP_PORT", 587),
   smtpSecure: optional("SMTP_SECURE", "false") === "true",
   smtpUser: optional("SMTP_USER", ""),
-  smtpPass: optional("SMTP_PASS", ""),
+  smtpPass: optional("SMTP_PASS", optional("SMTP_PASSWORD", "")),
   smtpFrom: optional("SMTP_FROM", "INU CampServe <no-reply@inu.edu.et>"),
   corsOrigin: optional("CORS_ORIGIN", "http://localhost:5173"),
   uploadDir: optional("UPLOAD_DIR", "uploads"),

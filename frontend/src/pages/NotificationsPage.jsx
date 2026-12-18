@@ -3,7 +3,6 @@ import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
 import { api, getApiErrorMessage } from '@/services/api';
 import { formatDateTime } from '@/components/admin/adminFormatters';
 import PageHeader from '@/components/ui/PageHeader';
-import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
 import Card, { CardBody, CardHeader } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
@@ -93,8 +92,6 @@ export function NotificationsPage() {
   return (
     <div>
       <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <BackToWorkspaceButton className="mb-5" />
-
         <PageHeader
           eyebrow="In-app updates"
           title="Notifications"

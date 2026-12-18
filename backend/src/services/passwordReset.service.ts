@@ -5,6 +5,7 @@ import { passwordResetRepository } from "../repositories/passwordReset.repositor
 import { userRepository } from "../repositories/user.repository";
 import { recordAudit } from "./audit.service";
 import { sendPasswordResetEmail } from "./email.service";
+import { createRecoveryRequest } from "./passwordRecovery.service";
 import type { RequestMeta } from "./auth.service";
 import { ApiError } from "../utils/apiError";
 import { hashPassword } from "../utils/password";
@@ -95,7 +96,7 @@ async function issueToken(
  * identical whether or not the account exists or is active.
  */
 export async function requestPasswordReset(
-  input: { email?: string; universityId?: string } & RequestMeta,
+  input: { email?: string; universityId?: string; message?: string } & RequestMeta,
 ) {
   const user = input.email
     ? await userRepository.findByEmailWithRoles(input.email)
@@ -104,21 +105,45 @@ export async function requestPasswordReset(
       : null;
 
   if (user && user.status === "ACTIVE") {
-    const { expiresAt, resetUrl } = await issueToken(
-      user.id,
-      null,
-      input.ipAddress ?? null,
-    );
+    const token = generatePasswordResetToken();
+    const tokenHash = hashPasswordResetToken(token);
+    const expiresAt = passwordResetTokenExpiry(env.passwordResetTokenTtlMinutes);
+    const resetUrl = buildPasswordResetUrl(env.frontendUrl, token);
+    const identifier = input.email ?? input.universityId ?? "";
+    const message =
+      input.message?.trim() || "Password recovery requested (no message provided).";
 
-    await recordAudit(prisma, {
-      actorUserId: user.id,
-      targetUserId: user.id,
-      action: AuditAction.PASSWORD_RESET_REQUESTED,
-      entityType: "User",
-      entityId: user.id,
-      description: "Password reset link requested",
-      ipAddress: input.ipAddress,
-      userAgent: input.userAgent,
+    await prisma.$transaction(async (tx) => {
+      await passwordResetRepository.invalidateActiveTokensForUser(tx, user.id);
+      await passwordResetRepository.createToken(tx, {
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+        requestedIp: input.ipAddress ?? null,
+        issuedByUserId: null,
+      });
+
+      await recordAudit(tx, {
+        actorUserId: user.id,
+        targetUserId: user.id,
+        action: AuditAction.PASSWORD_RESET_REQUESTED,
+        entityType: "User",
+        entityId: user.id,
+        description: "Password reset link requested",
+        ipAddress: input.ipAddress,
+        userAgent: input.userAgent,
+      });
+
+      await createRecoveryRequest(tx, {
+        requester: {
+          id: user.id,
+          fullName: user.fullName,
+          email: user.email,
+          universityId: user.universityId,
+        },
+        identifier,
+        message,
+      });
     });
 
     await sendPasswordResetEmail({

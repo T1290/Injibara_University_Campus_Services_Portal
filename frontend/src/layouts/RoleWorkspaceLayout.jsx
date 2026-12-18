@@ -19,6 +19,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from '@/components/notifications/NotificationBell';
+import UserAvatar from '@/components/ui/UserAvatar';
 import universityLogo from '@/assets/Injibara_University_Logo_Transparent.png';
 import { useAuth } from '@/contexts/useAuth';
 import { formatDisplayName } from '@/utils/format';
@@ -81,12 +82,6 @@ export default function RoleWorkspaceLayout({
   };
 
   const firstName = (user?.fullName || 'there').trim().split(/\s+/)[0];
-  const initials = (user?.fullName || 'IU')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('');
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -339,9 +334,7 @@ export default function RoleWorkspaceLayout({
                     aria-label="Open profile menu"
                     className="flex items-center gap-1 rounded-xl p-2 text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-inu-700"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-inu-700 text-xs font-bold text-white">
-                      {initials}
-                    </span>
+                    <UserAvatar user={user} size="sm" />
                     <ChevronDown className={`hidden h-3.5 w-3.5 transition-transform duration-150 sm:block ${profileOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {profileOpen ? (

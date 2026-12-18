@@ -90,7 +90,6 @@ export function FirstLoginPage() {
     >
       <div className="mb-5 rounded-xl bg-[#f4f8f6] px-3.5 py-3 text-xs leading-5 text-[#3f5566]">
         <p className="font-semibold text-[#0f233a]">{formatDisplayName(user?.fullName) || 'CampServe user'}</p>
-        {user?.userCode && <p className="font-mono text-[#0b533b]">{user.userCode}</p>}
         {user?.email && <p>{user.email}</p>}
       </div>
 

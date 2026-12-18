@@ -20,7 +20,6 @@ export const ROLE_CODES = Object.freeze([
 /**
  * @typedef {Object} AuthUser
  * @property {string} id
- * @property {string | null} userCode
  * @property {string | null} universityId
  * @property {string} email
  * @property {string} fullName
@@ -28,6 +27,8 @@ export const ROLE_CODES = Object.freeze([
  * @property {string | null} department
  * @property {string} status
  * @property {boolean} mustChangePassword
+ * @property {boolean} hasAvatar
+ * @property {string | null} avatarUpdatedAt
  * @property {string | null} lastLoginAt
  * @property {string} createdAt
  * @property {UserRole[]} roles

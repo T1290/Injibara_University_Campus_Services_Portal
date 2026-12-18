@@ -192,7 +192,7 @@ export async function assignRequest(
     await requestRepository.update(tx, requestId, {
       status: RequestStatus.ASSIGNED,
       currentAssigneeId: input.assignedToUserId,
-      currentTeamId: input.serviceTeamId,
+      currentTeam: { connect: { id: input.serviceTeamId } },
       lastActivityAt: new Date(),
     });
 
@@ -299,7 +299,7 @@ export async function reassignRequest(
 
     await requestRepository.update(tx, requestId, {
       currentAssigneeId: input.assignedToUserId,
-      currentTeamId: input.serviceTeamId,
+      currentTeam: { connect: { id: input.serviceTeamId } },
       lastActivityAt: new Date(),
     });
 
@@ -495,7 +495,7 @@ export async function declineAssignment(
     await requestRepository.update(tx, preview.requestId, {
       status: RequestStatus.UNDER_REVIEW,
       currentAssigneeId: null,
-      currentTeamId: null,
+      currentTeam: { disconnect: true },
       lastActivityAt: new Date(),
     });
 

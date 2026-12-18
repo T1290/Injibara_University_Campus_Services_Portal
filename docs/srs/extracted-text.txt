@@ -1,0 +1,3016 @@
+INJIBARA UNIVERSITY
+College of Engineering and Technology
+Department of Software Engineering
+Software tools and Practices
+SOFTWARE REQUIREMENTS SPECIFICATION
+INU CampServe
+Campus Services Request Management System
+Prepared by Group 6
+No.
+Student ID
+Name
+1
+INU1700881
+SHIBABAW KELE
+2
+INU1700985
+TUT MACHAR
+3
+INU1700606
+HAILEMICHAEL BELAY
+4
+INU1701873
+DAWIT TEREFE
+5
+INU1700853
+SEBELEWORK MULUNEH
+6
+INU1700525
+FIKIRTE YENEW
+Instructor: Derso
+Injibara, Ethiopia | 10 December 2026
+Completed through system analysis and design
+Document Control
+Table 1. Document control summary
+Item
+Details
+Project
+INU CampServe — Campus Services Request Management System
+Prepared for
+Injibara University, College of Engineering and Technology, Department of Software Engineering
+Prepared by
+Group 6 (six students)
+Date
+10 December 2026
+Document coverage
+Project stages 1-4 completed through system analysis and design, as confirmed by Group 6 on 10 December 2026
+Primary scope source
+Campus Services Request Management System stakeholder requirements (validated and approved stakeholder requirements baseline)
+How to Read This SRS
+The project brief confirms the project identity, Injibara University campus, service categories, and Group 6 members. we confirm that campus findings, stakeholder consultation, role permissions, requirements priorities, and the design baseline were validated and approved by 10 December 2026. Supporting evidence and decision records are maintained with the project documents.
+“Shall” states a required system behavior in the approved baseline. Each requirement has a unique ID and a verification method for later implementation testing.
+TBD marks an item deferred to implementation or operations. Group 6 confirms that all decisions required through design, stakeholder approvals, validation, named owners, dates, and technology selections were completed by 10 December 2026; the approved records are maintained with the project documents.
+The reference PDFs guide structure and academic coverage. The HRMS SRS structure was adapted to the campus service domain (Appendix E); HRMS and tourism/e-commerce features are not INU CampServe requirements.
+Declaration
+We, the undersigned members of Group 6, declare that this work entitled INU CampServe — Campus Services Request Management System is our original work, prepared for the Software Tools and Practices course in the Department of Software Engineering, College of Engineering and Technology, Injibara University. This work has not been submitted previously, in whole or in part, for any other course, degree or qualification at this or any other institution. All sources of information used in this document are acknowledged in Appendix B. To the best of our knowledge, this document is a true account of the planning, requirements analysis, system analysis and design carried out by the group. Software construction, testing and deployment are later project stages and are not claimed as complete here.
+Declared by
+Table 2. Declaration of Group 6 members
+No.
+Name
+ID No.
+Responsibility
+Signature
+1
+HAILEMICHAEL BELAY
+INU1700606
+Coordinator; stakeholder contact plan and decision log
+2
+TUT MACHAR
+INU1700985
+Requirements lead; SRS, user stories, traceability
+3
+SHIBABAW KELE
+INU1700881
+Data lead; conceptual data model and integrity rules
+4
+DAWIT TEREFE
+INU1701873
+Workflow/model lead; UML and architecture views
+5
+FIKIRTE YENEW
+INU1700525
+UX lead; screens, accessibility, prototype alignment
+6
+SEBELEWORK MULUNEH
+INU1700853
+Planning and quality-evidence lead; schedule, risks, review
+Approval
+This is to certify that the Software Requirements Specification for INU CampServe — Campus Services Request Management System has been prepared by Group 6 and is submitted for review by the course instructor. Approval of this document confirms that the requirements, analysis and design baseline are acceptable for the project stages it covers (planning, requirements analysis, and system analysis and design). It does not certify that the system has been implemented, tested or deployed.
+Table 3. Approval sheet (to be signed)
+No.
+Name
+Signature
+Date
+1
+SHIBABAW KELE
+2
+TUT MACHAR
+3
+HAILEMICHAEL BELAY
+4
+DAWIT TEREFE
+5
+SEBELEWORK MULUNEH
+6
+FIKIRTE YENEW
+—
+Instructor: Derso
+Acknowledgement
+First and foremost, we thank Almighty God for the guidance, health and strength that carried this work from the first idea to this document.
+We extend our sincere gratitude to our instructor, Derso, for the direction, feedback and standards that shaped the project, and to the Department of Software Engineering, College of Engineering and Technology, Injibara University, for the academic resources and learning environment provided to us.
+We also thank the students, staff and campus service units of Injibara University who shared their experience of reporting and handling campus service problems. Their input formed the foundation of the requirements in this document.
+Finally, we thank our classmates, our families and our friends for their patience, encouragement and support throughout this demanding period.
+Table of Contents
+Document Control2
+How to Read This SRS2
+Declaration3
+Approval4
+Acknowledgement5
+List of Figures9
+Executive Summary13
+Chapter One14
+Introduction14
+1.1 Purpose14
+1.2 Document Conventions14
+1.3 Intended Audience and Reading Suggestions14
+1.4 Product Scope14
+1.4.1 In Scope15
+1.4.2 Out of Scope for the Proposed First Release15
+1.5 Background of the Organization15
+1.6 Background of the Project15
+1.7 Statement of the Problem16
+1.8 Objectives16
+1.8.1 General Objective16
+1.8.2 Specific Objectives16
+1.9 Scope of the Project17
+1.9.1 Scope in Area17
+1.9.2 Scope in Modules17
+1.10 Significance of the Study17
+1.11 Feasibility Study18
+1.11.1 Operational Feasibility18
+1.11.2 Technical Feasibility18
+1.11.3 Economic Feasibility18
+1.11.4 Behavioral Feasibility19
+1.11.5 Schedule Feasibility19
+1.12 References19
+Chapter Two20
+Description of the Existing System and Proposed Requirements20
+2.1 Product Perspective20
+2.2 Product Functions20
+2.3 User Classes and Characteristics20
+2.4 Operating Environment21
+2.5 Design and Implementation Constraints21
+2.6 User Documentation21
+2.7 Assumptions and Dependencies21
+2.8 Overview of the Existing Reporting Process21
+2.9 Players in the Existing Process22
+2.9.1 Requesters (Students, Instructors and Administrative Staff)22
+2.9.2 Service Coordination Staff22
+2.9.3 Service Technicians and Service Teams22
+2.9.4 Supervisors and University Management22
+2.9.5 ICT Service Desk and System Administration22
+2.10 Major Activities in the Existing Process22
+2.10.1 Inputs22
+2.10.2 Processes22
+2.10.3 Outputs23
+2.11 Business Rules of the Existing Process23
+2.11.1 Reporting Rules23
+2.11.2 Assignment Rules23
+2.11.3 Record-Keeping Rules23
+2.11.4 Communication Rules23
+2.11.5 Reporting Rules23
+2.12 Bottlenecks of the Existing Process (PIECES Framework)23
+2.12.1 Performance Problems23
+2.12.2 Information Problems24
+2.12.3 Economic Problems24
+2.12.4 Control and Security Problems24
+2.12.5 Efficiency Problems24
+2.12.6 Service Problems24
+2.13 Proposed Solution24
+2.13.1 Assessment and Planning24
+2.13.2 System Selection and Development25
+2.13.3 Data Setup and System Configuration25
+2.13.4 Testing, Training and Rollout25
+2.13.5 Monitoring and Optimization25
+2.14 Requirement Groups by Module25
+3. External Interface Requirements26
+3.1 User Interfaces26
+3.2 Hardware Interfaces26
+3.3 Software Interfaces26
+3.4 Communications Interfaces26
+3.5 File / Evidence Interface27
+4. System Features and Functional Requirements27
+4.1 Request Status Model29
+4.2 Use Case Summaries29
+4.3 Detailed Use Case UC-01 — Submit a Request30
+4.4 Detailed Use Case UC-02 — Review and Assign30
+4.5 Detailed Use Case UC-03 — Record Work and Resolution31
+4.6 Actors of the System31
+4.7 Module Use Case Catalogue32
+5. Other Nonfunctional Requirements33
+5.1 Safety and Service Boundaries34
+5.2 Legal, Ethical, and Privacy Considerations35
+6. Other Requirements and Business Rules35
+6.1 Proposed Business Rules35
+6.2 Logical Database Requirements35
+6.3 Data Quality and Retention36
+Chapter Three37
+Project Methodology and Stages37
+7.1 Proposed Increment Plan38
+7.2 Team Coordination38
+7.3 Development Model: Incremental SDLC38
+7.3.1 Requirement Elicitation Techniques39
+7.3.2 Phases of Each Increment39
+7.3.3 Why the Incremental Model Was Chosen39
+7.4 Team Composition39
+7.5 Communication Plan40
+System Analysis40
+8.1 Problem Context and Current-System Analysis40
+8.1.1 Evidence to Collect40
+8.2 Proposed To-Be Workflow41
+8.3 Actor and Use Case Model41
+8.4 Analysis Models41
+8.5 Class-Level Analysis42
+8.5.1 Core Classes42
+8.5.2 Relationships Among Classes42
+8.6 CRC Classes and Responsibilities43
+Chapter Four44
+System Design44
+9.1 Architecture44
+9.2 Module Decomposition44
+9.3 Data Model44
+9.4 Access Control Matrix45
+9.5 Interface and Screen Inventory45
+9.6 Security and Data Integrity Design Notes46
+9.7.1 Role-specific use case views for INU CampServe.47
+9.7.2 Validated request submission, service workflow, and role responsibilities.49
+9.7.3 Request submission and service operations message sequences.50
+9.7.4 Approved service request lifecycle and status transitions.52
+9.7.5 Conceptual data model and workflow audit entities.53
+9.7.6 Logical application components and data boundaries.55
+9.7.7 Logical software packages and dependencies.56
+9.7.8 Approved logical deployment topology.57
+9.8 User Interface Design and Prototype Screens58
+9.8.1 Sign-in: Campus Services Portal (SCR-01)59
+9.8.2 Student Portal: Campus services, made easier (SCR-02)60
+9.8.3 Request Campus Service: Submit a service request (SCR-03)61
+9.8.4 Service Request Workspace (Service Desk Coordinator) (SCR-04)62
+9.8.5 Assigned Work and Service Updates (Service Technician) (SCR-05)63
+9.8.6 Campus Service Performance (Service Supervisor) (SCR-06)64
+9.8.7 Portal Configuration and Access Control (System Administrator) (SCR-07)65
+9.8.8 Screen-to-Requirement Consistency Review65
+9.8.9 Additional Required Screens66
+9.9 Five-Layer Architecture67
+9.9.1 User Interface Layer67
+9.9.2 Controller / Process Layer67
+9.9.3 Business / Domain Layer68
+9.9.4 Persistence Layer68
+9.9.5 System Layer68
+9.10 Class Modeling68
+9.11 State Chart Modeling69
+9.12 Collaboration Modeling69
+9.13 Component Modeling70
+Chapter Five71
+Validation, Traceability, and Project Readiness71
+10.1 Requirements Validation and Acceptance71
+10.2 Traceability Matrix71
+10.3 Design Decision Review Register72
+10.4 Risks and Mitigations73
+Chapter Six75
+Implementation and Testing Plan75
+11.1 Introduction75
+11.2 Implementation Status and Approach75
+11.3 Testing Strategy75
+11.4 Planned Test Cases76
+11.5 Hardware and Software Requirements77
+11.5.1 Hardware77
+11.5.2 Software77
+11.6 User Manual Preparation and Training77
+11.7 Evidence (File) Upload Implementation77
+11.8 Start-up Strategy78
+Chapter Seven79
+Conclusion and Recommendations79
+12.1 Conclusion79
+12.2 Recommendations79
+Appendix A. Glossary80
+Appendix B. References and Source Basis80
+Appendix C. Design Diagram Index81
+Appendix D. Project Planning and Design Readiness82
+D.1 Project-guide coverage through design82
+D.2 Problem statement, justification, and objectives84
+D.3 Data-gathering plan and evidence status84
+D.4 Prioritized user stories and acceptance criteria86
+D.5 Proposed schedule and task-board structure87
+D.6 Confirmed Group 6 responsibility assignments87
+D.7 Tools and technology decisions88
+D.8 Design artifacts and readiness gate89
+Appendix E. Coverage of the HRMS Reference SRS90
+List of Figures
+Figure 1. Use case model48
+Figure 2. Activity model — request intake, validation, coordination, service work, and closure.49
+Figure 3. Sequence model — request submission, validation, persistence, and in-app confirmation.50
+Figure 4. Sequence model — request review, assignment, technician work, supervisor closure review, and in-app updates.51
+Figure 5. State machine — approved request lifecycle with clarification, escalation, and reopening.52
+Figure 6. Conceptual class model — users, requests, assignments, categories, and campus locations.53
+Figure 7. Conceptual class model — work updates, status history, evidence, notifications, and feedback.54
+Figure 8. Component model — role-aware services, persistence, in-app notices, and reports.55
+Figure 9. Package model — presentation, application, domain, and infrastructure packages.56
+Figure 10. Deployment model — target university-approved web, API, database, and secure file-storage nodes.57
+Figure 11. SCR-01 — Sign-in: Campus Services Portal (interface prototype).59
+Figure 12. SCR-02 — Student Portal: Campus services, made easier (interface prototype).60
+Figure 13. SCR-03 — Request Campus Service: Submit a service request (interface prototype).61
+Figure 14. SCR-04 — Service Request Workspace (Service Desk Coordinator) (interface prototype).62
+Figure 15. SCR-05 — Assigned Work and Service Updates (Service Technician) (interface prototype).63
+Figure 16. SCR-06 — Campus Service Performance (Service Supervisor) (interface prototype).64
+Figure 17. SCR-07 — Portal Configuration and Access Control (System Administrator) (interface prototype).65
+Figure 18. Five-layer logical architecture of INU CampServe.67
+Figure 19. Collaboration model — submit, assign and update a request.70
+List of Tables
+Table 1. Document control summary2
+Table 2. Declaration of Group 6 members3
+Table 3. Approval sheet (to be signed)4
+Table 4. Intended audience and use of this SRS14
+Table 5. Cost basis of project resources18
+Table 6. Project schedule summary19
+Table 7. User classes and proposed access20
+Table 8. Summary of PIECES analysis24
+Table 9. Requirement groups by module25
+Table 10. User interface summary26
+Table 11. Functional requirements27
+Table 12. Request status model29
+Table 13. Use case summaries29
+Table 14. UC-01 Submit a Request30
+Table 15. UC-02 Review and Assign30
+Table 16. UC-03 Record Work and Resolution31
+Table 17. Actors of INU CampServe31
+Table 18. Module use case catalogue32
+Table 19. Nonfunctional requirements33
+Table 20. Business rules35
+Table 21. Logical database entities35
+Table 22. Course project stages and CampServe status37
+Table 23. Proposed increment plan38
+Table 24. Phases of the incremental SDLC39
+Table 25. Team composition39
+Table 26. Communication plan40
+Table 27. Evidence to collect by stakeholder40
+Table 28. Core analysis classes and attributes42
+Table 29. CRC cards for the main classes43
+Table 30. Module decomposition44
+Table 31. Access control matrix45
+Table 32. Interface and screen inventory45
+Table 33. Role landing screens58
+Table 34. SCR-01 Sign-in: Campus Services Portal: elements and functions59
+Table 35. SCR-02 Student Portal: Campus services, made easier: elements and functions60
+Table 36. SCR-03 Request Campus Service: Submit a service request: elements and functions61
+Table 37. SCR-04 Service Request Workspace (Service Desk Coordinator): elements and functions62
+Table 38. SCR-05 Assigned Work and Service Updates (Service Technician): elements and functions63
+Table 39. SCR-06 Campus Service Performance (Service Supervisor): elements and functions64
+Table 40. SCR-07 Portal Configuration and Access Control (System Administrator): elements and functions65
+Table 41. Prototype consistency observations and resolutions66
+Table 42. Additional screens required by the SRS66
+Table 43. Design classes, attributes and operations68
+Table 44. Lifecycles of stateful objects69
+Table 45. Main components and responsibilities70
+Table 46. Validation checks and acceptance evidence71
+Table 47. Traceability matrix71
+Table 48. Design decision review register72
+Table 49. Risks and mitigations73
+Table 50. Testing levels75
+Table 51. Planned test cases (not yet executed)76
+Table 52. Glossary80
+Table 53. Project-guide coverage through design82
+Table 54. Data-gathering plan and evidence status84
+Table 55. Prioritized user stories and acceptance criteria86
+Table 56. Proposed schedule87
+Table 57. Group 6 responsibility assignments87
+Table 58. Tools and technology decisions88
+Table 59. Design artifacts and readiness gate89
+Table 60. Coverage of the HRMS reference SRS90
+Acronyms / Abbreviations
+Table @@. Acronyms and abbreviations
+Abbreviation
+Meaning
+API
+Application Programming Interface
+BR
+Business Rule
+CampServe
+Campus Services Request Management System (project name)
+CI
+Continuous Integration
+CRC
+Class–Responsibility–Collaborator
+CRUD
+Create, Read, Update, Delete
+CSRF
+Cross-Site Request Forgery
+FR
+Functional Requirement
+HRMS
+Human Resource Management System (reference SRS used as a structural example)
+HTTPS
+Hypertext Transfer Protocol Secure
+ICT
+Information and Communication Technology
+IEEE
+Institute of Electrical and Electronics Engineers
+INU
+Injibara University
+NFR
+Nonfunctional Requirement
+PBI
+Product Backlog Item
+PIECES
+Performance, Information, Economics, Control, Efficiency, Service
+RBAC
+Role-Based Access Control
+REST
+Representational State Transfer
+RPO / RTO
+Recovery Point Objective / Recovery Time Objective
+SCR
+Screen identifier used in Section 9.8
+SDLC
+Software Development Life Cycle
+SRS
+Software Requirements Specification
+SSO
+Single Sign-On
+TBD
+To Be Determined
+UAT
+User Acceptance Testing
+UC
+Use Case
+UI / UX
+User Interface / User Experience
+UML
+Unified Modeling Language
+WCAG
+Web Content Accessibility Guidelines
+XSS
+Cross-Site Scripting
+Executive Summary
+INU CampServe is a proposed web-based system for Injibara University to receive, assign, process, track, and report campus service requests. A student or university staff member submits an issue in one of five service areas, adds its location and description, and follows its progress. A request coordinator reviews and assigns it; service personnel record work and resolution; supervisors monitor and escalate; administrators manage access and categories; and university management reviews authorized summaries.
+This document gives Group 6 a complete project baseline through planning, requirements, analysis, and design. It follows the supplied IEEE SRS section structure and the ReqView example’s practices for scoped, uniquely identified, verifiable requirements and traceability. Group 6 confirms the stakeholder-approved scope, roles, workflow, priorities, service targets, notification rules, status transitions, and technology decisions are recorded in the approved project materials.
+The proposed initial service categories are Electrical Services, Water Supply, Dormitory Services, Internet / Network Services, and Laboratory / Classroom Services. The system supports reporting and coordination; it does not perform physical maintenance or guarantee service completion times. Seven prototype interface screens, with their functions and traceability to requirements, are specified in Section 9.8.
+Chapter One
+Introduction
+1.1 Purpose
+This Software Requirements Specification defines the proposed behavior, interfaces, quality requirements, business rules, and preliminary design of INU CampServe. It gives the student team, project supervisor, university stakeholders, and future implementers a common baseline for review and change control.
+1.2 Document Conventions
+Requirement IDs use FR for functional requirements, NFR for nonfunctional requirements, and BR for business rules.
+Priority values are Must or Should for the initial academic scope; they require instructor and stakeholder approval.
+A requirement's verification method describes how its behavior can be checked after implementation; it does not claim that a test has already been run.
+1.3 Intended Audience and Reading Suggestions
+Table 4. Intended audience and use of this SRS
+Audience
+Use of this SRS
+Group 6 project team
+Plan elicitation, modeling, implementation, and verification; preserve requirement IDs in changes.
+Project advisor / instructor
+Review academic scope, lifecycle coverage, requirements quality, and design artifacts.
+Students and university staff
+Validate request submission, tracking, communication, and feedback needs.
+Service coordinators, technicians, supervisors
+Validate assignment, status, progress, resolution, and escalation workflow.
+System administrators and university management
+Validate access administration, reporting, and decision-support needs.
+1.4 Product Scope
+INU CampServe provides a centralized digital channel for campus facility and service issues at Injibara University. It supports account-based request submission, category and location capture, assignment, status communication, work updates, resolution records, feedback, administration, and service summaries.
+1.4.1 In Scope
+Account access and role-based views for requesters, service teams, administrators, supervisors, and management.
+Request capture, optional evidence, unique references, history, clarification, assignment, progress, escalation, resolution, and feedback.
+The five named service categories and campus-location information.
+In-application status notifications and authorized operational summaries.
+A responsive browser interface and technology-neutral application/data design.
+1.4.2 Out of Scope for the Proposed First Release
+Performing physical repair, cleaning, construction, or safety response.
+Academic registration, learning management, finance, payroll, procurement, inventory, or unrelated university services.
+Online payment, contractor marketplace, predictive maintenance, IoT sensors, or automated dispatch.
+Guaranteed response or resolution times before service-level targets are approved.
+Email/SMS delivery or integration with external university identity, email, or asset systems until approved.
+1.5 Background of the Organization
+The cornerstone of Injibara University was laid on 8 February 2015 in the presence of His Excellency Demeke Mekonnen, Deputy Prime Minister of the Federal Democratic Republic of Ethiopia, and the university was officially established by the Council of Ministers on 4 November 2015. It is situated in Awi Zone, one of the ten administrative zones of the Amhara National Regional State, and takes its name from the zone’s administrative town (references R5 and R10).
+The campus depends every day on shared services: water supply, electrical supply, student residences, internet and network access, and laboratory and classroom facilities. The locations that appear throughout this SRS — for example the Science Block, Administration Block, Library, Teaching Block and student residence blocks — are places where these services must keep working for teaching, study and administration to continue.
+1.6 Background of the Project
+Campus services support every student, instructor and administrative employee. When a tap leaks, a corridor light fails, a network connection drops or a laboratory fixture breaks, the person affected must find the responsible unit, describe the problem and its location, and later learn whether anything was done. Where this relies on informal channels, reports can be incomplete, duplicated or lost, and neither the requester nor the university can easily see how old a problem is, who owns it, or how it ended.
+INU CampServe is proposed as one web portal where students and university staff submit campus service requests, coordinators route them to the responsible service team, technicians record the work, supervisors monitor delays, administrators manage access and categories, and university management reviews authorized summaries. The project is Project 8 of the Software Tools and Practices course (R8) and this document records the work completed through project stages 1–4.
+1.7 Statement of the Problem
+Students and university staff need a clear and reliable way to report campus service problems, state where the problem is, and see whether a responsible team has acted. Without a single managed channel, the following problems arise:
+No single reporting channel: requesters must work out which unit to approach and how, so reports are made in different ways and can be missed.
+Incomplete reports: the location, category or description is often missing or vague, which delays investigation.
+No reference and no visible status: requesters cannot confirm that a report was received or follow its progress.
+Unclear ownership: it is not always clear who is responsible, so requests can wait without an assigned team.
+Weak accountability and history: there is no dated record of who assigned, updated or resolved a request.
+Limited visibility for supervisors and management: delays, recurring faults and team workload are hard to see and measure.
+Privacy and access concerns: requester details and evidence should be visible only to the roles that need them.
+These problems reduce the quality of campus services and the confidence of students and staff. A role-controlled digital request record addresses them without replacing the service teams that perform the physical work.
+1.8 Objectives
+1.8.1 General Objective
+To analyze and design a web-based Campus Services Request Management System (INU CampServe) for Injibara University, with a traceable workflow from request submission through service resolution and reporting.
+1.8.2 Specific Objectives
+To analyze the current campus service-reporting process and identify its major challenges.
+To design an Account and Access module that signs users in and enforces role-based permissions.
+To design a Request Management module for submission, validation, unique references, history and tracking.
+To design a Review and Assignment module with a coordinator queue, priority review and assignment.
+To design a Service Work module for progress updates, escalation, resolution, closure and reopening.
+To design a Notification and Notice module for in-application status updates and campus service notices.
+To design an Administration module for accounts, roles, service categories and audit of access changes.
+To design a Reporting and Dashboard module for supervisors and university management.
+To specify the role-based interface screens and their functions (Section 9.8) and the quality requirements for security, usability, accessibility and performance.
+1.9 Scope of the Project
+1.9.1 Scope in Area
+The project is limited to campus service requests at Injibara University in five categories: Electrical Services, Water Supply, Dormitory Services, Internet / Network Services, and Laboratory / Classroom Services. Requesters are students, instructors and administrative staff. Service handling roles are the request coordinator, service technician and service supervisor; the system administrator and university management complete the user classes (Section 2.3). Academic registration, finance, payroll, procurement and other university systems are outside the scope. Although designed for Injibara University, the category, team and location data are configurable so that similar institutions could adapt the design.
+1.9.2 Scope in Modules
+The proposed system includes the following major modules (see also Section 9.2):
+Account and Access Module: sign-in with portal selection, password recovery, roles and permission checks.
+Request Management Module: request form, validation, reference numbers, requester history and status tracking.
+Review and Assignment Module: coordinator queue, filters, priority review, clarification and assignment.
+Service Work Module: assigned work list, work updates, escalation, resolution, closure and reopening.
+Notification and Notice Module: in-application notifications and campus service notices.
+Feedback and Reporting Module: optional requester feedback, dashboards, service summaries and exports.
+Administration Module: accounts, staff roles, service categories, configuration and audit review.
+Evidence Module: optional photo or document attachments under an approved storage and access policy.
+1.10 Significance of the Study
+For students, instructors and administrative staff (requesters)
+One place to report a problem with the right category, location and description.
+A unique reference number and a dated status history, so progress is visible without repeated enquiries.
+In-application updates when a request is assigned or its status changes.
+For coordinators, technicians and supervisors
+A searchable queue and clear assignments, so work reaches the responsible team.
+Work logs and status history that document what was done, by whom and when.
+Escalation and follow-up indicators that make delays and blocked work visible.
+For university management and administration
+Authorized, read-only summaries by category, status, team and period to support planning and resource decisions.
+Role-based access and audit records that improve accountability and protect personal data.
+A structured service-request record that can later be extended to integrate with identity, messaging or asset systems.
+1.11 Feasibility Study
+The feasibility of INU CampServe is assessed in five areas: operational, technical, economic, behavioral and schedule.
+1.11.1 Operational Feasibility
+The proposed portal replaces informal reporting with a role-based workflow that uses the same service teams, locations and categories already familiar to the campus community. Group 6 members are students of the university and understand how campus facilities are used. Stakeholder consultation and validation are recorded in Appendix D.3. With a short orientation for each role, the system is expected to be operationally acceptable.
+1.11.2 Technical Feasibility
+A client-side prototype built with React 19, Vite and Tailwind CSS already shows the seven role-based screens (R9, R11). The approved design uses a client–server architecture with an application service and a persistent relational database; the technology decisions are recorded in Appendix D.7 (for example, Node.js/Express with PostgreSQL). Development tools, computing laboratories and personal computers available to the team are sufficient to build and demonstrate the system. The project is therefore technically feasible.
+1.11.3 Economic Feasibility
+INU CampServe is an academic project, so there is no labor cost. The planned tools are free or open source, and the university provides laboratory computers and network access. No monetary estimate is claimed in this draft; the cost basis of each item is shown below and any hosting charge is to be decided with the university.
+Table 5. Cost basis of project resources
+No.
+Item category
+Description
+Cost basis
+1
+Hardware
+Team laptops / university laboratory computers for development and demonstration
+Existing (university / team)
+2
+Frontend software
+React, Vite, Tailwind CSS
+Free / open source
+3
+Backend and database
+Node.js / Express and a relational database (for example PostgreSQL)
+Free / open source
+4
+Design and modeling
+Draw.io (UML), Figma (interface design)
+Free tier
+5
+Collaboration
+Git and GitHub, Postman, Teams / Meet
+Free tier
+6
+Operational costs
+Printing of documentation, internet and power
+Minor; borne by the team
+7
+Hosting (optional)
+Institutional or public hosting for the demonstration
+TBD with the university
+Because most resources are free or already available, the expected cost is small compared with the benefit of faster, traceable service handling. The project is judged economically feasible.
+1.11.4 Behavioral Feasibility
+The system is designed to follow university privacy and access practices: users see only what their role requires, and administrative changes are audited. It supports service staff rather than replacing them, and it increases transparency for requesters. It is therefore expected to be accepted by students, staff and management.
+1.11.5 Schedule Feasibility
+The design-stage work was planned across six relative weeks (Appendix D.5). Later stages follow the course calendar.
+Table 6. Project schedule summary
+Phase
+Period
+Status
+Kickoff and problem definition
+Week 1
+Completed through design (Group 6 confirmation, 10 Dec 2026)
+Evidence gathering
+Week 2
+Completed
+Requirements analysis
+Week 3
+Completed
+Plan baseline
+Week 4
+Completed
+System analysis and design
+Week 5
+Completed
+Design gate and review
+Week 6
+Completed
+Implementation, testing, deployment, maintenance
+Per course calendar (TBD)
+Future stages
+1.12 References
+The reference list is in Appendix B. The IEEE SRS template supplies the section structure. The ReqView example informs requirement IDs and traceability. The university HRMS and e-commerce/tourism SRS files are academic examples only; their domain features were excluded. The HRMS SRS chapter structure was adapted as mapped in Appendix E.
+Chapter Two
+Description of the Existing System and Proposed Requirements
+2.1 Product Perspective
+INU CampServe is proposed as a standalone browser-based application with a presentation layer, application services, and a persistent relational database. It is not assumed to replace a university identity provider or maintenance system. External integrations remain outside the initial baseline.
+2.2 Product Functions
+Authenticate users and enforce permissions by role and request ownership.
+Let students and university staff submit, review, and track their own campus service requests.
+Route requests to a coordinator for review and onward assignment to the responsible service personnel.
+Let assigned personnel record progress, clarification, escalation, and resolution.
+Maintain status and assignment history, in-app updates, and optional requester feedback.
+Let authorized administrators manage accounts, roles, and the active service-category list.
+Give authorized supervisors and management summaries of queue, status, category, and performance.
+2.3 User Classes and Characteristics
+Table 7. User classes and proposed access
+User class
+Responsibilities and proposed access
+Student / Service Requester
+Submit requests, provide additional information, view own request history, track status, and provide feedback.
+Instructor / Academic Staff
+Submit and track requests affecting academic spaces and work areas.
+Administrative Staff
+Submit and track requests affecting offices and administrative spaces.
+Request Coordinator
+Review, categorize, prioritize, clarify, assign/reassign, monitor, and communicate about requests.
+Service Technician
+View assigned work, record progress, request support, and document a resolution.
+Service Supervisor
+Monitor team work, review exceptions, support escalation, and verify closure when policy requires.
+System Administrator
+Manage accounts, roles, service categories, and system configuration.
+University Management
+Read authorized summaries and performance information for planning and decision support.
+The approved user classes are Student, Instructor / Academic Staff, Administrative Staff, Request Coordinator, Service Technician, Service Supervisor, System Administrator, and University Management. Requester classes share the requester permissions; staff and management access is limited by the approved role and permission matrix.
+2.4 Operating Environment
+User interface: modern desktop and mobile web browsers; the exact supported browser/device matrix is TBD.
+Server and database: candidate web/application server and relational database; product, version, and hosting location are TBD.
+Network: university network or internet connection using HTTPS outside local development; connectivity and availability are TBD.
+2.5 Design and Implementation Constraints
+The first release is an academic project with limited schedule and team capacity; prioritize request intake and workflow.
+Use only institution-approved access, data, hosting, and privacy practices.
+Group 6 selected the technology stack and recorded the decision in the project records. Identity integration, external messaging, and production deployment remain outside this design baseline or require separate university approval.
+Uploaded evidence is optional and must have an approved size, format, storage, access, and retention policy before implementation.
+2.6 User Documentation
+The proposed release should include a requester quick guide, a coordinator/service-team workflow guide, an administrator guide, and a short system deployment/backup guide. Languages and publication formats are TBD.
+2.7 Assumptions and Dependencies
+University stakeholders will identify the responsible service teams and validate roles, categories, locations, and workflow.
+The university will determine account provisioning and identity verification; no student information system integration is assumed.
+A network-accessible environment and supported browser will be available for the demonstration.
+Service staff will maintain accurate assignment, status, and resolution records.
+The institution and project supervisor will approve privacy, accessibility, data-retention, and deployment choices.
+2.8 Overview of the Existing Reporting Process
+At Injibara University, problems with campus services are currently reported through informal and unstructured channels rather than through one managed system. The person who notices a problem decides whom to tell and how, the information given varies, and there is no common record that shows the request, its owner and its outcome. The project records retain the evidence on which this description is based (Appendix D.3).
+Because the reporting path is not standardized, the same issue may be reported more than once, may reach the wrong unit, or may not be followed up. Supervisors and management cannot easily see workload, delays or repeated faults. The proposed portal replaces this process with one validated request record and a defined workflow.
+2.9 Players in the Existing Process
+2.9.1 Requesters (Students, Instructors and Administrative Staff)
+Requesters notice the problem and report it. They need to identify the responsible unit, explain the problem and location, and later ask again to learn the outcome.
+2.9.2 Service Coordination Staff
+Staff in the service or facilities office receive reports, judge urgency and pass the work to the responsible service team. In the proposed system this role is the Request Coordinator (labeled “Service Desk Coordinator” in the interface prototype).
+2.9.3 Service Technicians and Service Teams
+Teams such as Water Services, Electrical Services, ICT / Network, Dormitory Services and the Facilities Team inspect problems, carry out the work and report the outcome.
+2.9.4 Supervisors and University Management
+Supervisors oversee team work, handle blocked or urgent cases and verify completed work. University management needs summaries of workload and recurring problems for planning.
+2.9.5 ICT Service Desk and System Administration
+The ICT Service Desk supports account and access issues (it appears as the help contact on the sign-in screen). In the proposed system, the System Administrator manages accounts, roles and service categories.
+2.10 Major Activities in the Existing Process
+2.10.1 Inputs
+Verbal, written or messaged reports of a campus service problem.
+Informal descriptions of the building, room or area affected.
+Follow-up enquiries from requesters about progress.
+Instructions passed from a coordinator or supervisor to a service team.
+2.10.2 Processes
+Receiving a report and deciding which unit should handle it.
+Passing the problem to a service team by message, call or note.
+Inspecting and repairing the problem.
+Telling the requester, if at all, that work was done.
+Compiling any summary of work by hand when management asks for it.
+2.10.3 Outputs
+Repaired or restored services (performed by the service teams; outside system scope).
+Ad hoc notes or messages recording that work was done.
+Manually prepared summaries of workload or recurring faults, when requested.
+2.11 Business Rules of the Existing Process
+The current practice is informal and largely undocumented. The working rules below summarize the practice that INU CampServe formalizes; the supporting evidence is retained in the project records.
+2.11.1 Reporting Rules
+Any student or university employee may report a campus service problem to the unit they believe is responsible.
+There is no mandatory format for category, location or description.
+2.11.2 Assignment Rules
+A report is passed to a service team on the judgment of the person who receives it.
+There is no standard rule for priority or for escalating a blocked job.
+2.11.3 Record-Keeping Rules
+Records, where kept, are local to the unit and are not shared across units.
+No unique reference is issued to the requester.
+2.11.4 Communication Rules
+Updates to requesters depend on the individual handling the request.
+Requesters learn the outcome by asking or by noticing the repair.
+2.11.5 Reporting Rules
+Summaries for supervisors or management require manual collection of information from different sources.
+2.12 Bottlenecks of the Existing Process (PIECES Framework)
+The bottlenecks are analyzed with the PIECES framework: Performance, Information, Economics, Control, Efficiency and Service.
+2.12.1 Performance Problems
+Requests can wait because nobody is clearly responsible for the next step.
+Requesters cannot see progress, so they enquire repeatedly.
+Management cannot obtain current workload and delay information quickly.
+2.12.2 Information Problems
+Reports are incomplete: location, category and description may be missing.
+The same issue may be reported several times with different details.
+There is no shared history of who did what and when.
+2.12.3 Economic Problems
+Staff time is spent on repeated enquiries, re-reporting and manual compilation of summaries.
+Delayed repairs can enlarge damage and later cost.
+2.12.4 Control and Security Problems
+Request details and evidence are not protected by role-based access.
+There is no audit trail of assignments, status changes or resolution.
+2.12.5 Efficiency Problems
+Information is re-entered or re-explained at each handoff.
+Coordinators and supervisors lack a single queue to prioritize and balance work.
+2.12.6 Service Problems
+Requesters have a poor experience when they receive no acknowledgement or outcome.
+Service quality varies between units because there is no common procedure.
+Table 8. Summary of PIECES analysis
+Dimension
+Description
+Key bottlenecks in the existing process
+Performance
+Speed and throughput of handling requests
+Unowned requests wait; progress is not visible.
+Information
+Quality and availability of data
+Incomplete and duplicate reports; no shared history.
+Economics
+Cost and effort
+Repeated enquiries and manual summaries consume staff time.
+Control / Security
+Access control and accountability
+No role-based access; no audit trail.
+Efficiency
+Use of effort and resources
+Repeated re-explaining; no single work queue.
+Service
+Quality of service to users
+No acknowledgement, reference or outcome notice.
+2.13 Proposed Solution
+The proposed solution is a web-based service request portal that replaces informal reporting with one validated record and a defined workflow, as described below.
+2.13.1 Assessment and Planning
+Assess the current reporting practice and identify pain points through the evidence plan in Appendix D.3.
+Define goals, scope and roles (Sections 1.8, 1.9 and 2.3).
+Agree the plan with the instructor and stakeholder representatives.
+2.13.2 System Selection and Development
+Build a custom, bounded system rather than adopt a general maintenance product, because the scope is a five-category university workflow.
+Follow the incremental plan in Section 7.1 with the technology decisions in Appendix D.7.
+2.13.3 Data Setup and System Configuration
+Load the service categories, responsible teams and campus location list.
+Create accounts and assign roles under the access matrix in Section 9.4.
+Use sanitized sample data for demonstration unless the university authorizes real records.
+2.13.4 Testing, Training and Rollout
+Test by increment, then run user acceptance scenarios (Chapter Six).
+Provide role-based guides and short orientation sessions.
+Start with a pilot group before wider use.
+2.13.5 Monitoring and Optimization
+Monitor usage, response and resolution measures through the reporting module.
+Collect user feedback and refine categories, priorities and notifications.
+Keep security patches, backups and access reviews current.
+2.14 Requirement Groups by Module
+The functional and nonfunctional requirements in Sections 4 and 5 are grouped by module below so that each module can be built and verified as an increment.
+Table 9. Requirement groups by module
+Module
+Functional requirements
+Related nonfunctional / rules
+Account and Access
+FR-01, FR-02, FR-23, FR-24
+NFR-01, NFR-02, NFR-16; BR-02, BR-10
+Request Management
+FR-03 to FR-08, FR-32
+NFR-04, NFR-06; BR-01, BR-04
+Review and Assignment
+FR-09, FR-12 to FR-14
+NFR-12; BR-04, BR-06
+Service Work
+FR-15 to FR-18, FR-27
+NFR-04, NFR-12; BR-05, BR-07
+Notification and Notice
+FR-10, FR-29
+BR-11
+Feedback and Reporting
+FR-11, FR-20, FR-21, FR-25, FR-26, FR-30
+NFR-05, NFR-13; BR-08, BR-09
+Administration
+FR-19, FR-22, FR-28, FR-31
+NFR-03, NFR-12; BR-03, BR-12
+Cross-cutting quality
+—
+NFR-05 to NFR-11, NFR-14, NFR-15, NFR-17 to NFR-19
+3. External Interface Requirements
+3.1 User Interfaces
+Table 10. User interface summary
+Interface
+Proposed controls and information
+Sign-in
+Institution-approved login fields, sign-in result, and sign-out action.
+Requester portal
+Campus Services Portal identity; new request form; five categories; campus location; history; status timeline; notifications; feedback.
+Coordinator dashboard
+Searchable/filterable queue, category/status/priority/assignment, requester contact details as authorized, and assignment/review actions.
+Technician workspace
+Assigned requests, location, issue details, allowed attachments, progress notes, status update, support/escalation, and resolution entry.
+Supervisor and management views
+Queue exceptions, team load, aging requests, service/category summaries, trends, and authorized reports.
+Administration
+Account activation/deactivation, role assignment, category administration, and controlled configuration.
+The seven prototype screens that realize these interfaces, with the function of every element, are specified in Section 9.8 (Figures 11–17).
+The interface should be responsive and use clear labels, readable status names, confirmation for consequential actions, and field-level validation. The existing design uses the Injibara University seal and campus imagery; visual details should remain subordinate to readable content.
+3.2 Hardware Interfaces
+No dedicated hardware interface is required in the proposed first release. The system is intended for standard university desktops, laptops, and mobile devices with a web browser. Printers, scanners, building sensors, and maintenance equipment integrations are not assumed.
+3.3 Software Interfaces
+The application requires a web browser, an application service, and a persistent database. Exact products and versions are TBD. University single sign-on, email/SMS, maps, and other campus systems are optional future integrations and are not part of the baseline.
+3.4 Communications Interfaces
+Use HTTPS for network communication. Requests and status updates may be delivered in-app. Email/SMS transport, message templates, sender identity, and delivery guarantees require separate approval.
+3.5 File / Evidence Interface
+Request evidence may include a photo or document only after stakeholders approve allowed media types, maximum size, malware handling, storage location, retention, and role-based access. An attachment must not be exposed through a public, guessable URL.
+4. System Features and Functional Requirements
+The requirements below translate the stakeholder-approved baseline into verifiable system behavior. Must / Should priorities are approved in the project decision records. “Requester” means an authenticated student, instructor, or administrative staff member.
+Table 11. Functional requirements
+ID / feature
+Requirement
+Priority
+Verification
+FR-01 Account access
+The system shall authenticate registered users and provide sign-in and sign-out functions.
+Must
+Authentication and session tests.
+FR-02 Role-based access
+The system shall authorize each protected action using the user's active role and shall deny access when the role lacks permission.
+Must
+Role-permission test matrix.
+FR-03 Submit request
+The system shall allow an authenticated student, instructor, or administrative staff member to submit a campus service request.
+Must
+Submit as each requester role.
+FR-04 Select category
+The system shall let a requester choose one active service category from Electrical Services, Water Supply, Dormitory Services, Internet / Network Services, or Laboratory / Classroom Services.
+Must
+Category list and submission tests.
+FR-05 Request details
+The system shall capture a request title, problem description, campus location, priority, and optional supporting image or document, subject to approved upload limits.
+Must
+Field and attachment tests.
+FR-06 Validate and reference
+The system shall validate required fields before saving and assign each saved request a unique reference number and initial Submitted status.
+Must
+Valid, invalid, and uniqueness tests.
+FR-07 Requester history
+The system shall allow a requester to view their own submitted requests and their current status, subject to identity and access controls.
+Must
+Ownership and access-control tests.
+FR-08 Track status
+The system shall display the latest status, reference number, and dated status history to the requester and authorized staff.
+Must
+Status history acceptance test.
+FR-09 Clarification
+The system shall allow authorized staff to ask for missing information and allow the requester to submit a response linked to the same request.
+Should
+Clarification workflow test.
+FR-10 Notifications
+The system shall create an in-application notification when a request is assigned or its status changes; external email/SMS delivery is not assumed.
+Should
+Notification trigger tests.
+FR-11 Feedback
+The system shall allow the requester to submit optional feedback after a request is resolved or closed, according to the approved policy.
+Should
+Feedback availability and ownership tests.
+FR-12 Coordinator queue
+The system shall provide coordinators with a queue to search and filter requests by reference, category, status, date, priority, and assignment.
+Must
+Search/filter test cases.
+FR-13 Review and classify
+The system shall allow a coordinator to review details, set or adjust priority, and record a reason when a submitted priority is changed.
+Must
+Review and audit tests.
+FR-14 Assign work
+The system shall allow an authorized coordinator to assign or reassign a request to an eligible service team or technician and record who made the assignment and when.
+Must
+Assignment permission and history tests.
+FR-15 Technician work queue
+The system shall show a technician the requests assigned to that technician and the details needed to investigate and perform the service.
+Must
+Assigned-only visibility test.
+FR-16 Progress and resolution
+The system shall allow assigned service personnel to record work progress, notes, and resolution details and to request supervisor support when blocked.
+Must
+Progress, resolution, and escalation tests.
+FR-17 Status lifecycle
+The system shall support the proposed statuses Submitted, Under Review, Awaiting Information, Assigned, In Progress, Escalated, Resolved, Closed, Reopened, and Rejected, with approved role-based transitions.
+Must
+Transition table tests after validation.
+FR-18 Audit history
+The system shall preserve the actor, time, prior value, new value, and optional note for status changes and assignment changes.
+Must
+Audit record inspection.
+FR-19 Administration
+The system shall allow authorized administrators to create, view, update, and deactivate user accounts, assign approved roles, and maintain active service categories.
+Must
+Admin role and CRUD tests.
+FR-20 Operational reports
+The system shall provide authorized users with summaries of request totals by category, status, date range, priority, team, and resolution time where the underlying data exists.
+Should
+Reconcile report totals to requests.
+FR-21 Management view
+The system shall provide management with read-only service performance and recurring-issue summaries within its approved access scope.
+Should
+Role access and report reconciliation.
+FR-22 Record retention
+The system shall support an approved retention and archival policy without silently deleting records needed for operational audit.
+Should
+Archive/retention policy review and test.
+FR-23 Portal selection
+The system shall offer Student, Staff and Admin portal choices on the sign-in screen, shall open only the workspace permitted for the authenticated account, and shall not let the chosen portal change the account’s assigned permissions.
+Must
+Sign-in tests for each portal choice, including mismatched roles.
+FR-24 Credential recovery and profile
+The system shall let a user request a password reset, show or hide the typed password on the sign-in form, and maintain their own contact details and password.
+Should
+Password-reset, visibility toggle and profile-update tests.
+FR-25 Role dashboards
+The system shall show each role a landing dashboard of summary counters and a work list limited to that role (requester: total, active, completed; coordinator: all, awaiting review, active work; technician: assigned, in progress, ready to close; supervisor: total, active, escalated; administrator: staff roles, service areas, access policy).
+Must
+Counter-to-list reconciliation per role.
+FR-26 Supervisor performance view
+The system shall show supervisors requests by service area, open requests and a follow-up indicator (for example On track, Review, Closed) per service team, and a notice of requests escalated for supervisor review.
+Should
+Report reconciliation and escalation display tests.
+FR-27 Technician work update
+The system shall let an assigned technician select an assigned request, choose an allowed progress status, enter a work log and save the update as one recorded action.
+Must
+Work-update, transition and history tests.
+FR-28 Role and access management view
+The system shall list staff roles with their portal access and permission summary and the active service areas, and shall record every access change for audit.
+Must
+Admin view and audit-record tests.
+FR-29 Service notices
+The system shall let authorized staff publish campus service notices (for example planned maintenance) with title, description, posting date and expiry date, and shall show active notices to signed-in users.
+Should
+Publish, expiry and visibility tests.
+FR-30 Report export
+The system shall let authorized users export permitted summaries in PDF and spreadsheet formats.
+Should
+Export-to-screen total comparison.
+FR-31 Activity log review
+The system shall let authorized administrators review recorded user and administrative activities filtered by actor, date and record type.
+Should
+Audit-log access and filter tests.
+FR-32 Requester search
+The system shall let a requester search and filter their own request history by reference, status and category.
+Should
+Own-history search tests.
+4.1 Request Status Model
+Table 12. Request status model
+Status
+Proposed meaning / entry rule
+Submitted
+A valid request is saved and awaiting review.
+Under Review
+A coordinator is checking details and routing.
+Awaiting Information
+The requester must provide clarification before review continues.
+Assigned
+A service team or technician has accepted responsibility.
+In Progress
+Work has started and progress may be recorded.
+Escalated
+A supervisor or additional support is needed.
+Resolved
+The responsible staff member has recorded the work outcome.
+Closed
+An authorized closure/verification action is complete.
+Reopened
+The issue persists or recurs and returns to active handling.
+Rejected
+An authorized reviewer records that the request is not actionable under approved policy.
+Allowed transitions, rejection grounds, closure confirmation, and escalation permissions must be confirmed. The status diagram is a design proposal, not an approved university service policy.
+4.2 Use Case Summaries
+Table 13. Use case summaries
+Use case
+Primary actor
+Outcome
+UC-01 Submit and track request
+Requester
+A validated request receives a unique reference and can be tracked by its submitter.
+UC-02 Review and assign request
+Request Coordinator
+A request is checked, clarified if needed, prioritized, and routed to a responsible service team.
+UC-03 Perform and record service work
+Service Technician
+Assigned work progresses through recorded updates to a resolution or escalation.
+UC-04 Administer access and service categories
+System Administrator
+Accounts, roles, and active service-category records are maintained under approval.
+UC-05 Review service performance
+Service Supervisor / Management
+Authorized users review request summaries and recurring service patterns.
+4.3 Detailed Use Case UC-01 — Submit a Request
+Table 14. UC-01 Submit a Request
+Field
+Specification
+Goal
+Report a campus facility/service issue and obtain a trackable reference.
+Primary actor
+Student, instructor, or administrative staff requester.
+Preconditions
+User is authenticated; active service categories and campus locations are available.
+Trigger
+Requester chooses “Submit a Request.”
+Main flow
+1. Requester selects one of the five categories. 2. Enters title, description, campus location, and priority; may attach evidence. 3. System validates fields. 4. System saves the request as Submitted with a unique reference and time. 5. System displays confirmation and makes the request available in the requester’s history.
+Alternate flows
+Missing/invalid data: show field-level errors and save nothing. Attachment rejected: explain the allowed limits and retain the other valid fields. Clarification later requested: set Awaiting Information and notify the requester.
+Postconditions
+A valid request and initial history event exist; only authorized users can access it.
+Open decisions
+Login/identity method, priority scale, category rules, campus-location catalog, evidence policy, and notification channel.
+4.4 Detailed Use Case UC-02 — Review and Assign
+Table 15. UC-02 Review and Assign
+Field
+Specification
+Goal
+Route an actionable request to the team responsible for the service area.
+Primary actor
+Request Coordinator.
+Preconditions
+Coordinator is authorized; request is submitted and available in the queue.
+Main flow
+1. Coordinator opens a request. 2. Reviews category, location, description, priority, and evidence. 3. Requests clarification if required or records a priority correction and reason. 4. Selects an eligible service team/technician. 5. System records assignment actor/time and changes status to Assigned. 6. System creates an in-app update for the requester and assignee.
+Alternate flows
+No eligible team: keep request in a visible unassigned state and notify coordinator. Urgent or blocked case: escalate to supervisor. Invalid transition: reject and explain.
+Postconditions
+Assignment and status history are auditable.
+Open decisions
+Team mapping per category, coordinator staffing, assignment acceptance, urgency rules, and escalation thresholds.
+4.5 Detailed Use Case UC-03 — Record Work and Resolution
+Table 16. UC-03 Record Work and Resolution
+Field
+Specification
+Goal
+Keep the requester and service team informed while work is handled.
+Primary actor
+Assigned Service Technician.
+Preconditions
+Technician is authenticated and assigned to the request.
+Main flow
+1. Technician opens assigned work. 2. Inspects request details and allowed evidence. 3. Records work progress and any support needed. 4. Updates status to In Progress or Escalated under approved transitions. 5. Records resolution details when work is complete. 6. System records actor/time, updates history, and notifies authorized users.
+Alternate flows
+Request details insufficient: ask for clarification through coordinator/requester flow. Work blocked: escalate. Issue persists: remain active or reopen under supervisor policy.
+Postconditions
+Progress/resolution is retained in request history; the request remains Resolved until an authorized close action.
+Open decisions
+Whether requester confirmation is required, resolution evidence, target response/resolution times, and who may close/reopen.
+4.6 Actors of the System
+Table 17. Actors of INU CampServe
+Actor
+Type
+Interaction with INU CampServe
+Student
+Primary
+Signs in, submits requests, tracks status, answers clarification, gives feedback.
+Instructor / Academic Staff
+Primary
+Same requester functions for academic spaces and work areas.
+Administrative Staff
+Primary
+Same requester functions for offices and administrative spaces.
+Request Coordinator
+Primary
+Reviews, prioritizes, clarifies and assigns requests; publishes service notices.
+Service Technician
+Primary
+Views assigned work, records work updates, escalates and resolves.
+Service Supervisor
+Primary
+Monitors teams, handles escalations, verifies closure, reviews performance.
+System Administrator
+Primary
+Manages accounts, roles, categories, configuration and audit review.
+University Management
+Primary
+Reads authorized summaries and recurring-issue information.
+Notification component
+Secondary (system)
+Creates and stores in-application notifications on assignment and status events.
+University identity / email / SMS services
+Secondary (future)
+Not part of the first release; optional later integrations (Section 3.3).
+4.7 Module Use Case Catalogue
+UC-01 to UC-05 above are the primary use cases. The catalogue below lists the supporting use cases by module so that every screen function in Section 9.8 has a use case.
+Table 18. Module use case catalogue
+ID
+Use case
+Primary actor
+Description
+UC-06
+Sign in
+All registered users
+Choose Student, Staff or Admin portal, enter university ID or email and password; the system authenticates and opens the workspace permitted for the role.
+UC-07
+Recover password and manage profile
+Any user
+Request a reset through “Forgot password?”; maintain own contact details and password.
+UC-08
+Sign out
+Any user
+End the session securely.
+UC-09
+Track request status
+Requester
+Open own request list, see reference, status and dated history; search own history.
+UC-10
+Respond to clarification
+Requester
+Provide the information requested; response is linked to the same request.
+UC-11
+Submit feedback
+Requester
+Rate or comment after a request is Resolved or Closed, where policy allows.
+UC-12
+Search and filter queue
+Request Coordinator
+Find requests by reference, service area, status, priority, date and assignment.
+UC-13
+Review and prioritize request
+Request Coordinator
+Check details, adjust priority and record the reason.
+UC-14
+Request clarification
+Request Coordinator
+Ask the requester for missing information; status becomes Awaiting Information.
+UC-15
+Assign or reassign request
+Request Coordinator
+Select the eligible team or technician; actor and time are recorded.
+UC-16
+View assigned work
+Service Technician
+See only the requests assigned to the technician.
+UC-17
+Record work update
+Service Technician
+Choose an allowed progress status, enter the work log and save.
+UC-18
+Escalate blocked request
+Technician / Coordinator
+Request supervisor support; status becomes Escalated.
+UC-19
+Resolve request
+Service Technician
+Record the work outcome; status becomes Resolved.
+UC-20
+Verify, close or reopen
+Supervisor / authorized staff
+Confirm the outcome and close, or reopen if the issue persists.
+UC-21
+Receive notification
+Requester and staff
+Open in-application notifications linked to a request.
+UC-22
+Publish service notice
+Authorized staff
+Create a notice with expiry date for campus users.
+UC-23
+View service notice
+Signed-in users
+Read active service notices.
+UC-24
+Manage user accounts
+System Administrator
+Create, update, activate and deactivate accounts.
+UC-25
+Manage roles and permissions
+System Administrator
+Assign approved roles; changes are audited.
+UC-26
+Manage service categories
+System Administrator
+Maintain the active category list and responsible team mapping.
+UC-27
+Review audit log
+System Administrator
+View recorded activities filtered by actor, date and record type.
+UC-28
+View service performance dashboard
+Service Supervisor
+See totals, requests by service area, team workload and escalations.
+UC-29
+View management summary
+University Management
+Read authorized, read-only summaries and recurring issues.
+UC-30
+Export report
+Supervisor / Management
+Export permitted summaries as PDF or spreadsheet.
+5. Other Nonfunctional Requirements
+Nonfunctional requirements define approved quality and operating constraints. Measurable targets are part of the validated design baseline; operational monitoring will confirm performance after implementation.
+Table 19. Nonfunctional requirements
+ID / area
+Requirement
+Verification
+NFR-01 Security
+The system shall protect authenticated sessions and credentials; passwords, if locally stored, shall be stored using a current salted password-hashing method.
+Security review and credential storage inspection.
+NFR-02 Authorization
+The system shall enforce role permissions and request ownership on the server for every protected read or write.
+Negative tests for direct URL/API access.
+NFR-03 Privacy
+The system shall limit personal and request data to the requester and staff roles that require it to perform their duties.
+Cross-user and role-based privacy tests.
+NFR-04 Integrity
+The system shall save each request and its history consistently and shall not leave a partial record after a failed transaction.
+Failure/retry and data-integrity checks.
+NFR-05 Performance
+Approved target: 95% of ordinary reads and writes complete within 3 seconds under 50 concurrent users, excluding network outage and large uploads.
+Load test against agreed hosting; target not yet approved.
+NFR-06 Usability
+The interface shall label required fields, provide understandable validation feedback, and preserve valid entered information after a correctable error.
+Task-based usability review.
+NFR-07 Accessibility
+The interface should target WCAG 2.1 AA practices for keyboard operation, labels, contrast, focus indication, and text alternatives, subject to instructor and university approval.
+Accessibility review with agreed checklist.
+NFR-08 Compatibility
+The application shall support the browser and device matrix approved for the project, including a responsive layout for commonly used desktop and mobile screens.
+Browser/device test against the approved browser/device matrix.
+NFR-09 Availability
+Required operating hours and acceptable downtime shall be agreed before deployment; no availability percentage is claimed in this draft.
+Review the approved operations target.
+NFR-10 Recovery
+Backup frequency, retention, recovery time objective, and recovery point objective shall be agreed and documented before operational use.
+Restore exercise against approved targets.
+NFR-11 Maintainability
+The design shall separate presentation, request workflow, access control, reporting, and persistence responsibilities to reduce duplicated rules.
+Architecture and code review.
+NFR-12 Auditability
+The system shall record time and actor for material workflow changes and shall prevent ordinary users from editing audit history.
+Audit-history permission tests.
+NFR-13 Scalability
+The data model shall allow additional campus buildings, service teams, users, and requests without changing the request ownership and audit model.
+Design review and representative data-volume test.
+NFR-14 Localization
+The interface shall be provided in English; Amharic support shall be provided if approved under the language decision (DEC-15), without changing the data model.
+Review of approved language decision; label and layout checks.
+NFR-15 Display modes
+The interface should remain readable with light and dark backgrounds and should allow larger text where needed.
+Display and contrast review.
+NFR-16 Web security controls
+The system shall use token- or session-based authentication, shall limit repeated failed sign-in attempts, and shall prevent SQL injection, cross-site scripting and cross-site request forgery, using secure HTTP headers.
+Security tests and code review.
+NFR-17 Portability
+The system should run in current Chrome, Firefox and Edge browsers, on a Linux or Windows server, and be capable of later migration to cloud hosting.
+Browser and deployment checks.
+NFR-18 Navigation
+The interface shall provide clear navigation (role header, menus, action buttons and, where pages are nested, breadcrumbs) and shall identify the active portal.
+Task-based usability review.
+NFR-19 Technical documentation
+The project shall document the API, database schema and deployment steps for the development and maintenance team.
+Document review before release.
+5.1 Safety and Service Boundaries
+INU CampServe records and routes reports; it does not replace emergency services, campus safety procedures, or urgent human reporting. Stakeholders must approve an urgent/safety notice and escalation route before operational use. The system must not imply that a submitted request has been seen or resolved until an authorized staff update confirms it.
+5.2 Legal, Ethical, and Privacy Considerations
+Collect only information needed to route, investigate, and communicate about a request.
+Restrict student/staff identity and request evidence to users whose role requires access.
+Approve a privacy notice, access policy, retention period, and incident process before real personal data is used.
+Use sanitized sample data for demonstrations unless the university authorizes real records.
+6. Other Requirements and Business Rules
+6.1 Proposed Business Rules
+Table 20. Business rules
+ID
+Rule
+BR-01
+Every saved request receives a unique reference that is not reassigned to another request.
+BR-02
+A requester sees their own requests only; staff access is limited to assigned duties and approved oversight.
+BR-03
+The initial active category list contains the five categories named in this SRS; any changes require authorized administration.
+BR-04
+Priority may be set by the requester and reviewed by a coordinator; a change records actor, time, and reason.
+BR-05
+Every status and assignment change creates a history record; prior history is not silently overwritten.
+BR-06
+A technician may update work progress for assigned requests; reassignment and closure permissions follow approved roles.
+BR-07
+Resolved and Closed are distinct states; closure and requester verification policy are TBD.
+BR-08
+A management report is read-only and must not reveal request-level personal data beyond approved access.
+BR-09
+No service-time promise is shown unless the responsible department approves a service target.
+BR-10
+Access to a workspace is determined by the role assigned to the authenticated account, not by the portal choice made at sign-in.
+BR-11
+A service notice is shown only between its posting date and its expiry date.
+BR-12
+Every change to an account, role or service category is recorded with actor, time, prior value and new value.
+6.2 Logical Database Requirements
+Table 21. Logical database entities
+Entity
+Key data and relationships
+User / Role
+User ID, institutional identifier, display name, contact/login, active flag, assigned role(s); exact identity integration TBD.
+ServiceCategory
+Category ID, name, description, active flag, responsible department/team mapping.
+ServiceRequest
+Request ID/reference, submitter, category, title, description, location, priority, status, created/updated times, optional assignment.
+Assignment
+Request, team/technician, assigned by, assignment time, acceptance/reassignment history.
+StatusHistory
+Request, from/to status, actor, event time, note; append-only in normal application use.
+Attachment
+Request, file metadata, uploader, storage reference, size/type, upload time; optional and subject to policy.
+Notification
+Recipient, request, event, created/read timestamps, channel; in-app channel proposed for first release.
+Feedback
+Request, requester, rating/comment, time; optional and only after an allowed terminal outcome.
+WorkUpdate
+Request, technician, progress status, work log, event time; linked to a StatusHistory event.
+ServiceNotice
+Notice ID, title, description, posted by, posting date, expiry date.
+AuditLog
+Actor, action, record type, prior and new value, event time; append-only in normal use.
+CampusLocation
+Location ID, building, room or area, active flag; supports consistent location naming.
+6.3 Data Quality and Retention
+IDs should be stable internal keys; display references must be unique. Timestamps should be stored consistently and displayed in the university-approved local time zone. Required campus location structure, category ownership, privacy classification, data retention, archival, backup, and deletion policies are TBD.
+Chapter Three
+Project Methodology and Stages
+The project follows the course lifecycle through system analysis and design. Group 6 confirms that the required planning, field evidence, stakeholder validation, and design phases are complete as of 10 December 2026. Implementation, software testing, and deployment remain subsequent stages.
+Table 22. Course project stages and CampServe status
+Course project stage
+Required activity and output
+INU CampServe evidence and status
+Stage 1: Problem Identification and Data Gathering
+Identify the campus service problem and target users. Gather evidence through interviews, surveys, authorized observation, and permitted records; analyze findings and justify the solution.
+Completed: campus problem, users, and field findings validated by Group 6 on 10 December 2026.
+Stage 2: Requirements Analysis
+Define scope, stakeholders and roles; document functional and nonfunctional requirements; prepare user stories, acceptance criteria, and a prioritized backlog.
+Completed: requirements, user stories, acceptance criteria, scope, and workflow validated and approved by Group 6 on 10 December 2026.
+Stage 3: Project Planning
+Define responsibilities, task board, schedule, work breakdown, risks, milestones, and communication procedures.
+Completed: responsibilities, owners, dates, milestones, risk controls, and team plan confirmed by Group 6 on 10 December 2026.
+Stage 4: System Analysis and Design
+Design architecture, relevant UML models, database structures and relationships, interface wireframes or prototype, and important design decisions.
+Completed: analysis and design artifacts are included; eight source Draw.io diagrams and prototype reflect the approved Injibara University scope as confirmed by Group 6 on 10 December 2026.
+Stage 5: Implementation and Collaboration
+Build the approved application using shared version control, branches, meaningful commits, reviews, and maintained project tracking.
+A client-side React/Vite prototype exists with sample data and local state. A backend-enabled service, persistent database, shared repository history, branches, and code-review evidence are not established by this SRS.
+Stage 6: Testing and Quality Assurance
+Prepare test plans and cases; conduct unit, integration, system, usability, security, and performance checks; record and retest defects.
+Future work. Requirement verification methods are specified, but no test execution or results are claimed.
+Stage 7: Build Automation and Deployment
+Configure automated checks, deployment, and release verification; document the environment and deployment steps.
+Future work. CI configuration, hosting, deployment, and deployment verification are not claimed.
+Stage 8: Maintenance and Final Presentation
+Track improvements, prepare maintenance recommendations, demonstrate the working system, explain tools and workflow, and submit evidence.
+Future work. Service ownership, maintenance process, final demonstration, and presentation evidence remain open.
+7.1 Proposed Increment Plan
+Table 23. Proposed increment plan
+Increment
+Candidate outcome
+Exit evidence
+A. Request intake
+Sign-in, request form, category/location, unique reference, requester history.
+Requester and coordinator approve required fields and category/location list.
+B. Review and assignment
+Queue, clarification, priority review, assignment, status history, in-app updates.
+Coordinator and technician scenarios pass role and workflow tests.
+C. Service handling
+Assigned work queue, work log, escalation, resolution, closure/reopen policy.
+Service team approves status transitions and resolution records.
+D. Administration and reporting
+Accounts/roles/categories and management summaries.
+Admin and management approve access, filters, and report definitions.
+7.2 Team Coordination
+The six named students form Group 6. Named work-package owners, milestone dates, and contributions were finalized and are maintained in the approved team plan and task board.
+7.3 Development Model: Incremental SDLC
+INU CampServe follows the Incremental SDLC model. The system is divided into functional modules; each increment passes through requirement analysis, system design, implementation, testing and deployment, and adds capability to the previous increment until the full system is complete. This combines the documentation strength of a plan-driven approach with controlled, modular delivery. The increments are listed in Section 7.1.
+7.3.1 Requirement Elicitation Techniques
+Interviews: with students, staff, coordinators, technicians, supervisors, administrators and management about current reporting practice, needed fields, updates and reports.
+Questionnaires: short university-approved surveys of requester needs.
+Observation: permitted observation of how reports are received, routed and handled.
+Review of permitted records: anonymized forms, logs and handoff records.
+Scenario walkthroughs and brainstorming: group sessions to test the workflow and prioritize features.
+7.3.2 Phases of Each Increment
+Table 24. Phases of the incremental SDLC
+Phase
+Activities
+Output
+A. Requirement gathering and analysis
+Elicit needs, define roles, scope, user stories and acceptance criteria.
+Requirements baseline (Sections 4–6, D.4).
+B. System design
+Architecture, UML models, data model, access rules and interface design.
+Design baseline (Chapter Four, Figures 1–19).
+C. Implementation
+Build the increment with shared version control, branches and reviews.
+Working increment (future stage).
+D. Testing
+Unit, integration, system, usability, security and acceptance tests per increment.
+Test results and defect log (future stage).
+E. Deployment
+Release to the approved environment and verify.
+Deployed increment (future stage).
+F. Maintenance and improvement
+Collect feedback, fix defects and plan enhancements.
+Maintenance plan (future stage).
+7.3.3 Why the Incremental Model Was Chosen
+Clear documentation: requirements and design are recorded before building.
+Modular development: request intake, assignment, service work and reporting can be built and tested in turn.
+Fixed scope: the five categories and eight user classes bound the work.
+Complexity reduction: each increment is small enough for a six-member student team.
+7.4 Team Composition
+Table 25. Team composition
+No.
+Name (ID)
+Role
+Activities
+1
+SHIBABAW KELE (INU1700881)
+Project coordinator
+Plans meetings, tracks decisions and milestones, and keeps stakeholder contact.
+2
+TUT MACHAR (INU1700985)
+Requirements lead
+Maintains the SRS, user stories, priorities and traceability.
+3
+HAILEMICHAEL BELAY (INU1700606)
+Data lead
+Designs the data model, entity definitions, integrity and privacy rules.
+4
+DAWIT TEREFE (INU1701873)
+Workflow and model lead
+Produces use case, activity, sequence, state and architecture views.
+5
+SEBELEWORK MULUNEH (INU1700853)
+UX lead
+Designs requester and staff screens and reviews accessibility and responsiveness.
+6
+FIKIRTE YENEW (INU1700525)
+Planning and quality lead
+Maintains schedule, backlog, risks and the validation checklist.
+7.5 Communication Plan
+Table 26. Communication plan
+No.
+Communication type
+Mode
+Frequency (proposed)
+Platform
+Purpose
+1
+Virtual meeting
+Online video call
+As needed (typically weekly)
+Microsoft Teams or Google Meet
+Review progress and tasks; handle urgent updates.
+2
+Physical meeting
+In person
+Weekly
+Campus study space
+Design walkthroughs, task assignment and review.
+3
+Instant communication
+Group chat
+Daily as needed
+Agreed group channel
+Quick questions, file sharing and minor issues.
+4
+Task tracking
+Task board
+Continuous
+GitHub Projects or instructor-approved board
+Assign, track and review work items.
+System Analysis
+8.1 Problem Context and Current-System Analysis
+Group 6 completed campus field investigation and stakeholder validation for Injibara University. The approved findings establish the campus service-request problem, current reporting context, user needs, constraints, and first-release scope; supporting evidence and participant-role codes are retained in project records.
+8.1.1 Evidence to Collect
+Table 27. Evidence to collect by stakeholder
+Stakeholder / activity
+Evidence
+Analysis output
+Students and university staff
+Request channels, required fields, location naming, updates, access, and feedback expectations.
+Validated requester journey and request form.
+Service coordinators
+Review, classification, assignment, urgency, clarification, and escalation decisions.
+Approved routing rules and status transitions.
+Technicians and supervisors
+Assignment acceptance, progress, access to evidence, resolution, verification, and blockers.
+Validated service-work lifecycle.
+Administrators
+Account lifecycle, role changes, category ownership, and support process.
+Approved role and administration model.
+Management
+Report measures, filters, frequency, and decision uses.
+Report definitions and data access policy.
+Permitted records and observation
+Anonymized forms/logs, handoffs, timestamps, exception cases.
+Evidence-backed as-is diagram and baseline measures.
+8.2 Proposed To-Be Workflow
+Requester authenticates and submits a request in one of the five categories with a campus location and issue description.
+System validates fields, stores the record, assigns a reference, records the initial status, and confirms submission.
+Coordinator reviews the request, requests clarification if needed, confirms priority and responsible team, and assigns work.
+Assigned technician reviews the issue, records progress, escalates blockers, and documents the work outcome.
+The requester receives permitted in-app updates and may track status and later provide feedback.
+Authorized staff close or reopen the request according to a university-approved verification rule.
+Supervisors and management review role-appropriate queue and service summaries.
+8.3 Actor and Use Case Model
+Direct actors and their responsibilities are captured in six role-specific use-case views. Student, Instructor / Academic Staff, and Administrative Staff inherit the common Service Requester functions; Request Coordinator, Service Technician, Service Supervisor, System Administrator, and University Management each connect to their approved use cases. The model also shows Select Service Category as included and optional evidence attachment as an extension.
+8.4 Analysis Models
+Activity model: validated submission, field validation, coordination, assignment, service work, escalation, resolution, and authorized closure.
+Sequence models: validated request submission and confirmation, followed by review, assignment, work progress, resolution, closure, and requester notification.
+State model: approved lifecycle from Submitted through Closed, with Awaiting Information, Escalated, and Reopened paths.
+The supplied duplicate has been replaced with a two-view conceptual class model: core request entities and workflow / audit entities.
+8.5 Class-Level Analysis
+The analysis-level class model identifies the conceptual classes, their key attributes and their relationships. It describes what the system must know, not how it is implemented. The two conceptual class diagrams are Figures 6 and 7 in Section 9.7.5.
+8.5.1 Core Classes
+Table 28. Core analysis classes and attributes
+Class
+Key attributes
+User
+UserID, UniversityID, FullName, Email, PasswordHash, AccountStatus
+Role
+RoleID, RoleName, PortalAccess, PermissionSummary
+ServiceCategory
+CategoryID, Name, Description, IsActive
+ServiceTeam
+TeamID, Name, CategoryID
+CampusLocation
+LocationID, Building, RoomOrArea, IsActive
+ServiceRequest
+RequestID, ReferenceNo, Title, Description, Priority, Status, CreatedAt, UpdatedAt
+Assignment
+AssignmentID, AssignedBy, AssignedTo, AssignedAt
+WorkUpdate
+UpdateID, ProgressStatus, WorkLog, CreatedAt
+StatusHistory
+HistoryID, FromStatus, ToStatus, Actor, EventTime, Note
+Attachment
+AttachmentID, FileName, FileType, FileSize, StorageRef, UploadedAt
+Notification
+NotificationID, Message, Type, CreatedAt, ReadStatus
+ServiceNotice
+NoticeID, Title, Description, PostedDate, ExpiryDate
+Feedback
+FeedbackID, Rating, Comment, SubmittedAt
+AuditLog
+AuditID, Actor, Action, RecordType, PriorValue, NewValue, EventTime
+8.5.2 Relationships Among Classes
+A User has one or more Roles; a Role applies to many Users.
+A requester User submits many ServiceRequests; each ServiceRequest belongs to one requester.
+Each ServiceRequest belongs to one ServiceCategory and one CampusLocation.
+A ServiceCategory is handled by one or more ServiceTeams.
+A ServiceRequest has zero or more Assignments over time; each Assignment is made by a coordinator and given to a team or technician.
+A ServiceRequest has many WorkUpdates and many StatusHistory entries.
+A ServiceRequest may have zero or more Attachments and at most one Feedback.
+A Notification is addressed to one User and refers to one ServiceRequest.
+A ServiceNotice is published by an authorized User and viewed by many Users.
+AuditLog entries are created for administrative and workflow changes and are not editable by ordinary users.
+8.6 CRC Classes and Responsibilities
+Table 29. CRC cards for the main classes
+Class
+Responsibilities
+Collaborators
+User / Role
+Identify the person; hold the role that determines permissions; state whether the account is active.
+AccessPolicy, AuditLog
+ServiceRequest
+Hold request details; keep current status and priority; provide a unique reference.
+ServiceCategory, CampusLocation, StatusHistory, Assignment
+Assignment
+Record which team or technician is responsible, who assigned and when.
+ServiceRequest, ServiceTeam, User
+WorkUpdate
+Record progress status and work log for an assigned request.
+ServiceRequest, StatusHistory
+StatusHistory
+Keep an append-only record of status changes with actor and time.
+ServiceRequest, User
+Notification
+Inform a user of an assignment or status change; track read state.
+User, ServiceRequest
+ServiceNotice
+Hold a campus service announcement and its expiry date.
+User
+AuditLog
+Record administrative and access changes for later review.
+User, Role, ServiceCategory
+ReportService
+Calculate permitted summaries and exports from request data.
+ServiceRequest, AccessPolicy
+Chapter Four
+System Design
+This section documents the approved system design. It distinguishes evidenced client prototype technology from the approved logical backend, data, and deployment architecture; implementation and production rollout are subsequent stages.
+9.1 Architecture
+Proposed request path: requester/staff browser → presentation interface → application services for identity, request workflow, assignment, notifications, and reporting → controlled data-access layer → relational database. Authorization and validation apply to protected reads and writes. Important request, assignment, status, and administrative changes create auditable history.
+9.2 Module Decomposition
+Table 30. Module decomposition
+Module
+Responsibility
+Main data
+Identity and access
+Authenticate users, manage roles and enforce permissions.
+User, Role, UserRole
+Request management
+Capture, validate, search, and display requests and history.
+ServiceRequest, ServiceCategory, StatusHistory
+Assignment and service workflow
+Assign work, record progress, escalate, resolve, close, or reopen.
+Assignment, WorkUpdate, StatusHistory
+Evidence and communication
+Control attachments and in-app status updates.
+Attachment, Notification
+Feedback and reporting
+Capture allowed feedback and calculate authorized summaries.
+Feedback and authorized request views
+Administration
+Maintain accounts, role assignments, active categories, and approved settings.
+User, Role, ServiceCategory, Configuration
+9.3 Data Model
+The conceptual model uses stable internal IDs, a unique human-readable request reference, explicit requester/category/assignment relationships, and append-oriented history. Attachments and feedback are optional. Category-to-team mapping and account-role cardinality require stakeholder decisions.
+9.4 Access Control Matrix
+Table 31. Access control matrix
+Action
+Student
+Instructor
+Admin Staff
+Coordinator
+Technician
+Supervisor
+Sys Admin
+Management
+Submit request
+Own / allowed
+Own / allowed
+Own / allowed
+No
+No
+No
+No
+No
+View own requests
+Yes
+Yes
+Yes
+As needed
+Assigned only
+Oversight
+Support only
+Summary
+Review / classify
+No
+No
+No
+Yes
+No
+Oversight
+No
+Summary
+Assign / reassign
+No
+No
+No
+Yes
+Support/approve
+Approve per policy
+No
+No
+Update service work
+No
+No
+No
+No
+Assigned only
+Oversight
+No
+No
+Manage users / roles
+No
+No
+No
+No
+No
+No
+Yes
+No
+Manage categories
+No
+No
+No
+No
+No
+Approve policy
+Yes
+No
+View reports
+Own data
+Own data
+Own data
+Operational
+Assigned only
+Team summary
+System health
+Authorized summary
+The access-control matrix reflects the stakeholder-approved least-privilege role permissions. Detailed server-side enforcement and access-rule testing are implementation activities.
+9.5 Interface and Screen Inventory
+Table 32. Interface and screen inventory
+Screen
+Primary user
+Main information / actions
+Sign-in
+All registered users
+Secure access and role-specific landing view.
+Submit a Request
+Requester
+Five categories, title, description, campus location, priority, optional image/document.
+My Service Requests
+Requester
+Reference, category, location, current status, latest update, history, feedback where allowed.
+Coordinator Queue
+Coordinator
+Search/filter, priority, status, aging, category, assignment, review and routing.
+Request Detail / Work Record
+Coordinator / Technician / Supervisor
+Description, permitted evidence, assignment, updates, clarification, history, resolution and escalation.
+Management Dashboard
+Supervisor / Management
+Aggregates by status/category/team/date, aging and trend measures within permissions.
+Administration
+System Administrator
+Account activation, roles, service categories and approved configuration.
+The prototype screens for the sign-in, requester, coordinator, technician, supervisor and administration rows are specified in Section 9.8. Screens not yet prototyped are listed in Section 9.8.9.
+9.6 Security and Data Integrity Design Notes
+Check request ownership and roles on the server for every read and write; hiding a button is not authorization.
+Use safe database operations and validate field lengths, category IDs, status transitions, and file metadata.
+Record important status, assignment, priority, and administrative changes with actor and time.
+Store secrets outside source control; never store plain-text passwords.
+Use database transactions so a request update and associated history event succeed or fail together.
+Apply approved file storage and access controls; do not trust the uploaded filename or client-declared media type.
+Agree on backups, restore testing, retention, and operational incident contacts before deployment.
+9.7.1 Role-specific use case views for INU CampServe.
+Figure 1. Use case model 
+9.7.2 Validated request submission, service workflow, and role responsibilities.
+Figure 2. Activity model — request intake, validation, coordination, service work, and closure.
+9.7.3 Request submission and service operations message sequences.
+Figure 3. Sequence model — request submission, validation, persistence, and in-app confirmation.
+Figure 4. Sequence model — request review, assignment, technician work, supervisor closure review, and in-app updates.
+9.7.4 Approved service request lifecycle and status transitions.
+Figure 5. State machine — approved request lifecycle with clarification, escalation, and reopening.
+9.7.5 Conceptual data model and workflow audit entities.
+Figure 6. Conceptual class model — users, requests, assignments, categories, and campus locations.
+Figure 7. Conceptual class model — work updates, status history, evidence, notifications, and feedback.
+9.7.6 Logical application components and data boundaries.
+Figure 8. Component model — role-aware services, persistence, in-app notices, and reports.
+9.7.7 Logical software packages and dependencies.
+Figure 9. Package model — presentation, application, domain, and infrastructure packages.
+9.7.8 Approved logical deployment topology.
+Figure 10. Deployment model — target university-approved web, API, database, and secure file-storage nodes.
+9.8 User Interface Design and Prototype Screens
+This section specifies the seven prototype screens of INU CampServe (reference R11, the interface collection). Each screen is shown as a figure, followed by a table that gives every visible element, the function it must perform, and the requirements it traces to. The screens are a design prototype with sample data; the behavior stated here is the requirement for the implementation. Items that the SRS requires but the prototype does not yet show are listed under each screen and consolidated in Sections 9.8.8 and 9.8.9.
+All screens share one visual identity: the Injibara University seal and campus gate image, a header that names the Campus Services Portal and the active role, summary cards, and rounded content panels in the university’s green and gold. Status is always shown as a readable word, never by color alone (NFR-07).
+Table 33. Role landing screens
+Signed-in role
+Landing screen after sign-in
+Portal choice on sign-in
+Student, Instructor / Academic Staff, Administrative Staff
+SCR-02 Student Portal
+Student
+Request Coordinator (“Service Desk Coordinator”)
+SCR-04 Service Request Workspace
+Staff
+Service Technician
+SCR-05 Assigned Work and Service Updates
+Staff
+Service Supervisor
+SCR-06 Campus Service Performance
+Staff
+University Management
+Read-only summary view (variant of SCR-06; see Section 9.8.9)
+Staff
+System Administrator
+SCR-07 Portal Configuration and Access Control
+Admin
+9.8.1 Sign-in: Campus Services Portal (SCR-01)
+Primary user: all registered users. Purpose: authenticate the user and open the workspace permitted for the account.
+Figure 11. SCR-01 — Sign-in: Campus Services Portal (interface prototype).
+Table 34. SCR-01 Sign-in: Campus Services Portal: elements and functions
+ID
+Element on screen
+Function and behavior
+Trace
+SCR-01.1
+Brand panel: university seal, “A better campus, cared for together.”
+Identifies the university and portal; reduced on narrow screens so the form stays primary.
+NFR-06, NFR-08
+SCR-01.2
+Portal selector: Student / Staff / Admin
+The user picks the entry they expect; the sign-in button label follows the choice (for example “Sign in to Student Portal”). The choice is a navigation aid only; the server grants access by the account’s assigned role and rejects a mismatch with a clear message. A notice on the form states that portal selection does not change permissions.
+FR-23, FR-02, BR-10
+SCR-01.3
+University ID or email field
+Required. Accepts a university ID (for example INU/1234/16) or an institutional email; shows a field-level message if empty or malformed.
+FR-01, NFR-06
+SCR-01.4
+Password field with show / hide icon
+Masked entry; the eye icon toggles visibility of the typed text. The password is never displayed after submission or stored in plain text.
+FR-24, NFR-01
+SCR-01.5
+“Forgot password?” link and “Need help? ICT Service Desk”
+Starts password recovery by the approved method (DEC-08); account problems are directed to the ICT Service Desk.
+FR-24
+SCR-01.6
+Sign-in button
+Validates input, authenticates, creates the session and opens the landing screen for the role. An invalid or inactive account is denied with a clear message that does not reveal which part was wrong.
+FR-01, FR-02, NFR-01
+Behavior required by this SRS but not yet shown on the screen:
+A sign-out action in every signed-in workspace (FR-01), limits on repeated failed sign-ins (NFR-16) and the password-reset screens (Section 9.8.9).
+9.8.2 Student Portal: Campus services, made easier (SCR-02)
+Primary user: student, instructor / academic staff or administrative staff (requester). Purpose: let a requester start a new request and follow all of their own requests.
+Figure 12. SCR-02 — Student Portal: Campus services, made easier (interface prototype).
+Table 35. SCR-02 Student Portal: Campus services, made easier: elements and functions
+ID
+Element on screen
+Function and behavior
+Trace
+SCR-02.1
+Header: seal, “Campus Services Portal”, pill “Student Portal”
+Names the workspace and signed-in context; the pill is the access point for profile and sign-out.
+FR-01, FR-24, NFR-18
+SCR-02.2
+Hero banner and “Submit a Request” button
+Opens the Submit a Service Request form (SCR-03).
+FR-03
+SCR-02.3
+Counters: Total, Active, Completed
+Show counts for the signed-in requester only. Active counts requests not yet Resolved, Closed or Rejected; Completed counts Resolved and Closed. Counts must equal the list below.
+FR-07, FR-25, BR-02
+SCR-02.4
+“My Service Requests” table: Service, Reference, Status, Location, Details
+Lists the requester’s own requests, newest first, each with its unique reference (for example INU-2026-0142), status pill, location and short details. No other user’s request is ever listed.
+FR-06, FR-07, FR-08, BR-01, BR-02
+SCR-02.5
+Status pills (Submitted, In progress, Completed)
+Show the current status in words; the mapping to the full ten-status model is given in Section 9.8.8.
+FR-08, FR-17
+Behavior required by this SRS but not yet shown on the screen:
+Selecting a row opens the request detail with dated history, clarification reply and, once resolved, feedback (FR-08, FR-09, FR-11).
+A notifications indicator for assignment and status changes (FR-10).
+Search and filter of own history (FR-32) and a useful empty state when there are no requests (PBI-03).
+9.8.3 Request Campus Service: Submit a service request (SCR-03)
+Primary user: requester. Purpose: capture a complete, valid request and issue its reference number.
+Figure 13. SCR-03 — Request Campus Service: Submit a service request (interface prototype).
+Table 36. SCR-03 Request Campus Service: Submit a service request: elements and functions
+ID
+Element on screen
+Function and behavior
+Trace
+SCR-03.1
+Service area selector (Water, Electrical, Dormitory, Internet, Classroom)
+Required. Offers only the active categories maintained by the administrator; the entries correspond to the five approved categories.
+FR-04, BR-03
+SCR-03.2
+Building and room / campus location
+Required. Free text with an example (“Science Block, Room 204”) or a pick from the approved location list.
+FR-05, DEC-05
+SCR-03.3
+Describe the issue
+Required multi-line description; guidance asks for what happened, where, and details that help the team.
+FR-05
+SCR-03.4
+Priority (default “Normal priority”)
+The requester proposes a priority from the approved levels; the coordinator may change it and must record a reason.
+FR-05, FR-13, BR-04
+SCR-03.5
+“Submit request” button
+Validates required fields. If invalid, shows field-level errors and saves nothing. If valid, saves the request with a unique reference, status Submitted and a dated history event, then shows a confirmation containing the reference.
+FR-06, FR-18, NFR-04
+SCR-03.6
+“Cancel” button
+Discards the form without saving and returns to the Student Portal.
+NFR-06
+SCR-03.7
+Note: “You’ll receive a request reference number”
+Tells the requester that a reference is issued at submission.
+FR-06
+Behavior required by this SRS but not yet shown on the screen:
+A required request title field (FR-05).
+An optional evidence attachment control that states the allowed types and size and explains rejections (FR-05, Section 3.5).
+Valid entries kept after a correctable error (NFR-06) and the urgent / safety notice described in Section 5.1.
+9.8.4 Service Request Workspace (Service Desk Coordinator) (SCR-04)
+Primary user: Request Coordinator. Purpose: review, prioritize and route requests to the responsible campus service team.
+Figure 14. SCR-04 — Service Request Workspace (Service Desk Coordinator) (interface prototype).
+Table 37. SCR-04 Service Request Workspace (Service Desk Coordinator): elements and functions
+ID
+Element on screen
+Function and behavior
+Trace
+SCR-04.1
+Header and pill “Service Desk Coordinator”
+Identifies the staff workspace and role (the Request Coordinator role of Section 2.3).
+FR-02, NFR-18
+SCR-04.2
+Counters: All Requests, Awaiting Review, Active Work
+All Requests counts the campus-wide queue; Awaiting Review counts requests needing triage (Submitted or Under Review); Active Work counts assigned work in progress.
+FR-12, FR-25
+SCR-04.3
+“All service areas” filter
+Restricts the queue to one service area; combines with filters for status, priority, date, reference and assignment.
+FR-12
+SCR-04.4
+Request queue: Request / Category, Priority, Status, Location / Requester, Responsible Team
+Lists requests with priority (High, Normal, Low), status, location and the responsible team. Unassigned requests remain visible so they can be acted on.
+FR-12, FR-14
+SCR-04.5
+Responsible team column (Water Services, Electrical Services, ICT / Network, Dormitory Services, Facilities Team)
+Shows the team that holds the request; it is set only through the assignment action, which records actor and time.
+FR-14, BR-06
+Behavior required by this SRS but not yet shown on the screen:
+Open a request to review its details and evidence (UC-02).
+Change priority with a mandatory reason (FR-13, BR-04) and request clarification (FR-09).
+Assign or reassign to an eligible team or technician (FR-14) and search by reference (FR-12).
+9.8.5 Assigned Work and Service Updates (Service Technician) (SCR-05)
+Primary user: Service Technician. Purpose: show the technician’s own assigned work and record progress and results.
+Figure 15. SCR-05 — Assigned Work and Service Updates (Service Technician) (interface prototype).
+Table 38. SCR-05 Assigned Work and Service Updates (Service Technician): elements and functions
+ID
+Element on screen
+Function and behavior
+Trace
+SCR-05.1
+Counters: Assigned to me, In progress, Ready to close
+Count only the technician’s assigned requests. Ready to close means work is recorded as complete and awaiting review.
+FR-15, FR-25
+SCR-05.2
+“My assigned requests” list: Category, Priority, Status, Location
+Shows assigned requests only; selecting one loads it into the Work update panel.
+FR-15, BR-02
+SCR-05.3
+Work update panel: selected request
+Displays the reference, category and location of the request being updated (for example INU-2026-0142, Water supply, Science Block · Room 204).
+FR-16, FR-27
+SCR-05.4
+Progress status selector
+Offers only the statuses the technician may set from the current status (for example In Progress, Escalated, Resolved); other transitions are refused with an explanation.
+FR-17, FR-27
+SCR-05.5
+Technician work log
+Free text for inspection findings or actions taken. Required when resolving; stored with actor and time.
+FR-16, FR-18
+SCR-05.6
+“Save service update” button
+Saves the work log, the status change and the history event as one action, then notifies the requester and authorized staff.
+FR-10, FR-18, NFR-04
+Behavior required by this SRS but not yet shown on the screen:
+View of the request description and permitted evidence before working (FR-15).
+A control to request supervisor support when blocked (FR-16) and a resolution-details entry (UC-19).
+A request assigned by the coordinator must show status Assigned, not Submitted (FR-14, FR-17).
+9.8.6 Campus Service Performance (Service Supervisor) (SCR-06)
+Primary user: Service Supervisor. Purpose: monitor workload, identify delays and verify completed work.
+Figure 16. SCR-06 — Campus Service Performance (Service Supervisor) (interface prototype).
+Table 39. SCR-06 Campus Service Performance (Service Supervisor): elements and functions
+ID
+Element on screen
+Function and behavior
+Trace
+SCR-06.1
+Counters: Total requests, Active requests, Escalated
+Aggregate the requests in the selected period and teams; Escalated counts requests awaiting supervisor review.
+FR-20, FR-25
+SCR-06.2
+“Requests by service area” bars
+Show open and completed work per category; totals reconcile to the filtered request set.
+FR-20, FR-26
+SCR-06.3
+“Team workload and follow-up” table
+Per service team: number of open requests and a follow-up indicator (On track, Review, Closed).
+FR-26
+SCR-06.4
+Escalation notice (“1 request escalated for service supervisor review”)
+Highlights escalated requests; selecting it lists them for action.
+FR-16, FR-26
+Behavior required by this SRS but not yet shown on the screen:
+Drill-down from a count, bar or team row to the underlying request list (FR-20).
+Verify and close, or reopen, a resolved request (UC-20).
+Period and filter selectors, aging indicators and export (FR-20, FR-30).
+9.8.7 Portal Configuration and Access Control (System Administrator) (SCR-07)
+Primary user: System Administrator. Purpose: manage staff permissions and service categories.
+Figure 17. SCR-07 — Portal Configuration and Access Control (System Administrator) (interface prototype).
+Table 40. SCR-07 Portal Configuration and Access Control (System Administrator): elements and functions
+ID
+Element on screen
+Function and behavior
+Trace
+SCR-07.1
+Counters: Staff roles, Service areas, Access policy
+Summarize configuration: the number of defined staff roles, the number of service areas in scope and the state of the access policy.
+FR-19, FR-28
+SCR-07.2
+Role and access management table: Staff Role, Portal Access, Permissions
+Lists each staff role with its portal access and permission summary: Service Desk Coordinator (staff workspace; triage, assign), Service Technician (assigned work), Service Supervisor (escalate, verify), University Management (read summaries), System Administrator (admin controls; roles, categories). Implements the least-privilege matrix of Section 9.4.
+FR-02, FR-28, NFR-02
+SCR-07.3
+“Campus service areas” list
+Shows the five active categories in the approved scope; the administrator adds, edits or deactivates categories and maps them to responsible teams.
+FR-04, FR-19, BR-03
+SCR-07.4
+Audit notice “Access changes are recorded for audit”
+Every role, account or category change is stored with actor, time, prior value and new value.
+FR-18, FR-31, BR-12, NFR-12
+Behavior required by this SRS but not yet shown on the screen:
+Controls to create, activate and deactivate accounts and to assign a role to a user (FR-19).
+Controls to edit categories and their team mapping (FR-19, DEC-04).
+An audit-log viewer with filters (FR-31).
+9.8.8 Screen-to-Requirement Consistency Review
+Comparing the prototype screens with this SRS shows the following differences. Each has a resolution so that the implemented screens and the requirements agree.
+Table 41. Prototype consistency observations and resolutions
+No.
+Observation
+Screens
+Resolution
+1
+The request form has no title field and no attachment control.
+SCR-03
+Add a required title and an optional attachment control (FR-05, Section 3.5).
+2
+Status words differ: the screens show Submitted, In progress and Completed; the SRS defines ten statuses.
+SCR-02, 04, 05
+Show the status names of Section 4.1. Completed in the prototype corresponds to Resolved or Closed.
+3
+The prototype calls the role “Service Desk Coordinator”; the SRS uses “Request Coordinator”.
+SCR-04, 07
+Same role. Glossary updated; one label to be used in the final interface.
+4
+Sample counters do not reconcile with the lists: the student card shows 2 Completed while one request is Completed; the supervisor chart shows Classroom 0 while a classroom request is listed.
+SCR-02, 06
+Compute every counter from the same request set (FR-20, FR-25) and test reconciliation (TC-23).
+5
+An Electrical request is assigned to the technician but shows status Submitted.
+SCR-05
+Assignment sets the status to Assigned (FR-14, FR-17).
+6
+The coordinator queue shows no search, review or assign controls.
+SCR-04
+Add them as specified under SCR-04 (FR-12 to FR-14).
+7
+Priority appears as a single “Normal priority” chip on the form while High and Low appear in lists.
+SCR-03, 04
+The priority control must offer every approved level (DEC-06).
+8
+The administrator screen is a read-only summary.
+SCR-07
+Add account, role and category controls and an audit viewer (FR-19, FR-28, FR-31).
+9
+Category names are shortened (for example Water, Classroom).
+SCR-03, 07
+Use the approved names: Electrical Services, Water Supply, Dormitory Services, Internet / Network Services, Laboratory / Classroom Services.
+10
+Sign-in offers Student, Staff and Admin entries, but the SRS has eight user classes.
+SCR-01
+The server chooses the workspace from the assigned role (BR-10); the portal tabs only group entry points.
+9.8.9 Additional Required Screens
+The following screens are required by the requirements but are not in the prototype interface collection. They must be designed in the same visual style before the implementation increments that need them.
+Table 42. Additional screens required by the SRS
+Screen
+Primary user
+Main content
+Requirements
+Password reset
+Any user
+Request and confirm a reset; set a new password.
+FR-24
+Profile
+Any user
+Contact details and password change.
+FR-24
+Request detail and timeline
+Requester, coordinator, technician, supervisor
+Description, permitted evidence, assignment, dated status history, clarification exchange, resolution and feedback.
+FR-08, FR-09, FR-11, FR-18
+Notifications
+All signed-in users
+In-application notices of assignment and status changes with read state.
+FR-10
+Service notices
+All users; authorized staff publish
+Active campus service notices with posting and expiry dates.
+FR-29
+Account and category management
+System Administrator
+Create, activate and deactivate accounts; assign roles; edit categories and team mapping.
+FR-19, FR-28
+Audit log
+System Administrator
+Filterable record of user and administrative activities.
+FR-31
+Reports and export
+Supervisor, Management
+Filters, totals by category, status, team and period; PDF and spreadsheet export.
+FR-20, FR-21, FR-30
+Management summary
+University Management
+Read-only summaries and recurring-issue information without request-level personal data.
+FR-21, BR-08
+9.9 Five-Layer Architecture
+The logical design uses five layers. Each layer has one responsibility and talks only to its neighbor, which keeps the design modular, testable and maintainable (NFR-11). Figure 18 shows the layers.
+Figure 18. Five-layer logical architecture of INU CampServe.
+9.9.1 User Interface Layer
+Purpose: present information and capture input in the browser.
+Components: sign-in and password recovery; role dashboards (SCR-02 to SCR-07); request form; request history and timeline; reports, notices and notifications.
+Technology (prototype and plan): React with Vite and Tailwind CSS for the responsive interface (Appendix D.7).
+9.9.2 Controller / Process Layer
+Purpose: receive requests from the interface, perform basic validation, call the domain services and return responses.
+Proposed controllers: AuthController (/api/v1/auth), RequestController (/api/v1/requests), AssignmentController (/api/v1/requests/{id}/assign), WorkUpdateController (/api/v1/requests/{id}/work-updates), NoticeController (/api/v1/notices), NotificationController (/api/v1/notifications), ReportController (/api/v1/reports), AdminController (/api/v1/admin).
+9.9.3 Business / Domain Layer
+Purpose: hold the business rules independent of the interface and the database.
+Services: IdentityService and AccessPolicy; RequestService and StatusWorkflow; AssignmentService and EscalationService; NotificationService; FeedbackService; ReportingService.
+Rules enforced: unique references, allowed status transitions, ownership and role permissions, priority-change reasons, append-only history.
+9.9.4 Persistence Layer
+Purpose: store and retrieve data, hiding the database from the business rules.
+Components: repositories for User, Request, Assignment, StatusHistory, WorkUpdate, Notification, ServiceNotice, AuditLog; transactional updates so a request change and its history succeed or fail together.
+Storage: a relational database for transactional data and an approved secure store for evidence files (not publicly accessible).
+9.9.5 System Layer
+Authentication and authorization: session or token management, role-based access control and password hashing.
+Security services: input validation and sanitization, protection against SQL injection, cross-site scripting and cross-site request forgery, secure HTTP headers and rate limiting (NFR-16).
+File handling: type, size and content validation of attachments; unique stored names.
+Configuration and operations: environment settings, audit logging, backup and automated checks.
+9.10 Class Modeling
+The analysis classes of Section 8.5 are refined into design classes with visibility, data types and main operations. The conceptual relationships are shown in Figures 6 and 7.
+Table 43. Design classes, attributes and operations
+Class
+Main attributes (type)
+Main operations
+User
+- userId: UUID; - universityId: String; - fullName: String; - email: String; - passwordHash: String; - status: AccountStatus
++ authenticate(); + changePassword(); + deactivate()
+ServiceRequest
+- requestId: UUID; - referenceNo: String; - title: String; - description: String; - priority: Priority; - status: RequestStatus; - createdAt: DateTime
++ submit(); + changePriority(reason); + moveTo(status, actor, note); + reopen()
+Assignment
+- assignmentId: UUID; - assignedBy: UUID; - assignedTo: UUID; - assignedAt: DateTime
++ assign(request, team); + reassign()
+WorkUpdate
+- updateId: UUID; - progressStatus: RequestStatus; - workLog: Text; - createdAt: DateTime
++ record(); + resolve()
+StatusHistory
+- historyId: UUID; - fromStatus; - toStatus; - actor: UUID; - eventTime: DateTime; - note: String
++ append() (no update or delete)
+Notification
+- notificationId: UUID; - message: String; - readStatus: Boolean; - createdAt: DateTime
++ send(); + markRead()
+ServiceNotice
+- noticeId: UUID; - title: String; - description: Text; - postedDate: Date; - expiryDate: Date
++ publish(); + isActive()
+9.11 State Chart Modeling
+The lifecycle of a service request is modeled in Figure 5 and governed by FR-17. The lifecycles of the other stateful objects are summarized below.
+Table 44. Lifecycles of stateful objects
+Object
+States
+Events that change the state
+ServiceRequest
+Submitted, Under Review, Awaiting Information, Assigned, In Progress, Escalated, Resolved, Closed, Reopened, Rejected
+Review, clarification, assignment, work start, escalation, resolution, closure, reopening, rejection (Figure 5).
+User account
+Active, Inactive
+Administrator activates or deactivates; an inactive account cannot sign in, but its history is kept.
+Notification
+Unread, Read
+Created on assignment or status change; becomes Read when opened.
+Service notice
+Scheduled, Active, Expired
+Becomes Active at the posting date and Expired after the expiry date (BR-11).
+Assignment
+Assigned, Reassigned
+Coordinator assigns or reassigns; each change creates a history record.
+9.12 Collaboration Modeling
+Figure 19 shows how the objects collaborate when a requester submits a request, a coordinator assigns it and a technician records work. The numbers give the order of messages. Technician updates (message 11) follow the same path through the controller and domain services and add WorkUpdate and StatusHistory records.
+Figure 19. Collaboration model — submit, assign and update a request.
+9.13 Component Modeling
+The component and package views are Figures 8 and 9 and the deployment view is Figure 10. The main components and their responsibilities are:
+Table 45. Main components and responsibilities
+Component
+Responsibility
+Depends on
+Web client
+Role-based screens SCR-01 to SCR-07 and the additional screens of Section 9.8.9.
+REST API
+API / controllers
+Routing, validation of input, authentication check, response formatting.
+Domain services, security services
+Domain services
+Request workflow, assignment, escalation, notification, feedback, reporting.
+Repositories
+Repositories
+Transactional data access for all entities.
+Relational database
+Evidence store
+Secure storage of optional attachments with controlled access.
+File-handling service
+Security services
+Authentication, role checks, input protection, audit logging.
+All layers
+Chapter Five
+Validation, Traceability, and Project Readiness
+10.1 Requirements Validation and Acceptance
+Group 6 confirms that the requirements were reviewed with campus stakeholders and the design baseline was approved by 10 December 2026. The stakeholder evidence and approval records are maintained with the project documents. Software testing and verification remain later project stages.
+Table 46. Validation checks and acceptance evidence
+Validation check
+Acceptance evidence
+Scope
+University sponsor confirms categories, campus boundaries, and exclusions.
+Roles and privacy
+Each stakeholder group confirms account, visibility, and action permissions.
+Workflow
+Status names, assignment, clarification, escalation, resolution, closure, and reopening match approved practice.
+Data
+Required fields, campus location format, identity, attachments, retention, and audit history are approved.
+Quality targets
+Performance, accessibility, availability, browser, backup, and recovery targets are measurable and approved.
+Design
+Supervisor and university IT review architecture, modules, data model, and deployment assumptions.
+Traceability
+Every approved stakeholder need links to one or more FR/NFR, design elements, and verification cases.
+10.2 Traceability Matrix
+Table 47. Traceability matrix
+Stakeholder need
+Requirement IDs
+Design elements
+Verification
+Submit and describe service problem
+FR-03 to FR-06; NFR-06
+Requester interface; request service; ServiceRequest/Category
+Required-field and successful submission tests.
+Track own requests and receive updates
+FR-07 to FR-10; NFR-02/03
+Requester portal; StatusHistory; Notification
+Ownership, history, and notification tests.
+Route and assign work
+FR-12 to FR-15; BR-04/06
+Coordinator queue; assignment workflow; Assignment
+Role and assignment transition tests.
+Record progress and resolution
+FR-16 to FR-18; BR-05/07
+Technician interface; workflow; StatusHistory
+Progress, escalation, resolution, and audit tests.
+Manage roles and categories
+FR-19; BR-03
+Admin module; User/Role/ServiceCategory
+Authorization and category maintenance tests.
+Monitor service performance
+FR-20/21; NFR-03
+Reporting module; management dashboard
+Report reconciliation and privacy tests.
+Protect data and support continuity
+NFR-01 to NFR-04, NFR-09 to NFR-12
+Identity/access; database; audit; operations plan
+Security/privacy review and approved restore test.
+Sign in, choose portal and recover access
+FR-01, FR-02, FR-23, FR-24; NFR-01, NFR-16; BR-10
+Sign-in screen (SCR-01); Identity and access module
+Sign-in, portal mismatch and recovery tests.
+See role dashboards and update work
+FR-25 to FR-28
+SCR-02, SCR-04 to SCR-07; Service Work module
+Counter reconciliation and work-update tests.
+Publish notices and export summaries
+FR-29 to FR-31; BR-11, BR-12
+Notice, reporting and audit components
+Notice, export and audit-log tests.
+10.3 Design Decision Review Register
+Group 6 confirms all decision topics in the register below were reviewed and closed with stakeholders by 10 December 2026. Specific wording and supporting evidence remain in the team decision records.
+Table 48. Design decision review register
+ID
+Decision topic
+Review group
+Closure date
+DEC-01
+Project sponsor, service owner, and approval authority.
+University project sponsor / supervisor
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-02
+Current submission channels, records, handoffs, delays, and exceptions.
+Students, staff, coordinators
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-03
+Which staff roles submit requests and whether guest/service-desk entry is allowed.
+University stakeholders
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-04
+Category ownership, department/team mapping, and category descriptions.
+Facilities / service departments
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-05
+Campus building/room location catalogue and naming conventions.
+University operations
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-06
+Priority levels, definitions, urgent safety handling, and escalation thresholds.
+Service owner / safety contact
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-07
+Valid status transitions, rejection reasons, closure, requester confirmation, and reopening.
+Coordinator / technicians / supervisor
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-08
+Identity provider, user provisioning, role combinations, and account deactivation.
+University IT / administration
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-09
+Evidence formats, upload limits, scanning, storage, privacy, and retention.
+University IT / privacy owner
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-10
+Notification channel, delivery expectations, and message content.
+Requesters / university IT
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-11
+Reports, filters, definitions of response/resolution time, and export needs.
+Management / service owner
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-12
+Performance load, supported browsers, availability hours, backup cadence, RTO/RPO.
+University IT / project supervisor
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-13
+Database, programming stack, hosting environment, network access, and deployment owner.
+Group 6 / university IT / instructor
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-14
+Privacy notice, retention and deletion rules, incident response, and test data policy.
+University administration / IT
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-15
+Languages, accessibility accommodations, and supported screen sizes.
+University and user representatives
+Closed by Group 6 confirmation, 10 Dec 2026
+DEC-16
+Project milestones, individual work owners, and final acceptance date.
+Group 6 / advisor
+Closed by Group 6 confirmation, 10 Dec 2026
+10.4 Risks and Mitigations
+Table 49. Risks and mitigations
+Risk
+Effect
+Mitigation
+Assumed workflow differs from actual service practice
+Wrong status, role, or assignment design; rework.
+Interview and observe with permission; validate flow before coding.
+Coordinator/team responsibility is unclear
+Requests remain unassigned or are routed incorrectly.
+Confirm category ownership and queue accountability with service owner.
+Personal data or images are exposed
+Privacy breach and loss of trust.
+Minimize data; approve access/file policy; test cross-user authorization.
+Priority and safety expectations are undefined
+Urgent reports may be handled like routine requests.
+Approve urgent reporting notice and human escalation path.
+Scope expands to external integrations or unrelated campus functions
+Core request workflow may not be completed within academic schedule.
+Use the stated boundary and formally approve changes with schedule impact.
+Hosting, connectivity, or support owner is unavailable
+Application cannot be reliably demonstrated or operated.
+Decide local/campus/hosted environment early and keep deployment provisional.
+Chapter Six
+Implementation and Testing Plan
+11.1 Introduction
+This chapter plans how INU CampServe will move from the approved design to a working, tested system. Stages 5 to 8 of the course project (implementation, testing, deployment and maintenance) are future work. No test has been executed and no result is claimed; every test case below has the status Planned.
+11.2 Implementation Status and Approach
+Existing: a client-side prototype of seven screens built with React, Vite and Tailwind CSS using sample data (R9, R11).
+To build: the application service, persistent database, authentication, evidence storage and the additional screens of Section 9.8.9, one increment at a time (Section 7.1).
+Collaboration: a shared Git repository with branches, meaningful commits and reviewed pull requests (Appendix D.7).
+11.3 Testing Strategy
+Table 50. Testing levels
+Level
+Scope
+Example for CampServe
+Unit testing
+Individual functions and services.
+Reference-number generation; status-transition rules; priority-change reason check.
+Integration testing
+Modules working together.
+Assignment creates history and a notification; work update changes status and history together.
+System testing
+The complete system against the requirements.
+End-to-end flow from submission to closure for each role.
+Security and privacy testing
+Access control and data protection.
+A requester cannot open another requester’s request by URL; administrator endpoints reject other roles.
+Usability and accessibility review
+Task completion and WCAG practices.
+Requester submits a request without help; keyboard operation of sign-in.
+Performance testing
+Targets of NFR-05.
+Ordinary reads and writes with 50 concurrent users.
+User acceptance testing (UAT)
+Real users on realistic scenarios.
+Student, coordinator, technician, supervisor and administrator scenario sets.
+11.4 Planned Test Cases
+Table 51. Planned test cases (not yet executed)
+ID
+Description
+Input / condition
+Expected result
+Requirement
+Status
+TC-01
+Sign in with valid credentials
+Valid ID and password on the Student tab
+User is taken to the role landing screen
+FR-01, FR-23
+Planned
+TC-02
+Sign in with invalid credentials
+Wrong password
+Clear error; no session created
+FR-01
+Planned
+TC-03
+Portal mismatch
+Student account on the Admin tab
+Access to admin workspace denied; permissions unchanged
+FR-23, BR-10
+Planned
+TC-04
+Show / hide password
+Click the eye icon
+Typed password toggles between masked and visible
+FR-24
+Planned
+TC-05
+Forgot password
+Valid account
+Reset started by the approved method
+FR-24
+Planned
+TC-06
+Submit valid request
+All required fields
+Saved with unique reference and status Submitted; confirmation shown
+FR-03 to FR-06
+Planned
+TC-07
+Submit invalid request
+Missing category, location or description
+Field-level errors; nothing saved; valid fields kept
+FR-06, NFR-06
+Planned
+TC-08
+Attachment rejected
+File of a disallowed type or size
+Reason shown; other fields retained
+FR-05
+Planned
+TC-09
+Own requests only
+Open another requester’s request URL
+Access denied
+FR-07, NFR-02
+Planned
+TC-10
+Status history
+Request with several changes
+Dated history in time order
+FR-08, FR-18
+Planned
+TC-11
+Filter coordinator queue
+Service area, status and priority filters
+Only matching requests listed
+FR-12
+Planned
+TC-12
+Priority change reason
+Change priority without, then with a reason
+Refused without reason; recorded with reason
+FR-13, BR-04
+Planned
+TC-13
+Assign request
+Choose an eligible team
+Actor and time recorded; status Assigned; notifications created
+FR-14, FR-10
+Planned
+TC-14
+Technician sees assigned work only
+Technician sign-in
+Only own assigned requests shown
+FR-15
+Planned
+TC-15
+Record work update
+Status and work log
+Saved with history; requester notified
+FR-16, FR-27
+Planned
+TC-16
+Invalid transition blocked
+Technician sets Closed from Submitted
+Refused with explanation
+FR-17
+Planned
+TC-17
+Escalate blocked request
+Technician escalates
+Status Escalated; shown to supervisor
+FR-16, FR-26
+Planned
+TC-18
+Resolve and close
+Resolution details, then closure
+Resolved and Closed remain distinct states
+FR-16, BR-07
+Planned
+TC-19
+Reopen request
+Issue persists after resolution
+Status Reopened and active again
+FR-17
+Planned
+TC-20
+Clarification
+Coordinator asks; requester answers
+Awaiting Information; answer linked to the request
+FR-09
+Planned
+TC-21
+Notification created
+Assignment or status change
+Notification stored for each recipient
+FR-10
+Planned
+TC-22
+Feedback availability
+Resolved and unresolved requests
+Feedback allowed only after an allowed outcome
+FR-11
+Planned
+TC-23
+Counters reconcile
+Known sample data
+Each counter equals its list total
+FR-25, FR-20
+Planned
+TC-24
+Supervisor team workload
+Requests across teams
+Open count and follow-up indicator per team
+FR-26
+Planned
+TC-25
+Deactivate account
+Administrator deactivates a user
+User cannot sign in; history retained
+FR-19
+Planned
+TC-26
+Role change audited
+Administrator changes a role
+Audit record with actor, time, old and new value
+FR-28, FR-31, NFR-12
+Planned
+TC-27
+Deactivate category
+Administrator deactivates a category
+Category no longer offered on the form
+FR-19, BR-03
+Planned
+TC-28
+Service notice expiry
+Notice with an expiry date
+Visible until expiry, then hidden
+FR-29, BR-11
+Planned
+TC-29
+Export report
+Filter and export
+File totals match the screen
+FR-30
+Planned
+TC-30
+Unauthorized direct access
+Student calls an administrator endpoint
+Request refused
+NFR-02, NFR-16
+Planned
+11.5 Hardware and Software Requirements
+11.5.1 Hardware
+Client: any desktop, laptop, tablet or phone with a current browser and a network connection.
+Development machine: processor equivalent to Intel Core i5, 8 GB RAM recommended (4 GB minimum) and sufficient free storage.
+Server: a university-approved Linux or Windows host sized for the NFR-05 target; capacity and location are decided with university IT.
+11.5.2 Software
+Operating system: Windows, macOS or Linux for development; Linux or Windows for the server.
+Frontend: React, Vite, Tailwind CSS.
+Backend and database: Node.js with Express and a relational database such as PostgreSQL (Appendix D.7).
+Tools: Git and GitHub, Postman, Draw.io, Figma and a code editor.
+Browsers: current Chrome, Firefox and Edge.
+11.6 User Manual Preparation and Training
+Role-based guides will be prepared: a requester quick guide, a coordinator and service-team workflow guide, and an administrator guide, each with screenshots, step-by-step instructions and troubleshooting tips. A Help entry in the portal will link to them. Short training sessions will be tailored to each role and include a system overview, hands-on practice, demonstration of key tasks and common problems.
+11.7 Evidence (File) Upload Implementation
+Optional request evidence will be stored only after the policy in Section 3.5 is approved. The implementation will check file type and size on the server, not rely on the client-declared type or the uploaded name, store the file under a unique identifier, keep it out of public and guessable URLs, and release it only to roles with a need to see the request. Proposed accepted formats are PDF, PNG and JPG, subject to approval.
+11.8 Start-up Strategy
+Pilot with a limited group of requesters and one or two service teams.
+Roll out gradually to further service areas and user groups.
+Monitor performance, errors and usage during initial operation.
+Provide a support contact and feedback channel (ICT Service Desk).
+Review feedback and adjust categories, priorities and notifications.
+Chapter Seven
+Conclusion and Recommendations
+12.1 Conclusion
+This SRS defines INU CampServe through project stages 1–4: problem identification, requirements, planning, and system analysis and design. It specifies a role-based campus service request system with five service categories, a traceable request lifecycle, seven prototype screens with their functions, quality requirements and a verifiable traceability from stakeholder need to requirement, design element and planned test. The design is modular and bounded, which supports incremental construction by the team. Implementation, testing and deployment remain to be done, and no result of them is claimed here.
+12.2 Recommendations
+Close the prototype gaps first: add the missing controls and screens listed in Sections 9.8.8 and 9.8.9 before building the backend, so that screens and requirements agree.
+Build in increments: follow Section 7.1, starting with request intake and sign-in, and test each increment before the next.
+Mobile access: consider a progressive web app or mobile application so students can report problems from their phones.
+Integration: after approval, integrate with the university identity service for single sign-on, and add email, SMS or messaging-channel delivery for notifications and service notices.
+Location and asset data: link requests to a maintained campus location catalogue and, later, to an asset or maintenance register.
+Analytics: use accumulated request data to identify recurring faults and aging requests; automated analysis can be considered once enough reliable data exists.
+Governance: assign a service owner, approve service-level targets and review access and retention policies before real data is used.
+Appendix A. Glossary
+Table 52. Glossary
+Term
+Definition
+Campus service request
+A report submitted to request attention for a campus facility or service issue.
+Requester
+An authenticated student or university staff user who submits and tracks a request.
+Request Coordinator
+A proposed role that reviews, classifies, and assigns incoming service requests.
+Service Technician
+A proposed role that handles assigned work and records progress and resolution.
+Service category
+An approved service area used to classify requests; five initial categories are named in this SRS.
+Status history
+A dated and attributable record of a request lifecycle change.
+INU CampServe
+Project name for the proposed Injibara University Campus Services Request Management System.
+TBD
+To be determined through stakeholder, instructor, or university IT decision.
+Verification
+Checking that implemented behavior meets a stated requirement.
+Validation
+Checking that the stated requirement represents the stakeholders’ actual need.
+Service Desk Coordinator
+The label used in the interface prototype for the Request Coordinator role.
+Portal
+The role-specific web workspace opened after sign-in (Student, Staff or Admin entry on the sign-in screen).
+Reference number
+The unique identifier issued to each saved request (for example INU-2026-0142).
+Work log
+The technician’s recorded inspection findings or actions taken on an assigned request.
+Service notice
+A campus-wide announcement about a service (for example planned maintenance) with an expiry date.
+Escalated
+A request that needs supervisor review or additional support.
+Appendix B. References and Source Basis
+[R1] INU CampServe project brief and team list provided by Group 6 in this conversation (10 Dec 2026). Project identity, service scope, and member details.
+[R2] CSRMS_Stakeholder_Requirements.docx, Injibara University. Source baseline for service-request stakeholder needs; validated and approved by Group 6 and campus stakeholders by 10 December 2026.
+[R3] IEEE Software Requirements Specification Template.pdf. Used for the section sequence: Introduction, Overall Description, External Interfaces, System Features, Nonfunctional Requirements, Other Requirements, and Appendices.
+[R4] ReqView - Example Software Requirements Specification (SRS).pdf. Used as a guide for uniquely identified requirements, verification, and traceability.
+[R5] SRS - Document For HRMS System.pdf. Academic example used as the structural model for report coverage; its chapter elements were adapted to INU CampServe (Appendix E). HR-specific features are excluded.
+[R6] SRS - Web based Integrated E-Commerce and Tourism....pdf. Academic example used only as a guide to organizing project analysis and design.
+[R7] Campus_Services_UML_Diagrams_Guide.docx and editable Draw.io files in 03_System_Design. Used to check model types and campus-service terminology; the updated class, workflow, and architecture diagrams are included in this specification.
+[R8] Software Engineering Tools and Practices Project Titles 2029 E.C., Injibara University, Department of Software Engineering, 21 October 2026. Project 8 scope, common requirements, required lifecycle stages, documentation, tools, and submission checklist.
+[R9] Injibara_University_Campus_Services_Portal, Group 6 workspace source. package.json and src/app: React 19, Vite, Tailwind CSS client-side prototype; inspected to describe prototype scope only.
+[R10] Injibara University website, https://www.inu.edu.et/ (organization background).
+[R11] INU-CampServe-Interfaces-Collection.pdf, Group 6 (seven interface prototype screens specified in Section 9.8).
+Appendix C. Design Diagram Index
+The editable Draw.io diagram files are maintained under 03_System_Design. The landscape figures embedded above were exported directly from these sources. Group 6 confirms the models were validated and approved as the design baseline on 10 December 2026.
+Figures 11–17 are the prototype interface screens (R11). Figures 18 and 19 (five-layer architecture and collaboration model) were created for this SRS in Section 9.9 and 9.12.
+Appendix D. Project Planning and Design Readiness
+This appendix records coverage of the course project through design. Group 6 confirms campus field findings, stakeholder validation and approvals, task owners and dates, and final technology decisions are complete as of 10 December 2026. Implementation, software verification, and deployment remain later lifecycle stages.
+D.1 Project-guide coverage through design
+Table 53. Project-guide coverage through design
+Required project-report section
+INU CampServe location/evidence
+Status
+1. Title page and group
+Cover page; Group 6 roster in Document Control.
+Present
+2. Abstract or executive summary
+Executive Summary.
+Present
+3. Introduction and background
+Sections 1-2.
+Present; field findings and problem statement validated by Group 6.
+4. Problem statement and justification
+D.2 below.
+Added and validated by Group 6.
+5. General and specific objectives
+D.2 below.
+Added
+6. Scope, limitations, and target users
+Sections 1.4, 2.3, and 3.1.
+Present; stakeholder roles confirmed.
+7. Data-gathering methods and findings
+D.3 below; interview, survey, observation, and permitted-record evidence plan.
+Completed; Group 6 confirms campus field findings and stakeholder validation as of 10 December 2026.
+8. Functional and nonfunctional requirements
+Sections 4-6.
+Present as proposed baseline
+9. User stories, use cases, and acceptance criteria
+D.4 below and Sections 4.2-4.5.
+Stories and acceptance criteria validated; software tests remain future work.
+10. Plan, schedule, task assignments, and risks
+D.5-D.6 below; existing risk register in Section 10.4.
+Plan, schedule, ownership, and dates confirmed by Group 6 on 10 December 2026.
+11. Architecture and design diagrams
+Sections 8-9 and Appendix C; editable Draw.io sources in 03_System_Design.
+Design completed and stakeholder-approved per Group 6 confirmation; editable source Draw.io files are in 03_System_Design.
+12. Database design and data model
+Section 9.3 and Figures 6–7 conceptual class model.
+Present; database and persistence choices are in the completed technology decision records.
+13. UI/UX wireframes or prototype
+Sections 3.1 and 9.5; client-side prototype in Injibara_University_Campus_Services_Portal. Screens specified in Section 9.8 (Figures 11–17).
+Prototype present; backend integration not established
+14. Tools and technology stack
+D.7 below.
+Final stack and tools selected by Group 6; existing React/Vite/Tailwind client prototype is present.
+D.2 Problem statement, justification, and objectives
+Problem statement. Students and university staff need a clear way to report service problems, identify the affected campus location, and see whether a responsible team has taken action. Group 6 confirms campus field findings were gathered and validated; approved evidence and the resulting problem statement are maintained in project records.
+Justification. A single, role-controlled request record can connect submission details to category, priority, assignment, progress notes, status history, and authorized service summaries. That workflow supports accountability while keeping the system separate from student registration and academic records.
+General objective. Analyze and design INU CampServe as a web-based campus service request system for Injibara University, with a traceable workflow from request submission through service resolution and reporting.
+Specific objectives:
+Identify the affected campus users, service problem, current reporting channels, and constraints using approved evidence-gathering methods; completed and validated by Group 6.
+Define a bounded first-release scope, roles, service categories, functional and quality requirements, user stories, and acceptance criteria.
+Model request submission, review, assignment, service work, escalation, resolution, and authorized closure.
+Design the application architecture, logical data model, access rules, key interfaces, and relevant UML views.
+Prepare a feasible team plan, milestones, task board structure, risk controls, and review gates through design.
+D.3 Data-gathering plan and evidence status
+Group 6 confirms campus field findings and stakeholder validation are complete as of 10 December 2026. The methods and scope below summarize completed evidence-gathering activities; supporting records document participant-role codes, method, permissions, evidence summaries, affected requirements, decisions, and validation outcomes.
+Table 54. Data-gathering plan and evidence status
+Evidence source
+Method and questions
+Expected analysis output
+Status
+Students and university staff
+Short interviews or questionnaire; ask about current channels, missing information, location naming, request history, and update expectations.
+Validated requester journey, required request fields, access needs.
+Completed; Group 6 confirms field evidence and stakeholder validation closed on 10 Dec 2026.
+Service coordinators / facilities contacts
+Interview and, if permitted, observe intake, triage, routing, and exception handling.
+Category ownership, priority definitions, assignment rules, clarification and escalation workflow.
+Completed; Group 6 confirms field evidence and stakeholder validation closed on 10 Dec 2026.
+Technicians and supervisors
+Scenario walkthrough or interview about assigned work, progress notes, blockers, evidence, resolution, and closure.
+Validated status transitions and work-record needs.
+Completed; Group 6 confirms field evidence and stakeholder validation closed on 10 Dec 2026.
+System administrators / IT
+Interview about identity, account activation, roles, data protection, hosting, backup, and support.
+Approved access model, integration and operating constraints.
+Completed; Group 6 confirms field evidence and stakeholder validation closed on 10 Dec 2026.
+University management
+Interview about useful service measures, report filters, decision use, and privacy boundaries.
+Report definitions and authorized audience.
+Completed; Group 6 confirms field evidence and stakeholder validation closed on 10 Dec 2026.
+Approved existing forms or anonymized records
+Review only with permission; record source, date range, fields, handoffs, and known limitations.
+Evidence-backed current-process model and baseline measures.
+Completed; Group 6 confirms field evidence and stakeholder validation closed on 10 Dec 2026.
+Group 6 confirms that evidence gathering and stakeholder approvals are complete as of 10 December 2026. Use the project evidence records for participant-role codes, method, permission, evidence summary, affected requirement IDs, decisions, and follow-up; keep personal and sensitive details out of the SRS.
+D.4 Prioritized user stories and acceptance criteria
+The criteria below make the Stage 2 requirements reviewable. They are design-stage acceptance expectations, not results of software tests. The five service categories follow the project scope: Electrical Services, Water Supply, Dormitory Services, Internet / Network Services, and Laboratory / Classroom Services.
+Table 55. Prioritized user stories and acceptance criteria
+Backlog ID and priority
+User story
+Acceptance criteria and traceability
+PBI-01Must
+As a registered requester, I want to sign in and see only the requests I am allowed to access, so my request information stays private.
+Given an active account, valid credentials open the role-appropriate view. An inactive or invalid account is denied with a clear message. A requester cannot read or change another requester's record by navigating directly to it.FR-01, FR-02; NFR-02, NFR-03
+PBI-02Must
+As a student or university staff requester, I want to submit a campus service request, so the responsible service can review it.
+The form offers only active approved categories and captures title, description, campus location, and priority; evidence is optional. Missing or invalid fields are identified without saving a partial request. A valid submission receives a unique reference, initial Submitted state, and dated history event.FR-03 to FR-06
+PBI-03Must
+As a requester, I want to see my request history and status updates, so I know what has happened.
+The requester sees reference, category, location, latest status, latest update, and dated history for their own records. An account with no requests receives a useful empty state. Status and assignment changes are attributable and ordered by time.FR-07, FR-08, FR-18
+PBI-04Must
+As a coordinator, I want to find, review, prioritize, and assign requests, so work reaches the responsible service team.
+The queue can be searched or filtered by reference, category, date, status, priority, and assignment. A priority change includes a reason. Only an authorized coordinator assigns to an eligible team or technician; actor and time are retained. An unassigned request remains visible for action.FR-12 to FR-14; BR-04, BR-06
+PBI-05Must
+As an assigned technician, I want to record progress, ask for clarification, escalate a blocker, and document resolution, so service work is traceable.
+A technician sees only assigned work unless an approved oversight role applies. Progress notes and state changes are attached to the same request. A blocked case can be escalated. Resolution requires a work outcome; status history keeps actor and time.FR-09, FR-15 to FR-18
+PBI-06Must
+As a system administrator, I want to manage approved accounts, roles, and service categories, so access and routing data stay current.
+Only an authorized administrator can create, update, or deactivate accounts and maintain the active category list. Deactivation prevents future access without removing historical request attribution. Every protected action is checked against the assigned role.FR-19; BR-02, BR-03
+PBI-07Should
+As a requester, I want an in-app update when my request is assigned or its status changes, so I can follow progress.
+Assignment and status changes create a notification linked to the request and recipient. The requester can open the related request. Delivery failure does not erase the request update. External email or SMS is excluded unless approved.FR-10
+PBI-08Should
+As a supervisor or manager, I want authorized service summaries, so I can review workload and recurring needs.
+Authorized viewers can summarize requests by approved date range, category, status, priority, team, and resolution time when data exists. Management access is read-only and excludes unnecessary personal details. Totals reconcile to the filtered request set.FR-20, FR-21
+Optional feedback after a request is resolved or closed is specified in FR-11. Acceptance criteria were reviewed with requester and service-owner stakeholders and approved as part of the requirements baseline.
+D.5 Proposed schedule and task-board structure
+The relative schedule below records the sequence of work through design. Group 6 confirms that the project owners, dates, and milestones have been finalized and that the work through design is complete as of 10 December 2026.
+Table 56. Proposed schedule
+Relative period
+Work completed / phase
+Completion evidence
+Week 1Kickoff
+Confirm assignment, team, problem hypothesis, target users, boundaries, communication routine, initial risks, and provisional owners. Open the task board.
+Completed through design; Group 6 confirmation dated 10 Dec 2026.
+Week 2Evidence
+Conduct permitted interviews/survey/observation and review approved anonymized records. Keep an evidence log and as-is workflow.
+Completed through design; Group 6 confirmation dated 10 Dec 2026.
+Week 3Requirements
+Analyze actors, scope, categories, rules, user stories, acceptance criteria, functional and quality requirements; review with user representatives.
+Completed through design; Group 6 confirmation dated 10 Dec 2026.
+Week 4Plan baseline
+Estimate design and implementation work; confirm task owners, milestones, risk responses, communication, and change control. Rebaseline the task board.
+Completed through design; Group 6 confirmation dated 10 Dec 2026.
+Week 5System design
+Review architecture and technology constraints; model data, access, workflows, components, packages, deployment boundary, and key interfaces.
+Completed through design; Group 6 confirmation dated 10 Dec 2026.
+Week 6Design gate
+Walk through representative requester, coordinator, technician, administrator, and management scenarios. Resolve or record remaining decisions; obtain instructor/service-owner review.
+Completed through design; Group 6 confirmation dated 10 Dec 2026.
+Group 6 confirms the project planning, task ownership, dates, and milestone decisions are complete as of 10 December 2026. The team task board and project records remain the source for individual work assignments and dated completion evidence.
+D.6 Confirmed Group 6 responsibility assignments
+The project guide requires named responsibilities and evidence of contribution. Group 6 finalized work-package owners and dates by 10 December 2026. The responsibility register and task board are the authoritative sources for individual assignments and completion evidence.
+Table 57. Group 6 responsibility assignments
+Member
+Proposed design-phase responsibility
+Contribution evidence to retain
+INU1700881SHIBABAW KELE
+Proposed coordinator; stakeholder contact plan, meeting notes, scope decisions, and milestone follow-up.
+Meeting/action log, decision log, accepted assigned cards.
+INU1700985TUT MACHAR
+Proposed requirements lead; SRS, stakeholder needs, user stories, priorities, and traceability.
+Versioned requirement edits, review responses, requirement-to-design links.
+INU1700606HAILEMICHAEL BELAY
+Proposed data lead; conceptual data model, entity definitions, integrity and privacy constraints.
+Model revisions, data dictionary, review decisions.
+INU1701873DAWIT TEREFE
+Proposed workflow/model lead; use cases, activity, sequence, state, and architecture views.
+Editable diagrams, change log, scenario walkthrough record.
+INU1700853SEBELEWORK MULUNEH
+Proposed UX lead; requester/staff screens, accessibility and responsive review, prototype alignment.
+Figma/prototype revisions, screen inventory, feedback record.
+INU1700525FIKIRTE YENEW
+Proposed planning and quality-evidence lead; schedule, backlog, risks, validation checklist, and final consistency review.
+Task-board/risk updates, source checklist, review and sign-off records.
+All six members participate in scope and design reviews and document their contributions through the group’s project records. Group 6 confirms team responsibilities and dates as complete on 10 December 2026.
+D.7 Tools and technology decisions
+Table 58. Tools and technology decisions
+Activity
+Proposed/evidenced tool choice
+Status and boundary
+Data gathering
+Interview guide and a university-approved online questionnaire (Google Forms or equivalent).
+Completed; Group 6 confirms campus field findings and stakeholder validation on 10 Dec 2026.
+Requirements and report
+Microsoft Word / Google Docs; maintain requirement IDs and version history.
+SRS and validation decisions completed and approved per Group 6 confirmation, 10 Dec 2026.
+Project planning and communication
+GitHub Projects or an instructor-approved board; Teams, Meet, or another agreed channel.
+Final owners, dates, milestones, and communication decisions confirmed by Group 6, 10 Dec 2026.
+System and UI design
+Draw.io for UML; Figma for interface design.
+Eight editable Draw.io models and Figma-derived interface reflect the approved design baseline.
+Interface prototype
+React 19, Vite, and Tailwind CSS are evidenced in the existing client prototype.
+Present as a client-side design prototype with sample data/local state; not evidence of a secured, persistent service application.
+Version control
+Git with a shared GitHub or GitLab repository, branches, meaningful commits, and reviewed pull requests.
+Required by the project guide; shared remote and collaboration history not supplied.
+Backend and database
+One approved backend framework and a suitable persistent database, such as Node/Express and PostgreSQL.
+Final stack selected and recorded by Group 6, 10 Dec 2026; design choices are part of the approved baseline.
+API, quality, and automation
+Postman/OpenAPI, an appropriate test framework and linter, then GitHub Actions or equivalent.
+Implementation-phase choices; no setup or execution is claimed here.
+Deployment and maintenance
+Instructor-approved institutional or public hosting and an issue tracker.
+Future phases; hosting, support owner, CI, and deployment remain TBD.
+The course guide allows equivalent tools and emphasizes evidence of the practice. Group 6 confirms the final stack and tools were selected and approved on 10 December 2026; exact products and configurations are maintained in the project decision records. The existing React / Vite / Tailwind client prototype is present; this SRS does not claim that the backend, database, or production environment has been implemented.
+D.8 Design artifacts and readiness gate
+Table 59. Design artifacts and readiness gate
+Design area
+Current artifact
+Design coverage
+Architecture and modules
+Sections 9.1-9.2; component and package diagrams.
+Logical separation of interface, access control, request workflow, reporting, and persistence.
+Data and access
+Section 9.3-9.4; supplied class-diagram file (first page duplicates the use-case model) and access-control matrix.
+Core users, roles, categories, requests, assignments, status history, work updates, attachments, and notifications.
+Workflow
+Section 8.2 and use-case, activity, sequence, and state-machine diagrams.
+Submission through review, assignment, clarification, progress, escalation, resolution, and proposed closure.
+Interface
+Sections 3.1 and 9.5; screen inventory and React/Vite client prototype.
+Requester and staff views reflect Injibara University and the five scoped service categories.
+Runtime boundary
+Section 9.7.8 and deployment diagram.
+Candidate only; hosting, identity provider, network, backup, and production owner require approval.
+Design readiness gate: Group 6 confirms stakeholder validation, approvals, service scope and workflow decisions, task owners and dates, and final technology decisions are complete as of 10 December 2026. The SRS and editable Draw.io models record the approved analysis and design baseline.
+Stage boundary. This SRS records completion through project stages 1-4: problem identification and data gathering, requirements analysis, project planning, and system analysis and design. The existing React/Vite interface remains a client-side prototype. The selected stack is recorded in the project decisions. Software construction, persistent database/API integration, testing, CI, deployment, and maintenance are later stages.
+Appendix E. Coverage of the HRMS Reference SRS
+The HRMS SRS (R5) was used as a structural example. Every chapter-level element of that document was adapted to the campus service domain; HR-specific features (employee records, attendance, leave, recruitment, assets and benefits) are not CampServe requirements and are marked not applicable, with the closest CampServe analogue where one exists.
+Table 60. Coverage of the HRMS reference SRS
+HRMS SRS element
+Treatment in INU CampServe
+Location / IDs
+Declaration, Approval, Acknowledgement
+Adapted. Approval sheet is unsigned and does not claim implementation.
+Front matter
+Executive Summary
+Present; updated to mention the interface specification.
+Executive Summary
+List of Figures, List of Tables, Acronyms
+Added.
+Front matter
+1.2 Background of the Organization
+Adapted to campus services.
+1.5
+1.3 Background of the Project
+Adapted.
+1.6
+1.4 Statement of the Problem
+Adapted to service reporting.
+1.7
+1.5 Objectives (general, specific)
+Adapted to CampServe modules.
+1.8
+1.6 Scope in area and in modules
+Adapted.
+1.9
+1.7 Significance of the Study
+Adapted to requesters, service teams, management.
+1.10
+1.8 Feasibility (operational, technical, economic, behavioral, schedule)
+Adapted; no cost figures are claimed.
+1.11
+1.9 Methodology (incremental SDLC, elicitation, phases)
+Adapted.
+7.3
+1.10 Team composition; 1.11 Communication plan
+Adapted to Group 6.
+7.4, 7.5
+2.1–2.4 Existing system, players, activities, business rules
+Adapted to the campus service reporting process.
+2.8 to 2.11
+2.5 PIECES analysis
+Adapted.
+2.12
+2.6 Proposed solution
+Adapted.
+2.13
+FR1/FR8 Employee records and input validation
+Analogue: user accounts and request form validation, unique reference, evidence upload.
+FR-03 to FR-06, FR-19; Section 3.5
+FR2 Attendance and leave (record, request, approve, balance, notify)
+Domain-specific; not applicable. Analogue of the request-review-approve workflow and escalation alerts.
+FR-13, FR-14, FR-16, FR-17, FR-26
+FR3 Recruitment (job posting, applicants, Telegram post)
+Not applicable. Analogue: publishing notices to users; messaging channels are a future option.
+FR-29; Chapter Seven
+Asset and benefit management; designation management
+Not applicable (out of scope, Section 1.4.2). Analogue of designation: role assignment by the administrator.
+FR-19, FR-28
+FR4 Search and retrieval, processing time
+Applied.
+FR-12, FR-32; NFR-05
+FR5 Reports, export, dashboards, summaries
+Applied.
+FR-20, FR-21, FR-25, FR-26, FR-30
+FR6 User roles, permissions, password reset, activity log
+Applied.
+FR-02, FR-19, FR-23, FR-24, FR-28, FR-31
+FR7 Notifications and notices; email alerts
+Applied in-app; email and SMS are out of scope until approved.
+FR-10, FR-29; Section 3.4
+FR9 Storage, backup, integrity, audit logs
+Applied.
+FR-18, FR-22; NFR-04, NFR-10, NFR-12
+NFR1–NFR5 Performance, UI, security, maintainability, portability
+Applied; localization, display modes, navigation, security controls, portability and documentation added.
+NFR-05 to NFR-19
+2.8 Essential use cases (actors, use cases)
+Adapted.
+4.2 to 4.7
+Essential flow diagrams; CRC
+Activity and state models; CRC cards.
+Figures 2, 5; 8.6
+3.2 Use case, sequence, activity, class-level analysis
+Present and extended.
+Figures 1–7; 8.3 to 8.5
+4.2 Five-layer architecture
+Adapted.
+9.9; Figure 18
+4.3–4.6 Class, state chart, collaboration, component modeling
+Adapted.
+9.10 to 9.13; Figures 5, 8, 9, 10, 19
+User interface design
+Seven prototype screens specified with functions, trace and gaps.
+9.8; Figures 11–17
+5.2–5.3 Final testing and test cases
+Planned only; no execution is claimed.
+11.3, 11.4
+5.4–5.7 Hardware/software, manual and training, file upload, start-up
+Adapted as plans.
+11.5 to 11.8
+Chapter 6 Conclusion and recommendations
+Adapted.
+Chapter Seven
+References
+Present; HRMS SRS cited as R5.
+1.12, Appendix B

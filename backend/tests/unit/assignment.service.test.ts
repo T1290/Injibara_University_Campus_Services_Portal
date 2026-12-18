@@ -182,7 +182,7 @@ describe("assignRequest", () => {
       expect.objectContaining({
         status: "ASSIGNED",
         currentAssigneeId: technicianId,
-        currentTeamId: teamId,
+        currentTeam: { connect: { id: teamId } },
       }),
     );
     expect(requestRepository.createStatusHistory).toHaveBeenCalledWith(
@@ -376,7 +376,7 @@ describe("declineAssignment", () => {
       expect.objectContaining({
         status: "UNDER_REVIEW",
         currentAssigneeId: null,
-        currentTeamId: null,
+        currentTeam: { disconnect: true },
       }),
     );
     expect(requestRepository.createStatusHistory).toHaveBeenCalledWith(

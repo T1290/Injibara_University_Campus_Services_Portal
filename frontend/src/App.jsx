@@ -22,6 +22,7 @@ import { AdminAnnouncementsPage } from '@/pages/admin/AdminAnnouncementsPage';
 import { AdminNotificationsPage } from '@/pages/admin/AdminNotificationsPage';
 import { AdminReportsPage } from '@/pages/admin/AdminReportsPage';
 import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
+import { AdminPasswordRecoveryPage } from '@/pages/admin/AdminPasswordRecoveryPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { RolePageShell } from '@/components/layout/RolePageShell';
 
@@ -98,6 +99,7 @@ export default function App() {
             <Route path="notifications" element={<AdminNotificationsPage />} />
             <Route path="reports" element={<AdminReportsPage />} />
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+            <Route path="password-recovery" element={<AdminPasswordRecoveryPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>

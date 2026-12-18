@@ -71,8 +71,8 @@ describe("request validation", () => {
     const byEmail = loginSchema.parse({ email: "  Student@INU.EDU.ET ", password: "Password1" });
     expect(byEmail.identifier).toBe("Student@INU.EDU.ET");
 
-    const byCode = loginSchema.parse({ identifier: "INU-STD-2026-0001", password: "Password1" });
-    expect(byCode.identifier).toBe("INU-STD-2026-0001");
+    const byCode = loginSchema.parse({ identifier: "someone@inu.edu.et", password: "Password1" });
+    expect(byCode.identifier).toBe("someone@inu.edu.et");
 
     expect(loginSchema.safeParse({ password: "Password1" }).success).toBe(false);
     expect(loginSchema.safeParse({ identifier: "", password: "Password1" }).success).toBe(false);

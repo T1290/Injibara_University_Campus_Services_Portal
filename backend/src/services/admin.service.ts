@@ -1,5 +1,4 @@
 import { AuditAction, Prisma } from "@prisma/client";
-import { env } from "../config/env";
 import { ROLE_CODES, type RoleCode } from "../constants/roles";
 import {
   adminRepository,
@@ -7,7 +6,7 @@ import {
   type AdminUserRecord,
 } from "../repositories/admin.repository";
 import { recordAudit } from "./audit.service";
-import { generateUserCode } from "./identity.service";
+import { syncRoleProfiles } from "./roleProfile.service";
 import { listRequests, getRequestById } from "./request.service";
 import type { RequestMeta } from "./auth.service";
 import { ApiError } from "../utils/apiError";
@@ -44,7 +43,6 @@ function notFound(entity: string): ApiError {
 export function toAdminUser(user: AdminUserRecord) {
   return {
     id: user.id,
-    userCode: user.userCode,
     universityId: user.universityId,
     email: user.email,
     fullName: user.fullName,
@@ -77,7 +75,9 @@ export function toAdminTeam(team: AdminTeamRecord) {
 }
 
 export async function listUsers(query: AdminUserListQuery) {
-  const where: Prisma.UserWhereInput = {};
+  // Archived accounts are retained only for referential integrity of
+  // historical records; they are not part of the user-management dataset.
+  const where: Prisma.UserWhereInput = { archivedAt: null };
   if (query.status) where.status = query.status;
   if (query.role) where.roles = { some: { isActive: true, role: { code: query.role } } };
   if (query.q) {
@@ -128,22 +128,10 @@ export async function createUser(
 ) {
   const roleCodes = [...new Set(input.roleCodes)];
 
-  // Reserved example domains are for development only.
-  if (env.nodeEnv === "production" && /@example\.(com|org|net)$/i.test(input.email)) {
-    throw new ApiError(
-      400,
-      "INVALID_EMAIL_DOMAIN",
-      "Example email addresses cannot be used for production accounts",
-    );
-  }
-
   // Initial credential: admin-supplied or cryptographically generated. It is
   // returned exactly once (to the creating administrator) and never stored raw.
   const temporaryPassword = input.password ?? generateTemporaryPassword();
   const passwordHash = await hashPassword(temporaryPassword);
-  const temporaryPasswordExpiresAt = new Date(
-    Date.now() + env.temporaryPasswordTtlHours * 3_600_000,
-  );
 
   const userId = await adminRepository.runInTransaction(async (tx) => {
     const roles = await adminRepository.findRolesByCodes(tx, roleCodes);
@@ -151,19 +139,17 @@ export async function createUser(
       throw new ApiError(400, "UNKNOWN_ROLE", "One or more roles are not recognised");
     }
 
-    const userCode = await generateUserCode(tx, roleCodes as RoleCode[]);
-
     const created = await adminRepository.createUser(tx, {
       fullName: input.fullName,
       email: input.email,
-      universityId: input.universityId || null,
+      universityId: input.universityId,
       phoneNumber: input.phoneNumber || null,
       department: input.department || null,
       status: input.status,
       passwordHash,
-      userCode,
-      mustChangePassword: true,
-      temporaryPasswordExpiresAt,
+      // No forced first-login change and no automatic expiry.
+      mustChangePassword: false,
+      temporaryPasswordExpiresAt: null,
     });
 
     await adminRepository.replaceUserRoles(
@@ -173,6 +159,8 @@ export async function createUser(
       subject.userId,
     );
 
+    await syncRoleProfiles(tx, created.id, roleCodes as RoleCode[]);
+
     await recordAudit(tx, {
       actorUserId: subject.userId,
       targetUserId: created.id,
@@ -180,19 +168,7 @@ export async function createUser(
       entityType: "User",
       entityId: created.id,
       description: "User account created",
-      newValues: { email: input.email, status: input.status, roleCodes, userCode },
-      ipAddress: meta.ipAddress,
-      userAgent: meta.userAgent,
-    });
-
-    await recordAudit(tx, {
-      actorUserId: subject.userId,
-      targetUserId: created.id,
-      action: AuditAction.CAMPSERVE_ID_GENERATED,
-      entityType: "User",
-      entityId: created.id,
-      description: "CampServe ID generated",
-      newValues: { userCode },
+      newValues: { email: input.email, status: input.status, roleCodes },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
@@ -204,8 +180,8 @@ export async function createUser(
       entityType: "User",
       entityId: created.id,
       // The credential itself is never recorded.
-      description: "Temporary initial credential generated",
-      newValues: { expiresAt: temporaryPasswordExpiresAt.toISOString() },
+      description: "Initial credential generated",
+      newValues: { mustChangePassword: false },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
@@ -372,6 +348,7 @@ export async function updateUserRoles(
       subject.userId,
     );
     await adminRepository.bumpTokenVersion(tx, userId);
+    await syncRoleProfiles(tx, userId, nextCodes as RoleCode[]);
 
     const added = nextCodes.filter((code) => !previousCodes.includes(code));
     const removed = previousCodes.filter((code) => !nextCodes.includes(code));

@@ -37,8 +37,16 @@ import { formatDateTime } from '@/components/admin/adminFormatters';
 
 const createUserFormSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(150),
-  email: z.string().trim().email('Enter a valid university email address').max(255),
-  universityId: z.string().trim().max(50).optional(),
+  email: z
+    .string()
+    .trim()
+    .email('Enter a valid university email address')
+    .max(255)
+    .refine(
+      (value) => value.toLowerCase().endsWith('@inu.edu.et'),
+      'Use a university email ending with @inu.edu.et',
+    ),
+  universityId: z.string().trim().min(3, 'University ID is required').max(50),
   phoneNumber: z.string().trim().max(30).optional(),
   department: z.string().trim().max(150).optional(),
   status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED']),
@@ -477,11 +485,11 @@ export function AdminUsersPage() {
               loading ? 'opacity-70' : 'opacity-100'
             }`}
           >
-            <table className="table-shell min-w-[800px]">
+            <table className="table-shell min-w-[860px]">
               <thead>
                 <tr>
+                  <th className="px-5 py-3.5">ID / Department</th>
                   <th className="px-5 py-3.5">User</th>
-                  <th className="px-5 py-3.5">University ID / Dept</th>
                   <th className="px-5 py-3.5">Assigned Roles</th>
                   <th className="px-5 py-3.5">Status</th>
                   <th className="px-5 py-3.5">Last Login</th>
@@ -494,6 +502,14 @@ export function AdminUsersPage() {
                   const isActive = item.status === 'ACTIVE';
                   return (
                     <tr key={item.id}>
+                      <td className="px-5 py-3.5 text-xs">
+                        <p className="font-mono text-sm font-semibold whitespace-nowrap text-[#0f233a]">
+                          {item.universityId || 'University ID unavailable'}
+                        </p>
+                        <p className="mt-0.5 text-[#5d7080]">
+                          {item.department || 'Not assigned'}
+                        </p>
+                      </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e6f3ec] text-xs font-bold text-[#0b533b]">
@@ -509,19 +525,8 @@ export function AdminUsersPage() {
                               )}
                             </p>
                             <p className="truncate text-xs text-[#5d7080]">{item.email}</p>
-                            {item.userCode && (
-                              <p className="truncate font-mono text-[11px] text-[#0b533b]">
-                                {item.userCode}
-                              </p>
-                            )}
                           </div>
                         </div>
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-[#3e5263]">
-                        <p className="font-medium text-[#0f233a] tabular-nums">
-                          {item.universityId || '—'}
-                        </p>
-                        <p className="text-[#5d7080]">{item.department || 'No department'}</p>
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex flex-wrap gap-1.5">
@@ -539,7 +544,7 @@ export function AdminUsersPage() {
                         <StatusBadge value={item.status} />
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-xs text-[#5d7080] tabular-nums">
-                        {formatDateTime(item.lastLoginAt)}
+                        {item.lastLoginAt ? formatDateTime(item.lastLoginAt) : 'Never logged in'}
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-1.5">
@@ -990,12 +995,6 @@ export function AdminUsersPage() {
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#5d7080]">CampServe ID</p>
-                <p className="font-mono text-xs font-semibold text-[#0b533b]">
-                  {detailData.user.userCode || '—'}
-                </p>
-              </div>
-              <div>
                 <p className="text-xs text-[#5d7080]">First Login</p>
                 <p className={`font-medium ${detailData.user.mustChangePassword ? 'text-amber-700' : 'text-[#0f233a]'}`}>
                   {detailData.user.mustChangePassword ? 'Password change pending' : 'Completed'}
@@ -1079,7 +1078,7 @@ export function AdminUsersPage() {
             </p>
 
             {[
-              ['CampServe ID', createdCredentials.user?.userCode],
+              ['University ID', createdCredentials.user?.universityId],
               ['University Email', createdCredentials.user?.email],
               ['Temporary Password', createdCredentials.temporaryPassword],
             ].map(([label, value]) => (
@@ -1108,8 +1107,8 @@ export function AdminUsersPage() {
             ))}
 
             <p className="text-xs leading-5 text-[#5d7080]">
-              The owner signs in with the CampServe ID or email, then creates a personal
-              password. Temporary credentials expire after the configured period.
+              The owner signs in with their university email and can change this
+              password from Settings at any time.
             </p>
 
             <div className="flex justify-end">

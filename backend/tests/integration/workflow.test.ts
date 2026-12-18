@@ -487,6 +487,23 @@ describeDb("Project 8 end-to-end workflow", () => {
     expect(forbidden.status).toBe(403);
   });
 
+  it("exposes the redesigned request-table fields to administrators", async () => {
+    const list = await request(app)
+      .get("/api/v1/admin/requests")
+      .query({ pageSize: 100 })
+      .set(auth("admin"));
+    expect(list.status).toBe(200);
+
+    const item = list.body.data.items.find((entry: { id: string }) => entry.id === requestId);
+    expect(item).toBeTruthy();
+    expect(item.referenceNumber).toEqual(expect.any(String));
+    expect(item.category?.name).toEqual(expect.any(String));
+    expect(item.status).toBe("CLOSED");
+    expect(item.currentTeam?.name).toEqual(expect.any(String));
+    expect(item.submittedAt).toEqual(expect.any(String));
+    expect(item.closedAt).toEqual(expect.any(String));
+  });
+
   it("rejects unauthorized workflow actions", async () => {
     const requesterAssign = await request(app)
       .post(`/api/v1/requests/${requestId}/assignments`)

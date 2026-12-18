@@ -27,12 +27,9 @@ const schema = z.object({
   identifier: z
     .string()
     .trim()
-    .min(1, 'Email or CampServe ID is required')
+    .min(1, 'University email is required')
     .max(255, 'This value is too long')
-    .refine(
-      (value) => !value.includes('@') || z.string().email().safeParse(value).success,
-      'Enter a valid university email address',
-    ),
+    .email('Enter a valid university email address'),
   password: z
     .string()
     .min(1, 'Password is required')
@@ -229,7 +226,7 @@ export function LoginPage() {
                   className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#0f233a]"
                 >
                   <Mail className="h-4 w-4 text-[#0b533b]" aria-hidden="true" />
-                  <span>University Email or CampServe ID</span>
+                  <span>University Email</span>
                 </label>
                 <div className="relative">
                   <Mail
@@ -243,7 +240,7 @@ export function LoginPage() {
                     aria-invalid={Boolean(errors.identifier)}
                     aria-describedby={errors.identifier ? 'identifier-error' : undefined}
                     {...identifierField}
-                    placeholder="name@inu.edu.et or INU-STD-2026-0001"
+                    placeholder="name@inu.edu.et"
                     className="h-12 w-full rounded-xl border border-[#d6e0e6] bg-[#fafcfb] pr-4 pl-11 text-sm text-[#0f233a] placeholder-[#8b9cac] outline-none transition focus:border-[#0b533b] focus:bg-white focus:ring-4 focus:ring-[#0b533b]/10"
                   />
                 </div>

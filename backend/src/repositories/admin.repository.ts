@@ -9,7 +9,6 @@ const roleSummarySelect = {
 
 export const adminUserSelect = {
   id: true,
-  userCode: true,
   universityId: true,
   email: true,
   fullName: true,

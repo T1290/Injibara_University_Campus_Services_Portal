@@ -42,7 +42,6 @@ export function toNotificationPreferences(
 export function toProfile(user: UserWithRoles) {
   return {
     id: user.id,
-    userCode: user.userCode,
     fullName: user.fullName,
     email: user.email,
     phoneNumber: user.phoneNumber,
@@ -76,7 +75,7 @@ export async function updateMyProfile(
   input: UpdateProfileInput,
   meta: RequestMeta,
 ) {
-  const existing = await userRepository.findById(userId);
+  const existing = await userRepository.findByIdWithRoles(userId);
   if (!existing) throw new ApiError(404, "USER_NOT_FOUND", "User account was not found");
 
   const data: Prisma.UserUncheckedUpdateInput = {};
@@ -85,6 +84,32 @@ export async function updateMyProfile(
   }
   if (input.phoneNumber !== undefined && (input.phoneNumber || null) !== existing.phoneNumber) {
     data.phoneNumber = input.phoneNumber || null;
+  }
+  if (input.email !== undefined) {
+    // Only the SYSTEM_ADMIN may change their own address, and only for the
+    // account derived from the authenticated session.
+    const isSystemAdmin = existing.roles.some((entry) => entry.role.code === "SYSTEM_ADMIN");
+    if (!isSystemAdmin) {
+      throw new ApiError(
+        403,
+        "EMAIL_EDIT_FORBIDDEN",
+        "Only a system administrator can change their own email address",
+      );
+    }
+
+    const normalized = input.email.trim().toLowerCase();
+    if (normalized !== existing.email) {
+      const duplicate = await prisma.user.findFirst({
+        where: { email: { equals: normalized, mode: "insensitive" }, id: { not: userId } },
+        select: { id: true },
+      });
+      if (duplicate) {
+        throw new ApiError(409, "EMAIL_IN_USE", "That email address is already registered");
+      }
+      data.email = normalized;
+      // No verification workflow exists yet, so a changed address is unverified.
+      data.isEmailVerified = false;
+    }
   }
 
   if (Object.keys(data).length === 0) {
@@ -104,10 +129,15 @@ export async function updateMyProfile(
     entityType: "User",
     entityId: userId,
     description: "User updated their own profile",
-    oldValues: { fullName: existing.fullName, phoneNumber: existing.phoneNumber },
+    oldValues: {
+      fullName: existing.fullName,
+      phoneNumber: existing.phoneNumber,
+      email: existing.email,
+    },
     newValues: {
       fullName: updated.fullName,
       phoneNumber: updated.phoneNumber,
+      email: updated.email,
     },
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,

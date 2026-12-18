@@ -50,6 +50,11 @@ export const forgotPasswordSchema = z
   .object({
     email: emailSchema.optional(),
     universityId: z.string().trim().min(2, "Enter your university ID").max(50).optional(),
+    message: z
+      .string()
+      .trim()
+      .max(2000, "Message is too long")
+      .optional(),
   })
   .refine((value) => Boolean(value.email) !== Boolean(value.universityId), {
     message: "Provide either your university email address or your university ID",

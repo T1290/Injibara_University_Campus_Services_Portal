@@ -13,7 +13,7 @@ import { Link } from 'react-router-dom';
 import { adminApi } from '@/services/adminApi';
 import { reportApi } from '@/services/reportApi';
 import { getApiErrorMessage } from '@/services/api';
-import { ErrorAlert, LoadingState, StatusBadge } from '@/components/admin/AdminUi';
+import { ErrorAlert, LoadingState } from '@/components/admin/AdminUi';
 import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
 import AnalyticsSummary from '@/components/reports/AnalyticsCards';
 import WelcomeBanner from '@/components/dashboard/WelcomeBanner';
@@ -80,7 +80,6 @@ function StatCard({ label, value, support, icon: Icon, accent, to, index = 0 }) 
 
 export function AdminOverviewPage() {
   const [data, setData] = useState(null);
-  const [recentRequests, setRecentRequests] = useState([]);
   const [recentAuditLogs, setRecentAuditLogs] = useState([]);
   const [activity, setActivity] = useState([]);
   const [statusDistribution, setStatusDistribution] = useState([]);
@@ -97,9 +96,8 @@ export function AdminOverviewPage() {
     const range = getDateRange(period.days);
 
     try {
-      const [overview, requests, audit, report] = await Promise.all([
+      const [overview, audit, report] = await Promise.all([
         adminApi.getOverview(),
-        adminApi.listRequests({ page: 1, pageSize: 5 }),
         adminApi.listAuditLogs({ page: 1, pageSize: 6 }),
         reportApi.getOverview(range),
       ]);
@@ -107,7 +105,6 @@ export function AdminOverviewPage() {
       if (seq !== requestSeqRef.current) return;
 
       setData(overview);
-      setRecentRequests(requests?.items ?? []);
       setRecentAuditLogs(audit?.items ?? []);
       setActivity(
         Array.isArray(report?.trends)
@@ -289,57 +286,7 @@ export function AdminOverviewPage() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="surface-card overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[#eaf1ed] px-5 py-4">
-            <h3 className="flex items-center gap-2 text-base font-bold text-[#10233F]">
-              <ClipboardList className="h-4.5 w-4.5 text-[#0b533b]" aria-hidden="true" />
-              Recent Service Requests
-            </h3>
-            <Link to="/workspace/requests" className="link text-xs">
-              View All
-            </Link>
-          </div>
-          {recentRequests.length === 0 ? (
-            <p className="p-5 text-sm text-[#66798a]">No service requests recorded yet.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="table-shell min-w-[620px] text-xs">
-                <thead>
-                  <tr>
-                    <th className="px-5 py-3">Request ID</th>
-                    <th className="px-5 py-3">Service</th>
-                    <th className="px-5 py-3">Requester</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Submitted</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#edf2ef]">
-                  {recentRequests.map((request) => (
-                    <tr key={request.id} className="text-[#10233F]">
-                      <td className="whitespace-nowrap px-5 py-3 font-mono text-[11px] font-bold text-[#0b533b]">
-                        {request.referenceNumber}
-                      </td>
-                      <td className="max-w-[180px] truncate px-5 py-3 font-semibold">
-                        {request.title}
-                      </td>
-                      <td className="px-5 py-3 text-[#66798a]">
-                        {request.requester?.fullName || 'Unknown requester'}
-                      </td>
-                      <td className="px-5 py-3">
-                        <StatusBadge value={request.status} />
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-3 text-[#66798a] tabular-nums">
-                        {formatDateTime(request.submittedAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
+      <div className="grid gap-6">
         <section className="surface-card p-5">
           <div className="flex items-center justify-between border-b border-[#eaf1ed] pb-4">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#10233F]">

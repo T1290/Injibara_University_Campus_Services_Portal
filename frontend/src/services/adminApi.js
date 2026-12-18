@@ -70,6 +70,21 @@ export const adminApi = {
     return unwrapData(res);
   },
 
+  async listRecoveryRequests(params = {}) {
+    const res = await api.get('/admin/password-recovery-requests', { params });
+    return unwrapData(res);
+  },
+
+  async getRecoveryRequest(requestId) {
+    const res = await api.get(`/admin/password-recovery-requests/${requestId}`);
+    return unwrapField(res, 'recoveryRequest');
+  },
+
+  async updateRecoveryRequest(requestId, payload) {
+    const res = await api.patch(`/admin/password-recovery-requests/${requestId}`, payload);
+    return unwrapField(res, 'recoveryRequest');
+  },
+
   async listRequests(params, options = {}) {
     const res = await api.get('/admin/requests', withRequestConfig(params, options.signal));
     return unwrapData(res);

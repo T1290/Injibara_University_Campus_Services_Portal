@@ -62,6 +62,7 @@ enum NotificationType {
   REQUEST_REOPENED
   REQUEST_REJECTED
   SERVICE_NOTICE_PUBLISHED
+  PASSWORD_RECOVERY_REQUESTED
   GENERAL
 }
 
@@ -128,11 +129,12 @@ enum AuditAction {
   PROFILE_PHOTO_UPDATED
   SETTINGS_UPDATED
   NOTIFICATION_PREFERENCES_UPDATED
+  PASSWORD_RECOVERY_REQUEST_RECEIVED
+  PASSWORD_RECOVERY_REQUEST_UPDATED
 }
 
 model User {
   id                String             @id @default(uuid()) @db.Uuid
-  userCode          String?            @unique @map("user_code") @db.VarChar(40)
   universityId      String?            @unique @map("university_id") @db.VarChar(50)
   email             String             @unique @db.VarChar(255)
   fullName          String             @map("full_name") @db.VarChar(150)
@@ -147,6 +149,7 @@ model User {
   avatarStoredName  String?            @map("avatar_stored_name") @db.VarChar(255)
   avatarMimeType    String?            @map("avatar_mime_type") @db.VarChar(100)
   avatarUpdatedAt   DateTime?          @map("avatar_updated_at") @db.Timestamptz(6)
+  archivedAt        DateTime?          @map("archived_at") @db.Timestamptz(6)
   lastLoginAt       DateTime?          @map("last_login_at") @db.Timestamptz(6)
   passwordChangedAt DateTime?          @map("password_changed_at") @db.Timestamptz(6)
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -176,6 +179,15 @@ model User {
   passwordResetTokens      PasswordResetToken[] @relation("PasswordResetTokenOwner")
   passwordResetTokensIssued PasswordResetToken[] @relation("PasswordResetTokenIssuer")
   preferences              UserPreferences?
+  recoveryRequests         PasswordRecoveryRequest[] @relation("RecoveryRequester")
+  recoveryRequestsHandled  PasswordRecoveryRequest[] @relation("RecoveryHandledBy")
+  studentProfile           StudentProfile?
+  instructorProfile        InstructorProfile?
+  adminStaffProfile        AdminStaffProfile?
+  technicianProfile        TechnicianProfile?
+  coordinatorProfile       CoordinatorProfile?
+  supervisorProfile        SupervisorProfile?
+  managementProfile        ManagementProfile?
 
   @@index([email])
   @@index([universityId])
@@ -262,6 +274,7 @@ model ServiceTeam {
   category    ServiceCategory?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   assignments Assignment[]
   memberships ServiceTeamMembership[]
+  currentRequests ServiceRequest[] @relation("CurrentTeam")
 
   @@index([categoryId])
   @@index([isActive])
@@ -331,6 +344,7 @@ model ServiceRequest {
   category       ServiceCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   service        Service?         @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   campusLocation CampusLocation?  @relation(fields: [campusLocationId], references: [id], onDelete: SetNull)
+  currentTeam    ServiceTeam?     @relation("CurrentTeam", fields: [currentTeamId], references: [id], onDelete: SetNull)
   assignments    Assignment[]
   workUpdates    WorkUpdate[]
   clarifications Clarification[]
@@ -465,6 +479,7 @@ model Notification {
 
   user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   request ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  recoveryRequest PasswordRecoveryRequest?
 
   @@index([userId, isRead])
   @@index([requestId])
@@ -580,17 +595,6 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
-// Atomic per-prefix/year counter backing CampServe IDs (INU-STD-2026-0001).
-model UserCodeSequence {
-  id     String @id @default(uuid()) @db.Uuid
-  prefix String @db.VarChar(10)
-  year   Int
-  value  Int
-
-  @@unique([prefix, year])
-  @@map("user_code_sequences")
-}
-
 // Per-user application preferences (one row per account).
 model UserPreferences {
   id                      String   @id @default(uuid()) @db.Uuid
@@ -603,6 +607,102 @@ model UserPreferences {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_preferences")
+}
+
+// Role-specific one-to-one profiles. Authentication credentials and shared
+// identity stay on User; these tables hold role-specific information only.
+model StudentProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("student_profiles")
+}
+
+model InstructorProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("instructor_profiles")
+}
+
+model AdminStaffProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("admin_staff_profiles")
+}
+
+model TechnicianProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("technician_profiles")
+}
+
+model CoordinatorProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("coordinator_profiles")
+}
+
+model SupervisorProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("supervisor_profiles")
+}
+
+model ManagementProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("management_profiles")
+}
+
+enum PasswordRecoveryStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+// Messages submitted through the Forgot Password flow, routed to the
+// administrator through the notification system and processed with a status.
+model PasswordRecoveryRequest {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  requesterUserId     String?                @map("requester_user_id") @db.Uuid
+  submittedIdentifier String                 @map("submitted_identifier") @db.VarChar(255)
+  message             String                 @db.Text
+  status              PasswordRecoveryStatus @default(PENDING)
+  handledByUserId     String?                @map("handled_by_user_id") @db.Uuid
+  resolutionNote      String?                @map("resolution_note") @db.Text
+  notificationId      String?                @unique @map("notification_id") @db.Uuid
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requester   User?         @relation("RecoveryRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  handledBy   User?         @relation("RecoveryHandledBy", fields: [handledByUserId], references: [id], onDelete: SetNull)
+  notification Notification? @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([requesterUserId])
+  @@map("password_recovery_requests")
 }
 
 enum ClarificationStatus {

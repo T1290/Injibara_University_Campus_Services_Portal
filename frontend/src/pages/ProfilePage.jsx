@@ -21,7 +21,6 @@ import { getApiErrorMessage } from '@/services/api';
 import { userApi } from '@/services/userApi';
 import { formatDateTime, formatDisplayName, initials } from '@/utils/format';
 import PageHeader from '@/components/ui/PageHeader';
-import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
 import Card, { CardBody, CardHeader } from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Alert from '@/components/ui/Alert';
@@ -36,6 +35,7 @@ const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 const editSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(150),
   phoneNumber: z.string().trim().max(30).optional(),
+  email: z.string().trim().email('Enter a valid email address').max(255),
 });
 
 function InfoRow({ label, value, mono = false }) {
@@ -51,6 +51,8 @@ function InfoRow({ label, value, mono = false }) {
 
 export function ProfilePage() {
   const { user, updateSession } = useAuth();
+  // Only the System Administrator may edit their own email address.
+  const canEditEmail = (user?.roles ?? []).some((role) => role.code === 'SYSTEM_ADMIN');
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -60,6 +62,10 @@ export function ProfilePage() {
   const [avatarError, setAvatarError] = useState('');
   const [editOpen, setEditOpen] = useState(false);
   const [editError, setEditError] = useState('');
+  const [emailEditOpen, setEmailEditOpen] = useState(false);
+  const [emailDraft, setEmailDraft] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [emailSaving, setEmailSaving] = useState(false);
 
   const editForm = useForm({
     resolver: zodResolver(editSchema),
@@ -110,6 +116,7 @@ export function ProfilePage() {
     editForm.reset({
       fullName: profile?.fullName ?? '',
       phoneNumber: profile?.phoneNumber ?? '',
+      email: profile?.email ?? '',
     });
     setEditOpen(true);
   };
@@ -120,12 +127,16 @@ export function ProfilePage() {
       const updated = await userApi.updateProfile({
         fullName: values.fullName,
         phoneNumber: values.phoneNumber?.trim() ? values.phoneNumber.trim() : null,
+        ...(canEditEmail && values.email.trim() !== profile?.email
+          ? { email: values.email.trim() }
+          : {}),
       });
       setProfile(updated);
       updateSession(undefined, {
         ...user,
         fullName: updated.fullName,
         phoneNumber: updated.phoneNumber,
+        email: updated.email,
       });
       setEditOpen(false);
       setBanner('Your profile has been updated.');
@@ -133,6 +144,47 @@ export function ProfilePage() {
       setEditError(getApiErrorMessage(reason));
     }
   });
+
+  const openEmailEditor = () => {
+    setEmailError('');
+    setEmailDraft(profile?.email ?? '');
+    setEmailEditOpen(true);
+  };
+
+  const cancelEmailEditor = () => {
+    setEmailEditOpen(false);
+    setEmailError('');
+    setEmailDraft(profile?.email ?? '');
+  };
+
+  const saveEmail = async (event) => {
+    event.preventDefault();
+    if (!canEditEmail || emailSaving) return;
+
+    const next = emailDraft.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) {
+      setEmailError('Enter a valid email address.');
+      return;
+    }
+    if (next === profile?.email) {
+      setEmailError('That is already your current email address.');
+      return;
+    }
+
+    setEmailSaving(true);
+    setEmailError('');
+    try {
+      const updated = await userApi.updateProfile({ email: next });
+      setProfile(updated);
+      updateSession(undefined, { ...user, email: updated.email });
+      setEmailEditOpen(false);
+      setBanner('Your email address has been updated.');
+    } catch (reason) {
+      setEmailError(getApiErrorMessage(reason));
+    } finally {
+      setEmailSaving(false);
+    }
+  };
 
   const handleAvatarChange = async (event) => {
     const file = event.target.files?.[0];
@@ -153,6 +205,11 @@ export function ProfilePage() {
     try {
       const updated = await userApi.uploadAvatar(file);
       setProfile(updated);
+      updateSession(undefined, {
+        ...user,
+        hasAvatar: updated.hasAvatar,
+        avatarUpdatedAt: updated.avatarUpdatedAt,
+      });
       setBanner('Your profile photo has been updated.');
     } catch (reason) {
       setAvatarError(getApiErrorMessage(reason));
@@ -168,6 +225,7 @@ export function ProfilePage() {
       const updated = await userApi.removeAvatar();
       setProfile(updated);
       setAvatarUrl('');
+      updateSession(undefined, { ...user, hasAvatar: false, avatarUpdatedAt: null });
       setBanner('Your profile photo has been removed.');
     } catch (reason) {
       setAvatarError(getApiErrorMessage(reason));
@@ -198,7 +256,6 @@ export function ProfilePage() {
 
   return (
     <div>
-      <BackToWorkspaceButton className="mb-5" />
       <PageHeader
         eyebrow="My account"
         title="Profile"
@@ -246,11 +303,6 @@ export function ProfilePage() {
             <Badge tone={profile.isEmailVerified ? 'green' : 'amber'}>
               {profile.isEmailVerified ? 'Email verified' : 'Email not verified'}
             </Badge>
-            {profile.userCode && (
-              <span className="rounded-md bg-[#eef6f1] px-2 py-0.5 font-mono text-xs font-semibold text-[#0b533b] ring-1 ring-[#0b533b]/10">
-                {profile.userCode}
-              </span>
-            )}
           </div>
         </div>
         <Button type="button" variant="secondary" onClick={openEdit} className="shrink-0">
@@ -270,12 +322,73 @@ export function ProfilePage() {
           <CardBody>
             <dl className="divide-y divide-slate-100">
               <InfoRow label="Full name" value={formatDisplayName(profile.fullName)} />
-              <InfoRow label="University email" value={profile.email} />
+              <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  University email
+                </dt>
+                <dd className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
+                  <span className="break-all">{profile.email}</span>
+                  {canEditEmail && !emailEditOpen && (
+                    <button
+                      type="button"
+                      onClick={openEmailEditor}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#d6e0e6] px-2 py-1 text-[11px] font-bold text-[#0b533b] transition hover:bg-[#f4f8f6]"
+                    >
+                      <Pencil className="h-3 w-3" aria-hidden="true" />
+                      Edit Email
+                    </button>
+                  )}
+                </dd>
+              </div>
               <InfoRow label="Phone number" value={profile.phoneNumber} />
             </dl>
+
+            {canEditEmail && emailEditOpen && (
+              <form
+                onSubmit={(event) => void saveEmail(event)}
+                className="mt-3 rounded-xl border border-[#d6e0e6] bg-[#f8fbf9] p-3"
+                noValidate
+              >
+                <label htmlFor="inline-email" className="mb-1.5 block text-xs font-semibold text-[#0f233a]">
+                  New university email
+                </label>
+                <Input
+                  id="inline-email"
+                  type="email"
+                  value={emailDraft}
+                  onChange={(event) => {
+                    setEmailDraft(event.target.value);
+                    setEmailError('');
+                  }}
+                  invalid={Boolean(emailError)}
+                  autoFocus
+                />
+                {emailError && (
+                  <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
+                    {emailError}
+                  </p>
+                )}
+                <div className="mt-2 flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={cancelEmailEditor}
+                    disabled={emailSaving}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" loading={emailSaving}>
+                    Save
+                  </Button>
+                </div>
+              </form>
+            )}
+
             <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
-              Email address changes are handled by the university system administrator to keep
-              your institutional identity verified.
+              {canEditEmail
+                ? 'As System Administrator you may update your own email address. It is used for signing in and for password recovery.'
+                : 'Email address changes are handled by the university system administrator to keep your institutional identity verified.'}
             </p>
 
             <div className="mt-4 border-t border-slate-100 pt-4">
@@ -350,7 +463,6 @@ export function ProfilePage() {
           />
           <CardBody>
             <dl className="divide-y divide-slate-100">
-              <InfoRow label="CampServe ID" value={profile.userCode} mono />
               <InfoRow label="Account status" value={profile.status} />
               <InfoRow
                 label="Email verification"
@@ -423,8 +535,26 @@ export function ProfilePage() {
             />
           </Field>
 
-          <Field label="University email" htmlFor="edit-email" hint="Managed by the administrator.">
-            <Input id="edit-email" value={profile.email} readOnly disabled />
+          <Field
+            label="University email"
+            htmlFor="edit-email"
+            hint={
+              canEditEmail
+                ? 'You may update your own administrator email address.'
+                : 'Managed by the administrator.'
+            }
+            error={editForm.formState.errors.email?.message}
+          >
+            {canEditEmail ? (
+              <Input
+                id="edit-email"
+                type="email"
+                invalid={Boolean(editForm.formState.errors.email)}
+                {...editForm.register('email')}
+              />
+            ) : (
+              <Input id="edit-email" value={profile.email} readOnly disabled />
+            )}
           </Field>
 
           {editError && <Alert type="error" title="Could not save">{editError}</Alert>}

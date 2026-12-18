@@ -85,7 +85,6 @@ describeDb("profile and settings for every role", () => {
     expect(profile.id).toBe(accounts[code].id);
     expect(profile.email).toBe(accounts[code].email);
     expect(profile.roles.map((role: { code: RoleCode }) => role.code)).toEqual([code]);
-    expect(profile.userCode === null || typeof profile.userCode === "string").toBe(true);
     expect(JSON.stringify(response.body)).not.toContain("passwordHash");
   });
 
@@ -101,10 +100,8 @@ describeDb("profile and settings for every role", () => {
         phoneNumber: "+251900000000",
         // These must never be accepted from self-service:
         universityId: "HACKED-ID",
-        userCode: "INU-HAC-2026-9999",
         roleCodes: ["SYSTEM_ADMIN"],
         status: "SUSPENDED",
-        email: "hacked@inu.test",
       });
 
     expect(update.status).toBe(200);
@@ -113,7 +110,6 @@ describeDb("profile and settings for every role", () => {
 
     const after = await prisma.user.findUniqueOrThrow({ where: { id: accounts[code].id } });
     expect(after.universityId).toBe(before.universityId);
-    expect(after.userCode).toBe(before.userCode);
     expect(after.status).toBe("ACTIVE");
     expect(after.email).toBe(before.email);
     const roleCount = await prisma.userRole.count({
@@ -122,8 +118,54 @@ describeDb("profile and settings for every role", () => {
     expect(code === "SYSTEM_ADMIN" ? roleCount : 0).toBe(code === "SYSTEM_ADMIN" ? 1 : 0);
   });
 
-  it("requires authentication for profile and settings endpoints", async () => {
-    expect((await request(app).get("/api/v1/users/me/profile")).status).toBe(401);
+  it("lets only the administrator edit their own email", async () => {
+    const studentAttempt = await request(app)
+      .patch("/api/v1/users/me/profile")
+      .set("Authorization", `Bearer ${accounts.STUDENT.token}`)
+      .send({ email: `blocked.${stamp}@inu.edu.et` });
+    expect(studentAttempt.status).toBe(403);
+    expect(studentAttempt.body.error.code).toBe("EMAIL_EDIT_FORBIDDEN");
+
+    const adminBefore = await prisma.user.findUniqueOrThrow({
+      where: { id: accounts.SYSTEM_ADMIN.id },
+    });
+    const newEmail = `admin.renamed.${stamp}@inu.edu.et`;
+
+    const adminUpdate = await request(app)
+      .patch("/api/v1/users/me/profile")
+      .set("Authorization", `Bearer ${accounts.SYSTEM_ADMIN.token}`)
+      .send({ email: newEmail.toUpperCase() });
+    expect(adminUpdate.status).toBe(200);
+    expect(adminUpdate.body.data.profile.email).toBe(newEmail);
+
+    const adminAfter = await prisma.user.findUniqueOrThrow({
+      where: { id: accounts.SYSTEM_ADMIN.id },
+    });
+    expect(adminAfter.email).toBe(newEmail);
+    // Everything except the email is preserved.
+    expect(adminAfter.universityId).toBe(adminBefore.universityId);
+    expect(adminAfter.passwordHash).toBe(adminBefore.passwordHash);
+    expect(adminAfter.avatarStoredName).toBe(adminBefore.avatarStoredName);
+
+    const duplicate = await request(app)
+      .patch("/api/v1/users/me/profile")
+      .set("Authorization", `Bearer ${accounts.SYSTEM_ADMIN.token}`)
+      .send({ email: accounts.STUDENT.email });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe("EMAIL_IN_USE");
+
+    const oldLogin = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: `profile.system_admin.${stamp}@inu.test`, password: PASSWORD });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: newEmail, password: PASSWORD });
+    expect(newLogin.status).toBe(200);
+  });
+
+  it("requires authentication for profile and settings endpoints", async () => {    expect((await request(app).get("/api/v1/users/me/profile")).status).toBe(401);
     expect((await request(app).get("/api/v1/users/me/settings")).status).toBe(401);
     expect(
       (await request(app).patch("/api/v1/users/me/settings").send({ language: "en" })).status,

@@ -23,8 +23,12 @@ export const userApi = {
     return res.data.data.profile;
   },
 
-  async fetchAvatarBlob() {
-    const res = await api.get('/users/me/profile/avatar', { responseType: 'blob' });
+  async fetchAvatarBlob(version) {
+    const res = await api.get('/users/me/profile/avatar', {
+      // Version parameter busts caches after a replacement.
+      params: version ? { v: version } : undefined,
+      responseType: 'blob',
+    });
     return res.data;
   },
 

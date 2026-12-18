@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import RoleWorkspaceLayout from '@/layouts/RoleWorkspaceLayout';
+import BackToWorkspaceButton from '@/components/ui/BackToWorkspaceButton';
 import { resolveActiveRole, workspaceLabelFor } from '@/utils/roleRouting';
 
 /**
@@ -50,6 +51,7 @@ export function RolePageShell() {
       navItems={SHARED_NAV_ITEMS}
     >
       <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+        <BackToWorkspaceButton className="mb-5" />
         <Outlet />
       </div>
     </RoleWorkspaceLayout>

@@ -30,6 +30,10 @@ import {
 import { listRequestsQuerySchema } from "../validators/request.validator";
 import { reportFilterSchema } from "../validators/report.validator";
 import {
+  recoveryListQuerySchema,
+  recoveryUpdateSchema,
+} from "../validators/recovery.validator";
+import {
   serviceCreateSchema,
   serviceUpdateSchema,
 } from "../validators/catalog.validator";
@@ -110,6 +114,29 @@ router.post(
   authorizePermission(PERMISSIONS.ADMIN_USERS),
   validateUuidParam("userId"),
   asyncHandler(adminPasswordResetController.issueResetLink),
+);
+
+// Password recovery inbox (messages submitted from the Forgot Password flow)
+router.get(
+  "/password-recovery-requests",
+  authorizePermission(PERMISSIONS.ADMIN_USERS),
+  validateQuery(recoveryListQuerySchema),
+  asyncHandler(adminPasswordResetController.listRecovery),
+);
+
+router.get(
+  "/password-recovery-requests/:requestId",
+  authorizePermission(PERMISSIONS.ADMIN_USERS),
+  validateUuidParam("requestId"),
+  asyncHandler(adminPasswordResetController.getRecovery),
+);
+
+router.patch(
+  "/password-recovery-requests/:requestId",
+  authorizePermission(PERMISSIONS.ADMIN_USERS),
+  validateUuidParam("requestId"),
+  validateBody(recoveryUpdateSchema),
+  asyncHandler(adminPasswordResetController.updateRecovery),
 );
 
 // Categories

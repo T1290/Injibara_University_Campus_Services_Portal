@@ -14,7 +14,6 @@ export interface RequestMeta {
 
 export interface SafeUser {
   id: string;
-  userCode: string | null;
   universityId: string | null;
   email: string;
   fullName: string;
@@ -22,6 +21,8 @@ export interface SafeUser {
   department: string | null;
   status: string;
   mustChangePassword: boolean;
+  hasAvatar: boolean;
+  avatarUpdatedAt: Date | null;
   lastLoginAt: Date | null;
   createdAt: Date;
   roles: Array<{ code: string; name: string }>;
@@ -30,7 +31,6 @@ export interface SafeUser {
 export function toSafeUser(user: UserWithRoles): SafeUser {
   return {
     id: user.id,
-    userCode: user.userCode,
     universityId: user.universityId,
     email: user.email,
     fullName: user.fullName,
@@ -38,6 +38,8 @@ export function toSafeUser(user: UserWithRoles): SafeUser {
     department: user.department,
     status: user.status,
     mustChangePassword: user.mustChangePassword,
+    hasAvatar: Boolean(user.avatarStoredName),
+    avatarUpdatedAt: user.avatarUpdatedAt,
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
     roles: user.roles.map((entry) => ({ code: entry.role.code, name: entry.role.name })),
@@ -51,9 +53,8 @@ export async function login(
   input: { identifier: string; password: string } & RequestMeta,
 ) {
   const identifier = input.identifier.trim();
-  const user = identifier.includes("@")
-    ? await userRepository.findByEmailWithRoles(identifier)
-    : await userRepository.findByUserCodeWithRoles(identifier);
+  // Accounts authenticate with their explicitly assigned university email.
+  const user = await userRepository.findByEmailWithRoles(identifier);
 
   if (!user) {
     // Keep the timing similar to a real hash comparison to reduce account enumeration.

@@ -34,7 +34,7 @@ export default function LogoutConfirmModal({
         aria-modal="true"
         aria-labelledby="logout-confirm-title"
         aria-describedby="logout-confirm-description"
-        className="w-full max-w-md rounded-2xl border border-[#dfe8e3] bg-white shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-[#dfe8e3] bg-white shadow-2xl transition-opacity duration-150 motion-reduce:transition-none"
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
           <div className="flex items-start gap-3">
@@ -55,9 +55,9 @@ export default function LogoutConfirmModal({
             onClick={onCancel}
             disabled={busy}
             aria-label="Close logout confirmation"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 motion-reduce:transition-none"
           >
-            <X className="h-4.5 w-4.5" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         <div className="flex flex-col-reverse gap-2 px-6 py-5 sm:flex-row sm:justify-end">
@@ -66,7 +66,7 @@ export default function LogoutConfirmModal({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-10 rounded-xl border border-[#dce5e0] bg-white px-4 py-2 text-sm font-bold text-[#10233F] hover:bg-slate-50 disabled:opacity-50"
+            className="min-h-10 rounded-xl border border-[#dce5e0] bg-white px-4 py-2 text-sm font-bold text-[#10233F] transition-colors hover:bg-slate-50 disabled:opacity-50 motion-reduce:transition-none"
           >
             Cancel
           </button>
@@ -74,9 +74,13 @@ export default function LogoutConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0b533b] px-4 py-2 text-sm font-bold text-white hover:bg-[#08422f] disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0b533b] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#08422f] disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            ) : (
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            )}
             Sign Out
           </button>
         </div>

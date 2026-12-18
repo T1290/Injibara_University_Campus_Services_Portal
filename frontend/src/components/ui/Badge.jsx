@@ -17,15 +17,19 @@ const TONE_CLASSES = {
 };
 
 export default function Badge({ tone = 'slate', children, className, dot = false, icon: Icon }) {
+  const normalizedTone = String(tone ?? 'slate').toLowerCase();
+
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
-        TONE_CLASSES[tone] || TONE_CLASSES.slate,
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition-colors duration-150 motion-reduce:transition-none',
+        TONE_CLASSES[normalizedTone] || TONE_CLASSES.slate,
         className
       )}
     >
-      {dot ? <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" aria-hidden="true" /> : null}
+      {dot ? (
+        <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
+      ) : null}
       {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
       {children}
     </span>

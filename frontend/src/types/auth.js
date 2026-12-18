@@ -1,13 +1,13 @@
-export const ROLE_CODES = [
-    'STUDENT',
-    'INSTRUCTOR',
-    'ADMIN_STAFF',
-    'COORDINATOR',
-    'TECHNICIAN',
-    'SUPERVISOR',
-    'SYSTEM_ADMIN',
-    'MANAGEMENT',
-];
+export const ROLE_CODES = Object.freeze([
+  'STUDENT',
+  'INSTRUCTOR',
+  'ADMIN_STAFF',
+  'COORDINATOR',
+  'TECHNICIAN',
+  'SUPERVISOR',
+  'SYSTEM_ADMIN',
+  'MANAGEMENT',
+]);
 
 /** @typedef {typeof ROLE_CODES[number]} RoleCode */
 
@@ -43,3 +43,11 @@ export const ROLE_CODES = [
  * @property {string} expiresIn
  * @property {AuthUser} user
  */
+
+/**
+ * @param {unknown} value
+ * @returns {value is RoleCode}
+ */
+export function isRoleCode(value) {
+  return typeof value === 'string' && ROLE_CODES.includes(/** @type {RoleCode} */ (value));
+}

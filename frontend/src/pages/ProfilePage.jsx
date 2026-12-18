@@ -33,11 +33,19 @@ const passwordSchema = z
     message: 'Choose a password different from your current one',
   });
 
-function DetailRow({ label, value }) {
+function DetailRow({ label, value, mono = false }) {
   return (
     <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt>
-      <dd className="min-w-0 break-words text-sm font-medium text-slate-900">{value || 'Not recorded'}</dd>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        {label}
+      </dt>
+      <dd
+        className={`min-w-0 break-words text-sm font-medium text-slate-900 ${
+          mono ? 'font-mono text-xs tabular-nums' : ''
+        }`}
+      >
+        {value || 'Not recorded'}
+      </dd>
     </div>
   );
 }
@@ -54,6 +62,15 @@ export function ProfilePage() {
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(passwordSchema) });
 
+  const clearFeedback = () => {
+    if (serverError) setServerError('');
+    if (success) setSuccess('');
+  };
+
+  const currentPasswordField = register('currentPassword', { onChange: clearFeedback });
+  const newPasswordField = register('newPassword', { onChange: clearFeedback });
+  const confirmPasswordField = register('confirmPassword', { onChange: clearFeedback });
+
   const onSubmit = handleSubmit(async (values) => {
     setServerError('');
     setSuccess('');
@@ -62,8 +79,10 @@ export function ProfilePage() {
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       });
-      const payload = response.data.data;
-      updateSession(payload.token, payload.user);
+      const payload = response?.data?.data;
+      if (payload?.token) {
+        updateSession(payload.token, payload.user);
+      }
       reset();
       setSuccess('Password changed. Other active sessions have been signed out.');
     } catch (error) {
@@ -83,49 +102,119 @@ export function ProfilePage() {
         />
 
         <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_1.15fr]">
-          <Card>
-            <CardHeader title="Account details" icon={UserRound} description="Read-only information from your authenticated session." />
+          <Card className="surface-card">
+            <CardHeader
+              title="Account details"
+              icon={UserRound}
+              description="Read-only information from your authenticated session."
+            />
             <CardBody>
               <dl className="divide-y divide-slate-100">
                 <DetailRow label="Full name" value={user?.fullName} />
                 <DetailRow label="University email" value={user?.email} />
-                <DetailRow label="University ID" value={user?.universityId} />
+                <DetailRow label="University ID" value={user?.universityId} mono />
                 <DetailRow label="Department" value={user?.department} />
                 <DetailRow label="Account status" value={user?.status} />
               </dl>
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Roles</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Roles
+                </span>
                 {(user?.roles || []).map((role) => (
-                  <Badge key={role.code} tone="green">{role.name}</Badge>
+                  <Badge key={role.code} tone="green">
+                    {role.name}
+                  </Badge>
                 ))}
-                {!user?.roles?.length ? <span className="text-sm text-slate-500">No active role</span> : null}
+                {!user?.roles?.length ? (
+                  <span className="text-sm text-slate-500">No active role</span>
+                ) : null}
               </div>
               <p className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-inu-600" aria-hidden="true" />
-                Profile editing, contact-detail changes and role management are performed by the
-                system administrator through the backend administration module.
+                <ShieldCheck
+                  className="mt-0.5 h-4 w-4 shrink-0 text-inu-600"
+                  aria-hidden="true"
+                />
+                Profile editing, contact-detail changes and role management are performed by
+                the system administrator through the backend administration module.
               </p>
             </CardBody>
           </Card>
 
-          <Card id="account-settings" className="scroll-mt-24">
-            <CardHeader title="Change password" icon={KeyRound} description="Use at least 8 characters with a letter and a number." />
+          <Card id="account-settings" className="surface-card scroll-mt-24">
+            <CardHeader
+              title="Change password"
+              icon={KeyRound}
+              description="Use at least 8 characters with a letter and a number."
+            />
             <CardBody>
               <form onSubmit={onSubmit} className="space-y-4" noValidate>
-                {serverError ? <Alert type="error" title="Password not changed" onDismiss={() => setServerError('')}>{serverError}</Alert> : null}
-                {success ? <Alert type="success" title="Password updated">{success}</Alert> : null}
+                {serverError ? (
+                  <div className="inu-notif-enter">
+                    <Alert
+                      type="error"
+                      title="Password not changed"
+                      onDismiss={() => setServerError('')}
+                    >
+                      {serverError}
+                    </Alert>
+                  </div>
+                ) : null}
+                {success ? (
+                  <div className="inu-notif-enter">
+                    <Alert type="success" title="Password updated">
+                      {success}
+                    </Alert>
+                  </div>
+                ) : null}
 
-                <Field label="Current password" htmlFor="currentPassword" required error={errors.currentPassword?.message}>
-                  <Input id="currentPassword" type="password" autoComplete="current-password" invalid={Boolean(errors.currentPassword)} {...register('currentPassword')} />
+                <Field
+                  label="Current password"
+                  htmlFor="currentPassword"
+                  required
+                  error={errors.currentPassword?.message}
+                >
+                  <Input
+                    id="currentPassword"
+                    type="password"
+                    autoComplete="current-password"
+                    invalid={Boolean(errors.currentPassword)}
+                    {...currentPasswordField}
+                  />
                 </Field>
-                <Field label="New password" htmlFor="newPassword" required error={errors.newPassword?.message}>
-                  <Input id="newPassword" type="password" autoComplete="new-password" invalid={Boolean(errors.newPassword)} {...register('newPassword')} />
+                <Field
+                  label="New password"
+                  htmlFor="newPassword"
+                  required
+                  error={errors.newPassword?.message}
+                >
+                  <Input
+                    id="newPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    invalid={Boolean(errors.newPassword)}
+                    {...newPasswordField}
+                  />
                 </Field>
-                <Field label="Confirm new password" htmlFor="confirmPassword" required error={errors.confirmPassword?.message}>
-                  <Input id="confirmPassword" type="password" autoComplete="new-password" invalid={Boolean(errors.confirmPassword)} {...register('confirmPassword')} />
+                <Field
+                  label="Confirm new password"
+                  htmlFor="confirmPassword"
+                  required
+                  error={errors.confirmPassword?.message}
+                >
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    invalid={Boolean(errors.confirmPassword)}
+                    {...confirmPasswordField}
+                  />
                 </Field>
 
-                <Button type="submit" loading={isSubmitting} className="w-full sm:w-auto">
+                <Button
+                  type="submit"
+                  loading={isSubmitting}
+                  className="btn-press w-full sm:w-auto"
+                >
                   Update password
                 </Button>
               </form>

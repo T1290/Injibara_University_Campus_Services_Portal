@@ -8,7 +8,7 @@ import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadingState from '@/components/ui/LoadingState';
-import { formatDateTime } from '@/components/admin/adminFormatters';
+import { formatDateTime, formatEnumLabel } from '@/components/admin/adminFormatters';
 import {
   buildClosurePayload,
   buildRejectionPayload,
@@ -21,6 +21,9 @@ import {
 } from '@/utils/resolutionActions';
 
 const RESOLUTION_TONES = { SUBMITTED: 'amber', APPROVED: 'green', REJECTED: 'red' };
+
+const FIELD_CLASS =
+  'w-full rounded-xl border border-[#d6e0e6] bg-white text-sm text-[#0f233a] outline-none transition-colors focus:border-[#0b533b] focus:ring-2 focus:ring-[#0b533b]/15 motion-reduce:transition-none';
 
 /**
  * Resolution review, closure and reopening for authorised reviewers.
@@ -40,22 +43,46 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
   const [reopenReason, setReopenReason] = useState('');
   const [currentStatus, setCurrentStatus] = useState(requestStatus);
 
-  const load = useCallback(async () => {
-    try {
-      const items = await assignmentApi.listResolutions(requestId);
-      setResolutions(Array.isArray(items) ? items : []);
-      setError('');
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [requestId]);
+  useEffect(() => {
+    setCurrentStatus(requestStatus);
+  }, [requestStatus]);
 
   useEffect(() => {
-    // Async load; state updates occur after the request settles.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
+    setRejectingId(null);
+    setRejectReason('');
+    setFormError('');
+    setSuccess('');
+  }, [requestId]);
+
+  const load = useCallback(
+    async (isCancelled = () => false) => {
+      if (!requestId) {
+        setResolutions([]);
+        setLoading(false);
+        return;
+      }
+      try {
+        const items = await assignmentApi.listResolutions(requestId);
+        if (isCancelled()) return;
+        setResolutions(Array.isArray(items) ? items : []);
+        setError('');
+      } catch (err) {
+        if (isCancelled()) return;
+        setError(getApiErrorMessage(err));
+      } finally {
+        if (!isCancelled()) setLoading(false);
+      }
+    },
+    [requestId],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    void load(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
   const run = async (action, message) => {
@@ -126,7 +153,9 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
 
   return (
     <section className="space-y-3 rounded-xl border border-[#e5eeea] p-4">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-[#5d7080]">Resolution review</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-[#5d7080]">
+        Resolution review
+      </h3>
       {error && <Alert type="error">{error}</Alert>}
       {success && <Alert type="success">{success}</Alert>}
       {formError && <Alert type="error">{formError}</Alert>}
@@ -141,7 +170,9 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
           {resolutions.map((entry) => (
             <li key={entry.id} className="rounded-xl bg-[#f8fbf9] p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={RESOLUTION_TONES[entry.status] ?? 'slate'}>{entry.status}</Badge>
+                <Badge tone={RESOLUTION_TONES[entry.status] ?? 'slate'}>
+                  {formatEnumLabel(entry.status)}
+                </Badge>
                 <span className="text-xs text-[#5d7080]">{formatDateTime(entry.submittedAt)}</span>
                 {entry.submittedBy?.fullName && (
                   <span className="text-xs text-[#5d7080]">- {entry.submittedBy.fullName}</span>
@@ -179,7 +210,10 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
 
               {rejectingId === entry.id && (
                 <div className="mt-2 space-y-2">
-                  <label htmlFor={`resolution-reject-${entry.id}`} className="block text-xs font-semibold text-[#0f233a]">
+                  <label
+                    htmlFor={`resolution-reject-${entry.id}`}
+                    className="block text-xs font-semibold text-[#0f233a]"
+                  >
                     Rejection reason *
                   </label>
                   <textarea
@@ -188,9 +222,14 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
                     maxLength={2000}
                     value={rejectReason}
                     onChange={(event) => setRejectReason(event.target.value)}
-                    className="w-full rounded-xl border border-[#d6e0e6] p-2.5 text-sm outline-none focus:border-[#0b533b]"
+                    className={`${FIELD_CLASS} p-2.5`}
                   />
-                  <Button size="sm" variant="danger" onClick={() => void reject(entry.id)} disabled={busy}>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => void reject(entry.id)}
+                    disabled={busy}
+                  >
                     Confirm rejection
                   </Button>
                 </div>
@@ -202,7 +241,10 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
 
       {canCloseRequest(currentStatus, hasApprovedResolution(resolutions)) && (
         <div className="space-y-2 border-t border-[#eaf1ed] pt-3">
-          <label htmlFor="resolution-closure-note" className="block text-xs font-semibold text-[#0f233a]">
+          <label
+            htmlFor="resolution-closure-note"
+            className="block text-xs font-semibold text-[#0f233a]"
+          >
             Closure note (optional)
           </label>
           <input
@@ -210,7 +252,7 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
             value={closureNote}
             maxLength={2000}
             onChange={(event) => setClosureNote(event.target.value)}
-            className="h-10 w-full rounded-xl border border-[#d6e0e6] px-3 text-sm outline-none focus:border-[#0b533b]"
+            className={`${FIELD_CLASS} h-10 px-3`}
           />
           <Button size="sm" icon={ShieldCheck} onClick={() => void close()} disabled={busy}>
             Close request
@@ -220,7 +262,10 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
 
       {canReopenRequest(currentStatus) && (
         <div className="space-y-2 border-t border-[#eaf1ed] pt-3">
-          <label htmlFor="resolution-reopen-reason" className="block text-xs font-semibold text-[#0f233a]">
+          <label
+            htmlFor="resolution-reopen-reason"
+            className="block text-xs font-semibold text-[#0f233a]"
+          >
             Reopening reason *
           </label>
           <textarea
@@ -229,7 +274,7 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
             maxLength={2000}
             value={reopenReason}
             onChange={(event) => setReopenReason(event.target.value)}
-            className="w-full rounded-xl border border-[#d6e0e6] p-2.5 text-sm outline-none focus:border-[#0b533b]"
+            className={`${FIELD_CLASS} p-2.5`}
           />
           <Button size="sm" variant="secondary" onClick={() => void reopen()} disabled={busy}>
             Reopen request

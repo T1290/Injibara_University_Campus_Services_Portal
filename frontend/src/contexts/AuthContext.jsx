@@ -1,19 +1,41 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, tokenStore } from '@/services/api';
 import { resolveActiveRole, roleCodesFromUser } from '@/utils/roleRouting';
 import { AuthContext } from './useAuth';
 
 const ACTIVE_ROLE_KEY = 'inu-campserve.active-role';
 
+function readSessionRole() {
+  try {
+    return sessionStorage.getItem(ACTIVE_ROLE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionRole(role) {
+  try {
+    if (role) {
+      sessionStorage.setItem(ACTIVE_ROLE_KEY, role);
+    } else {
+      sessionStorage.removeItem(ACTIVE_ROLE_KEY);
+    }
+  } catch {
+    // Ignore storage quota/privacy restrictions.
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [activeRole, setActiveRoleState] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const authGenRef = useRef(0);
 
   const clearSession = useCallback(() => {
+    authGenRef.current += 1;
     tokenStore.clear();
-    sessionStorage.removeItem(ACTIVE_ROLE_KEY);
+    writeSessionRole(null);
     setUser(null);
     setActiveRoleState(null);
   }, []);
@@ -22,31 +44,28 @@ export function AuthProvider({ children }) {
   // role is honoured only when the backend profile still assigns it.
   useEffect(() => {
     let mounted = true;
+    const gen = authGenRef.current;
 
     const restore = async () => {
       const token = tokenStore.get();
       if (!token) {
-        if (mounted) setLoading(false);
+        if (mounted && gen === authGenRef.current) setLoading(false);
         return;
       }
 
       try {
         const response = await api.get('/auth/me');
-        if (!mounted) return;
+        if (!mounted || gen !== authGenRef.current) return;
         const restoredUser = response.data.data.user;
         setUser(restoredUser);
-        const savedRole = sessionStorage.getItem(ACTIVE_ROLE_KEY);
+        const savedRole = readSessionRole();
         const resolved = resolveActiveRole(restoredUser, savedRole);
-        if (resolved) {
-          sessionStorage.setItem(ACTIVE_ROLE_KEY, resolved);
-        } else {
-          sessionStorage.removeItem(ACTIVE_ROLE_KEY);
-        }
+        writeSessionRole(resolved);
         setActiveRoleState(resolved);
       } catch {
-        if (mounted) clearSession();
+        if (mounted && gen === authGenRef.current) clearSession();
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted && gen === authGenRef.current) setLoading(false);
       }
     };
 
@@ -63,26 +82,32 @@ export function AuthProvider({ children }) {
       setSessionExpired(true);
     };
     window.addEventListener('inu-campserve:unauthorized', handleUnauthorized);
-    return () => window.removeEventListener('inu-campserve:unauthorized', handleUnauthorized);
+    return () =>
+      window.removeEventListener('inu-campserve:unauthorized', handleUnauthorized);
   }, [clearSession]);
 
   const login = useCallback(async (email, password) => {
+    const gen = ++authGenRef.current;
     const response = await api.post('/auth/login', { email, password });
     const payload = response.data.data;
+    if (gen !== authGenRef.current) return payload.user;
     tokenStore.set(payload.token);
-    sessionStorage.removeItem(ACTIVE_ROLE_KEY);
+    writeSessionRole(null);
     setActiveRoleState(null);
     setSessionExpired(false);
     setUser(payload.user);
+    setLoading(false);
     return payload.user;
   }, []);
 
   const logout = useCallback(async () => {
+    authGenRef.current += 1;
     try {
       if (tokenStore.get()) await api.post('/auth/logout');
     } finally {
       clearSession();
       setSessionExpired(false);
+      setLoading(false);
     }
   }, [clearSession]);
 
@@ -93,16 +118,21 @@ export function AuthProvider({ children }) {
       if (!roleCodesFromUser(user).includes(role)) {
         throw new Error('This account is not assigned the selected role.');
       }
-      sessionStorage.setItem(ACTIVE_ROLE_KEY, role);
+      writeSessionRole(role);
       setActiveRoleState(role);
     },
-    [user]
+    [user],
   );
 
   const updateSession = useCallback((token, updatedUser) => {
-    tokenStore.set(token);
+    authGenRef.current += 1;
+    if (token) tokenStore.set(token);
     setUser(updatedUser);
-    setActiveRoleState((current) => resolveActiveRole(updatedUser, current));
+    setActiveRoleState((current) => {
+      const resolved = resolveActiveRole(updatedUser, current);
+      writeSessionRole(resolved);
+      return resolved;
+    });
   }, []);
 
   const hasRole = useCallback(
@@ -110,8 +140,10 @@ export function AuthProvider({ children }) {
       const assigned = roleCodesFromUser(user);
       return roles.flat().some((role) => assigned.includes(role));
     },
-    [user]
+    [user],
   );
+
+  const roles = useMemo(() => roleCodesFromUser(user), [user]);
 
   const value = useMemo(
     () => ({
@@ -120,14 +152,25 @@ export function AuthProvider({ children }) {
       loading,
       sessionExpired,
       authenticated: Boolean(user && tokenStore.get()),
-      roles: roleCodesFromUser(user),
+      roles,
       hasRole,
       login,
       logout,
       selectRole,
       updateSession,
     }),
-    [user, activeRole, loading, sessionExpired, hasRole, login, logout, selectRole, updateSession]
+    [
+      user,
+      activeRole,
+      loading,
+      sessionExpired,
+      roles,
+      hasRole,
+      login,
+      logout,
+      selectRole,
+      updateSession,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

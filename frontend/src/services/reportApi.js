@@ -1,28 +1,36 @@
 import { api } from './api';
 
+async function fetchReport(path, params = {}, options = {}) {
+  const config = { params };
+  if (options?.signal) {
+    config.signal = options.signal;
+  }
+  const res = await api.get(path, config);
+  return res?.data?.data ?? {};
+}
+
 export const reportApi = {
-  async getOverview(params = {}) {
-    const res = await api.get('/reports/overview', { params });
-    return res.data.data;
+  getOverview(params = {}, options = {}) {
+    return fetchReport('/reports/overview', params, options);
   },
-  async getAssignments(params = {}) {
-    const res = await api.get('/reports/assignments', { params });
-    return res.data.data;
+
+  getAssignments(params = {}, options = {}) {
+    return fetchReport('/reports/assignments', params, options);
   },
-  async getResolutionPerformance(params = {}) {
-    const res = await api.get('/reports/resolution-performance', { params });
-    return res.data.data;
+
+  getResolutionPerformance(params = {}, options = {}) {
+    return fetchReport('/reports/resolution-performance', params, options);
   },
-  async getTechnicianPerformance(params = {}) {
-    const res = await api.get('/reports/technician-performance', { params });
-    return res.data.data;
+
+  getTechnicianPerformance(params = {}, options = {}) {
+    return fetchReport('/reports/technician-performance', params, options);
   },
-  async getServicePerformance(params = {}) {
-    const res = await api.get('/reports/service-performance', { params });
-    return res.data.data;
+
+  getServicePerformance(params = {}, options = {}) {
+    return fetchReport('/reports/service-performance', params, options);
   },
-  async getRequests(params = {}) {
-    const res = await api.get('/reports/requests', { params });
-    return res.data.data;
+
+  getRequests(params = {}, options = {}) {
+    return fetchReport('/reports/requests', params, options);
   },
 };

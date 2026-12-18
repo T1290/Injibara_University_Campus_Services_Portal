@@ -36,6 +36,8 @@ export default function RecentNotificationsCard({
     if (!autoLoad) return undefined;
     let active = true;
 
+    setInternalState((prev) => ({ ...prev, loading: true, error: '' }));
+
     notificationApi
       .list({ page: 1, pageSize: 5 })
       .then((payload) => {
@@ -75,7 +77,10 @@ export default function RecentNotificationsCard({
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">{description}</p>
           </div>
-          <Link to="/notifications" className="shrink-0 text-xs font-bold text-[#064E3B] hover:underline">
+          <Link
+            to="/notifications"
+            className="shrink-0 rounded-md px-1 py-0.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-[#EAF5EF] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064E3B]/30 motion-reduce:transition-none"
+          >
             View All
           </Link>
         </div>
@@ -83,23 +88,48 @@ export default function RecentNotificationsCard({
         {loading ? (
           <LoadingState label="Loading notifications..." />
         ) : error ? (
-          <p className="mt-4 rounded-xl bg-rose-50 px-4 py-4 text-xs font-medium text-rose-700">{error}</p>
+          <p
+            role="alert"
+            className="mt-4 rounded-xl bg-rose-50 px-4 py-4 text-xs font-medium text-rose-700"
+          >
+            {error}
+          </p>
         ) : items.length === 0 ? (
-          <p className="mt-5 rounded-xl bg-[#F8FAF9] px-4 py-5 text-sm text-[#64748B]">{emptyMessage}</p>
+          <p className="mt-5 rounded-xl bg-[#F8FAF9] px-4 py-5 text-sm text-[#64748B]">
+            {emptyMessage}
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-slate-100">
-            {items.slice(0, 5).map((notification) => (
-              <li key={notification.id} className="py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-xs font-bold text-[#10233F]">{notification.title}</p>
-                  {notification.isRead === false ? (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#EAB308]" aria-label="Unread" />
-                  ) : null}
-                </div>
-                <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#64748B]">{notification.message}</p>
-                <p className="mt-1 text-[11px] text-slate-400">{formatDateTime(notification.createdAt)}</p>
-              </li>
-            ))}
+            {items.slice(0, 5).map((notification) => {
+              const isUnread = notification.isRead === false;
+              return (
+                <li
+                  key={notification.id}
+                  className={cn(
+                    'px-2 py-3 transition-colors motion-reduce:transition-none',
+                    isUnread ? 'rounded-lg bg-[#064E3B]/[0.03]' : '',
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-xs font-bold text-[#10233F]">
+                      {notification.title}
+                    </p>
+                    {isUnread ? (
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full bg-[#EAB308]"
+                        aria-label="Unread"
+                      />
+                    ) : null}
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#64748B]">
+                    {notification.message}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {formatDateTime(notification.createdAt)}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         )}
 

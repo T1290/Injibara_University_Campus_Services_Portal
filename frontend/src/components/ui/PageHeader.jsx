@@ -15,7 +15,7 @@ export default function PageHeader({
   return (
     <header
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-[#043F30]/30 bg-gradient-to-br from-[#064E3B] via-[#064E3B] to-[#043F30] px-5 py-6 text-white shadow-panel sm:rounded-3xl sm:px-7 sm:py-7',
+        'animate-slide-up motion-reduce:animate-none relative overflow-hidden rounded-2xl border border-[#043F30]/30 bg-gradient-to-br from-[#064E3B] via-[#064E3B] to-[#043F30] px-5 py-6 text-white shadow-panel transition-shadow duration-200 sm:rounded-3xl sm:px-7 sm:py-7',
         className,
       )}
     >

@@ -27,9 +27,17 @@ export default class ErrorBoundary extends Component {
 
     return (
       <main className="grid min-h-screen place-items-center bg-slate-50 px-4">
-        <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">INU CampServe</p>
-          <h1 className="mt-2 text-2xl font-bold text-slate-900">Something went wrong</h1>
+        <section
+          role="alert"
+          aria-labelledby="error-boundary-title"
+          className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl transition-opacity duration-150 motion-reduce:transition-none"
+        >
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">
+            INU CampServe
+          </p>
+          <h1 id="error-boundary-title" className="mt-2 text-2xl font-bold text-slate-900">
+            Something went wrong
+          </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             This page could not be displayed. Your session is still active and no data was changed.
           </p>
@@ -37,13 +45,14 @@ export default class ErrorBoundary extends Component {
             <button
               type="button"
               onClick={this.handleRetry}
-              className="rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-900"
+              className="rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 motion-reduce:transition-none"
             >
               Try again
             </button>
             <Link
               to="/workspace"
-              className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              onClick={this.handleRetry}
+              className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 motion-reduce:transition-none"
             >
               Return to workspace
             </Link>

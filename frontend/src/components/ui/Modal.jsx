@@ -33,7 +33,16 @@ function getFocusableElements(container) {
   });
 }
 
-export default function Modal({ open, onClose, title, description, children, footer, size = 'md', closeDisabled = false }) {
+export default function Modal({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = 'md',
+  closeDisabled = false,
+}) {
   const dialogRef = useRef(null);
   const previouslyFocusedRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -111,6 +120,7 @@ export default function Modal({ open, onClose, title, description, children, foo
     <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-6">
       <button
         type="button"
+        tabIndex={-1}
         className="absolute inset-0 cursor-default bg-[#10233F]/45 backdrop-blur-[2px] animate-fade-in motion-reduce:animate-none"
         onClick={closeDisabled ? undefined : onClose}
         disabled={closeDisabled}
@@ -120,7 +130,7 @@ export default function Modal({ open, onClose, title, description, children, foo
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
@@ -131,16 +141,22 @@ export default function Modal({ open, onClose, title, description, children, foo
         <div className="flex items-start justify-between gap-4 border-b border-[#EAF0EE] bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#087A55]">INU CampServe</p>
-            <h2 id={titleId} className="mt-1 text-lg font-bold tracking-tight text-[#10233F]">
-              {title}
-            </h2>
-            {description ? <p id={descriptionId} className="mt-1 text-sm leading-6 text-[#64748B]">{description}</p> : null}
+            {title ? (
+              <h2 id={titleId} className="mt-1 text-lg font-bold tracking-tight text-[#10233F]">
+                {title}
+              </h2>
+            ) : null}
+            {description ? (
+              <p id={descriptionId} className="mt-1 text-sm leading-6 text-[#64748B]">
+                {description}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={closeDisabled}
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-[#F4F7F6] hover:text-[#10233F] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+            className="rounded-xl p-2 text-slate-400 transition-colors duration-150 hover:bg-[#F4F7F6] hover:text-[#10233F] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
             aria-label={closeDisabled ? 'Close dialog (unavailable while processing)' : 'Close dialog'}
           >
             <X className="h-4.5 w-4.5" />

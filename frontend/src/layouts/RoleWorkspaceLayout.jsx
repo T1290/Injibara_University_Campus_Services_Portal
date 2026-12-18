@@ -240,128 +240,134 @@ export default function RoleWorkspaceLayout({
 
   return (
     <>
-    <div className="flex min-h-screen bg-canvas text-slate-900">
-      <aside className={`hidden shrink-0 transition-all duration-200 lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}>
-        <div className="sticky top-0 h-screen">{sidebarContent(false)}</div>
-      </aside>
+      <div className="flex min-h-screen bg-canvas text-slate-900">
+        <aside className={`hidden shrink-0 transition-[width] duration-200 ease-out lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}>
+          <div className="sticky top-0 h-screen">{sidebarContent(false)}</div>
+        </aside>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <button
-            type="button"
-            aria-label="Close navigation"
-            className="absolute inset-0 bg-[#10233F]/50"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="relative z-10 h-full w-[272px] max-w-[85vw] shadow-2xl">
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
             <button
-              ref={mobileCloseRef}
               type="button"
-              aria-label="Close navigation menu"
+              aria-label="Close navigation"
+              className="animate-fade-in absolute inset-0 bg-[#10233F]/50"
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-emerald-100 transition-colors hover:bg-[#075C43] hover:text-white"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            {sidebarContent(true)}
-          </aside>
-        </div>
-      )}
+            />
+            <aside className="relative z-10 h-full w-[272px] max-w-[85vw] shadow-2xl">
+              <button
+                ref={mobileCloseRef}
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileOpen(false)}
+                className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-emerald-100 transition-colors duration-150 hover:bg-[#075C43] hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              {sidebarContent(true)}
+            </aside>
+          </div>
+        )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation menu"
-                className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setCollapsed((current) => !current)}
-                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="hidden rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50 lg:inline-flex"
-              >
-                {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-              </button>
-              <div className="min-w-0">
-                <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-inu-700">{eyebrow}</p>
-                <h1 className="truncate text-base font-extrabold text-slate-900 sm:text-lg">{title}</h1>
-                {subtitle ? <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p> : null}
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {onSearchChange ? (
-                <label className="relative hidden md:block">
-                  <span className="sr-only">{searchPlaceholder}</span>
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="search"
-                    value={searchValue}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    placeholder={searchPlaceholder}
-                    className="h-9 w-48 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-900 outline-none focus:border-inu-500 focus:bg-white focus:ring-2 focus:ring-inu-100 lg:w-64"
-                  />
-                </label>
-              ) : null}
-              <div className="hidden text-right sm:block">
-                <p className="text-xs font-bold text-slate-800">Hello, {firstName}</p>
-                <p className="text-[10px] text-slate-500">{eyebrow}</p>
-              </div>
-              <NotificationBell />
-              <div ref={profileRef} className="relative">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+            <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+              <div className="flex min-w-0 items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setProfileOpen((open) => !open)}
-                  aria-expanded={profileOpen}
-                  aria-label="Open profile menu"
-                  className="flex items-center gap-1 rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-inu-700"
+                  onClick={() => setMobileOpen(true)}
+                  aria-label="Open navigation menu"
+                  className="rounded-lg border border-slate-200 p-2 text-slate-700 transition-colors duration-150 hover:bg-slate-50 lg:hidden"
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-inu-700 text-xs font-bold text-white">
-                    {initials}
-                  </span>
-                  <ChevronDown className="hidden h-3.5 w-3.5 sm:block" />
+                  <Menu className="h-5 w-5" />
                 </button>
-                {profileOpen ? (
-                  <div className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lift">
-                    <p className="px-2 py-2 text-xs font-semibold text-slate-500">{user?.email}</p>
-                    <Link
-                      to="/profile"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <UserRound className="h-4 w-4" />
-                      Profile and security
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setLogoutOpen(true)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      Sign out
-                    </button>
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => setCollapsed((current) => !current)}
+                  aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                  className="hidden rounded-lg border border-slate-200 p-2 text-slate-700 transition-colors duration-150 hover:bg-slate-50 lg:inline-flex"
+                >
+                  {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                </button>
+                <div className="min-w-0">
+                  <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-inu-700">{eyebrow}</p>
+                  <h1 className="truncate text-base font-extrabold text-slate-900 sm:text-lg">{title}</h1>
+                  {subtitle ? <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p> : null}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                {onSearchChange ? (
+                  <label className="relative hidden md:block">
+                    <span className="sr-only">{searchPlaceholder}</span>
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      value={searchValue}
+                      onChange={(event) => onSearchChange(event.target.value)}
+                      placeholder={searchPlaceholder}
+                      className="h-9 w-48 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-900 outline-none transition-colors duration-150 focus:border-inu-500 focus:bg-white focus:ring-2 focus:ring-inu-100 lg:w-64"
+                    />
+                  </label>
                 ) : null}
+                <div className="hidden text-right sm:block">
+                  <p className="text-xs font-bold text-slate-800">Hello, {firstName}</p>
+                  <p className="text-[10px] text-slate-500">{eyebrow}</p>
+                </div>
+                <NotificationBell />
+                <div ref={profileRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen((open) => !open)}
+                    aria-expanded={profileOpen}
+                    aria-haspopup="menu"
+                    aria-label="Open profile menu"
+                    className="flex items-center gap-1 rounded-xl p-2 text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-inu-700"
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-inu-700 text-xs font-bold text-white">
+                      {initials}
+                    </span>
+                    <ChevronDown className={`hidden h-3.5 w-3.5 transition-transform duration-150 sm:block ${profileOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {profileOpen ? (
+                    <div
+                      role="menu"
+                      className="animate-fade-in absolute right-0 z-50 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lift"
+                    >
+                      <p className="px-2 py-2 text-xs font-semibold text-slate-500">{user?.email}</p>
+                      <Link
+                        to="/profile"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 transition-colors duration-150 hover:bg-slate-50"
+                      >
+                        <UserRound className="h-4 w-4" />
+                        Profile and security
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => setLogoutOpen(true)}
+                        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 transition-colors duration-150 hover:bg-slate-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Sign out
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             </div>
-          </div>
-        </header>
-        {children}
+          </header>
+          {children}
+        </div>
       </div>
-    </div>
-    {logoutOpen ? (
-      <LogoutConfirmModal
-        open={logoutOpen}
-        busy={logoutBusy}
-        onCancel={() => setLogoutOpen(false)}
-        onConfirm={() => void signOut()}
-      />
-    ) : null}
+      {logoutOpen ? (
+        <LogoutConfirmModal
+          open={logoutOpen}
+          busy={logoutBusy}
+          onCancel={() => setLogoutOpen(false)}
+          onConfirm={() => void signOut()}
+        />
+      ) : null}
     </>
   );
 }

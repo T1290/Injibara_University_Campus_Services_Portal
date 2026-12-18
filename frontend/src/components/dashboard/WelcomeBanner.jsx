@@ -1,6 +1,8 @@
 import campusGate from '@/assets/Injibara_University_Campus_Gate.jpg';
 import { cn } from '@/utils/cn';
 
+const ALLOWED_HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+
 /**
  * Shared forest-green workspace welcome hero banner modelled on the Student
  * Workspace header.
@@ -14,12 +16,13 @@ export default function WelcomeBanner({
   className,
   children,
 }) {
-  const Heading = headingAs;
+  const Heading = ALLOWED_HEADINGS.has(headingAs) ? headingAs : 'h1';
 
   return (
     <section
+      aria-label={title ? undefined : 'Workspace welcome'}
       className={cn(
-        'relative overflow-hidden rounded-3xl border border-[#043F30]/30 bg-gradient-to-br from-[#064E3B] via-[#064E3B] to-[#043F30] text-white shadow-panel',
+        'relative overflow-hidden rounded-3xl border border-[#043F30]/30 bg-gradient-to-br from-[#064E3B] via-[#064E3B] to-[#043F30] text-white shadow-panel transition-opacity duration-200 motion-reduce:transition-none',
         className,
       )}
     >
@@ -27,6 +30,7 @@ export default function WelcomeBanner({
         src={campusGate}
         alt=""
         aria-hidden="true"
+        decoding="async"
         className="absolute inset-0 h-full w-full object-cover opacity-15"
       />
       <div
@@ -44,18 +48,23 @@ export default function WelcomeBanner({
               {eyebrow}
             </p>
           ) : null}
-          <Heading className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            {title}
-          </Heading>
           {title ? (
-            <span className="mt-2.5 block h-1 w-14 rounded-full bg-[#EAB308]" aria-hidden="true" />
+            <>
+              <Heading className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                {title}
+              </Heading>
+              <span
+                className="mt-2.5 block h-1 w-14 rounded-full bg-[#EAB308]"
+                aria-hidden="true"
+              />
+            </>
           ) : null}
           {description ? (
             <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/90">
               {description}
             </p>
           ) : null}
-          {children}
+          {children ? <div className="mt-4">{children}</div> : null}
         </div>
         {actions ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">{actions}</div>

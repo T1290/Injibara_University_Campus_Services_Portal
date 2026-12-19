@@ -121,7 +121,7 @@ function RequestCard({ request, onOpenDetails }) {
                     <dt className="text-xs font-semibold uppercase tracking-wide text-[#6d7f8e]">Category</dt>
                     <dd className="mt-1 font-medium text-[#0f233a]">
                         {request.category?.name || 'Category unavailable'}
-                        {request.service?.name ? ` Â· ${request.service.name}` : ''}
+                        {request.service?.name ? ` · ${request.service.name}` : ''}
                     </dd>
                 </div>
                 <div>
@@ -1023,7 +1023,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                 <option value="">Select a location (optional)</option>
                                 {locations.map((location) => (
                                     <option key={location.id} value={location.id}>
-                                        {[location.name, location.building, location.block].filter(Boolean).join(' Â· ')}
+                                        {[location.name, location.building, location.block].filter(Boolean).join(' · ')}
                                     </option>
                                 ))}
                             </select>
@@ -1144,7 +1144,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
             <Modal
                 open={Boolean(selectedRequestId)}
                 title={requestDetail
-                    ? `${requestDetail.referenceNumber} Â· ${requestDetail.title}`
+                    ? `${requestDetail.referenceNumber} · ${requestDetail.title}`
                     : selectedRequest?.referenceNumber || 'Request details'}
                 subtitle="Request details and status history"
                 onClose={closeDetails}
@@ -1226,8 +1226,8 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-semibold text-[#0f233a]">{attachment.originalName}</p>
                                                 <p className="mt-0.5 text-xs text-[#5d7080]">
-                                                    {formatFileSize(attachment.fileSizeBytes)} Â· {formatDateTime(attachment.createdAt)}
-                                                    {attachment.uploadedBy?.fullName ? ` Â· ${attachment.uploadedBy.fullName}` : ''}
+                                                    {formatFileSize(attachment.fileSizeBytes)} · {formatDateTime(attachment.createdAt)}
+                                                    {attachment.uploadedBy?.fullName ? ` · ${attachment.uploadedBy.fullName}` : ''}
                                                 </p>
                                             </div>
                                             <button
@@ -1261,7 +1261,7 @@ export function StudentWorkspace({ user, role = 'STUDENT' }) {
                                             </p>
                                             <p className="mt-0.5 text-xs text-[#5d7080]">
                                                 {formatDateTime(entry.changedAt)}
-                                                {entry.changedByUser?.fullName ? ` Â· ${entry.changedByUser.fullName}` : ''}
+                                                {entry.changedByUser?.fullName ? ` · ${entry.changedByUser.fullName}` : ''}
                                             </p>
                                             {entry.reason && (
                                                 <p className="mt-1 text-sm leading-5 text-[#4f6272]">{entry.reason}</p>

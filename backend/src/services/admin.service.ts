@@ -216,8 +216,17 @@ export async function updateUser(
   const existing = await adminRepository.findUserById(userId);
   if (!existing) throw notFound("User");
 
+  // Official university identity is not editable by administrators - the
+  // holder may only change their own email through self-service.
+  if (input.fullName !== undefined || input.email !== undefined) {
+    throw new ApiError(
+      403,
+      "IDENTITY_FIELD_PROTECTED",
+      "An administrator cannot change another user's full name or official university email",
+    );
+  }
+
   const data: Prisma.UserUncheckedUpdateInput = {};
-  if (input.fullName !== undefined && input.fullName !== existing.fullName) data.fullName = input.fullName;
   if (input.universityId !== undefined && (input.universityId || null) !== existing.universityId) {
     data.universityId = input.universityId || null;
   }
@@ -226,11 +235,6 @@ export async function updateUser(
   }
   if (input.department !== undefined && (input.department || null) !== existing.department) {
     data.department = input.department || null;
-  }
-  if (input.email !== undefined && input.email !== existing.email) {
-    data.email = input.email;
-    // Identity change invalidates existing sessions.
-    data.tokenVersion = { increment: 1 };
   }
 
   if (Object.keys(data).length === 0) {

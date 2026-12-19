@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: bbb77a41-33d2-4738-86e5-cbeda6376d9a
+
+localResources:
+  collections:
+    - ../docs/api-testing/postman/INU-CampServe-API.postman_collection.json
+  environments:
+    - ../docs/api-testing/postman/INU-CampServe-Local.postman_environment.json

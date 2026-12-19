@@ -324,7 +324,7 @@ export function SupervisorWorkspace() {
                         <td className="max-w-[210px] px-5 py-3">
                           <p className="truncate font-semibold">{item.title}</p>
                           <p className="mt-0.5 truncate text-[11px] text-[#64748B] tabular-nums">
-                            {item.category?.name || 'Uncategorised'} Â·{' '}
+                            {item.category?.name || 'Uncategorised'} ·{' '}
                             {formatDateTime(item.submittedAt)}
                           </p>
                         </td>
@@ -441,7 +441,7 @@ export function SupervisorWorkspace() {
                             {item.title}
                           </p>
                           <p className="max-w-[280px] truncate text-xs text-slate-500">
-                            {item.category?.name || 'Uncategorised'} Â·{' '}
+                            {item.category?.name || 'Uncategorised'} ·{' '}
                             {item.locationText || 'Location not stated'}
                           </p>
                         </td>

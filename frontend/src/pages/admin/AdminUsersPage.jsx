@@ -262,15 +262,15 @@ export function AdminUsersPage() {
     if (!editingUser) return;
     setFormServerError('');
     try {
+      // Official identity fields (full name, university email) are read-only:
+      // only the account holder may change their own email (System Admin).
       await adminApi.updateUser(editingUser.id, {
-        fullName: values.fullName,
-        email: values.email,
         universityId: values.universityId || null,
         phoneNumber: values.phoneNumber || null,
         department: values.department || null,
       });
       setEditingUser(null);
-      setBanner(`Updated profile for ${values.fullName}.`);
+      setBanner(`Updated profile for ${editingUser.fullName}.`);
       await loadUsers();
     } catch (err) {
       setFormServerError(getApiErrorMessage(err));
@@ -409,7 +409,7 @@ export function AdminUsersPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by name, email, university ID, or department…"
+              placeholder="Search by name, email, university ID, or departmentâ€¦"
               aria-label="Search users"
               className={`${controlClass} pl-10 pr-3`}
             />
@@ -468,7 +468,7 @@ export function AdminUsersPage() {
 
       {/* Users Table */}
       {loading && users.length === 0 ? (
-        <LoadingState label="Loading user directory…" />
+        <LoadingState label="Loading user directoryâ€¦" />
       ) : users.length === 0 ? (
         <div className="inu-notif-enter">
           <EmptyState
@@ -769,7 +769,7 @@ export function AdminUsersPage() {
               ) : (
                 <Plus className="h-4 w-4" aria-hidden="true" />
               )}
-              {createForm.formState.isSubmitting ? 'Creating…' : 'Create User'}
+              {createForm.formState.isSubmitting ? 'Creatingâ€¦' : 'Create User'}
             </button>
           </div>
         </form>
@@ -785,35 +785,30 @@ export function AdminUsersPage() {
         <form onSubmit={handleEditSubmit} className="space-y-4" noValidate>
           <div>
             <label htmlFor="edit-fullname" className="field-label mb-1.5 block text-xs">
-              Full Name *
+              Full Name
             </label>
             <input
               id="edit-fullname"
+              readOnly
               {...editForm.register('fullName')}
-              className={controlClass}
+              className={`${controlClass} bg-slate-50 text-slate-500`}
             />
-            {editForm.formState.errors.fullName && (
-              <p className="mt-1 text-xs font-medium text-red-600">
-                {editForm.formState.errors.fullName.message}
-              </p>
-            )}
           </div>
 
           <div>
             <label htmlFor="edit-email" className="field-label mb-1.5 block text-xs">
-              University Email *
+              University Email
             </label>
             <input
               id="edit-email"
               type="email"
+              readOnly
               {...editForm.register('email')}
-              className={controlClass}
+              className={`${controlClass} bg-slate-50 text-slate-500`}
             />
-            {editForm.formState.errors.email && (
-              <p className="mt-1 text-xs font-medium text-red-600">
-                {editForm.formState.errors.email.message}
-              </p>
-            )}
+            <p className="mt-1 text-xs text-[#5d7080]">
+              Official identity fields cannot be changed by an administrator.
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -868,7 +863,7 @@ export function AdminUsersPage() {
               {editForm.formState.isSubmitting && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               )}
-              {editForm.formState.isSubmitting ? 'Saving…' : 'Save Changes'}
+              {editForm.formState.isSubmitting ? 'Savingâ€¦' : 'Save Changes'}
             </button>
           </div>
         </form>
@@ -936,7 +931,7 @@ export function AdminUsersPage() {
               className="btn-press inline-flex items-center gap-2 rounded-xl bg-[#0b533b] px-4 py-2 text-sm font-bold text-white hover:bg-[#08422f] disabled:opacity-60"
             >
               {rolesSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              {rolesSaving ? 'Updating…' : 'Save Roles'}
+              {rolesSaving ? 'Updatingâ€¦' : 'Save Roles'}
             </button>
           </div>
         </div>
@@ -956,7 +951,7 @@ export function AdminUsersPage() {
         maxWidth="max-w-2xl"
       >
         {detailLoading && !detailData ? (
-          <LoadingState label="Loading account details…" />
+          <LoadingState label="Loading account detailsâ€¦" />
         ) : detailData ? (
           <div className="inu-notif-enter space-y-6">
             <div className="grid gap-4 rounded-xl border border-[#e5eeea] bg-[#f8fbf9] p-4 text-sm sm:grid-cols-2">
@@ -973,19 +968,19 @@ export function AdminUsersPage() {
               <div>
                 <p className="text-xs text-[#5d7080]">University ID</p>
                 <p className="font-medium text-[#0f233a] tabular-nums">
-                  {detailData.user.universityId || '—'}
+                  {detailData.user.universityId || 'â€”'}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-[#5d7080]">Department</p>
                 <p className="font-medium text-[#0f233a]">
-                  {detailData.user.department || '—'}
+                  {detailData.user.department || 'â€”'}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-[#5d7080]">Phone</p>
                 <p className="font-medium text-[#0f233a] tabular-nums">
-                  {detailData.user.phoneNumber || '—'}
+                  {detailData.user.phoneNumber || 'â€”'}
                 </p>
               </div>
               <div>
@@ -1017,7 +1012,7 @@ export function AdminUsersPage() {
                   disabled={issuingLink || detailData.user.status !== 'ACTIVE'}
                   className="btn-press rounded-xl bg-[#0b533b] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#08422f] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {issuingLink ? 'Generating…' : 'Generate Reset Link'}
+                  {issuingLink ? 'Generatingâ€¦' : 'Generate Reset Link'}
                 </button>
               </div>
 
@@ -1087,7 +1082,7 @@ export function AdminUsersPage() {
                   {label}
                 </p>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <p className="truncate font-mono text-sm text-[#0f233a]">{value || '—'}</p>
+                  <p className="truncate font-mono text-sm text-[#0f233a]">{value || 'â€”'}</p>
                   {value && (
                     <button
                       type="button"

@@ -35,6 +35,7 @@ import QuickActions from '@/components/dashboard/QuickActions';
 import RecentNotificationsCard from '@/components/notifications/RecentNotificationsCard';
 import StatCard from '@/components/ui/StatCard';
 import Button from '@/components/ui/Button';
+import Modal from '@/components/ui/Modal';
 
 const ACCEPTABLE_REQUEST_STATUSES = ['ASSIGNED', 'IN_PROGRESS', 'ESCALATED'];
 const DECLINE_REASON_MIN_LENGTH = 5;
@@ -849,7 +850,300 @@ export function TechnicianWorkspace({ user }) {
             <RecentNotificationsCard autoLoad refreshKey={refreshKey} />
           </div>
 
-          {/* Keep your existing sections.map(...) AssignmentSection list and ConfirmDialog / decline / details modals below */}
+          {sections.map((section) => (
+            <AssignmentSection
+              key={section.id}
+              id={section.id}
+              title={section.title}
+              description={section.description}
+              assignments={section.assignments}
+              emptyMessage={section.emptyMessage}
+              busy={Boolean(processingAssignmentId)}
+              onAccept={setAcceptTarget}
+              onDecline={setDeclineTarget}
+              onViewDetails={openAssignmentDetails}
+            />
+          ))}
+
+          <Modal
+            open={Boolean(acceptTarget)}
+            title="Accept assignment"
+            description={acceptTarget ? acceptTarget.request?.referenceNumber : undefined}
+            onClose={() => setAcceptTarget(null)}
+          >
+            <p className="text-sm text-[#4f6272]">
+              Accept this assignment to record progress and submit a resolution.
+            </p>
+            <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <Button type="button" variant="secondary" onClick={() => setAcceptTarget(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                loading={Boolean(processingAssignmentId)}
+                onClick={() => void handleAccept()}
+              >
+                Accept assignment
+              </Button>
+            </div>
+          </Modal>
+
+          <Modal
+            open={Boolean(declineTarget)}
+            title="Decline assignment"
+            description={declineTarget ? declineTarget.request?.referenceNumber : undefined}
+            onClose={() => setDeclineTarget(null)}
+          >
+            <form onSubmit={(event) => void handleDecline(event)} noValidate>
+              <p className="text-sm text-[#4f6272]">
+                Explain why you cannot take this assignment. The request returns to the coordinator.
+              </p>
+              <label htmlFor="decline-reason" className="mt-3 mb-1.5 block text-xs font-semibold text-[#0f233a]">
+                Reason *
+              </label>
+              <textarea
+                id="decline-reason"
+                rows={3}
+                maxLength={2000}
+                value={declineReason}
+                onChange={(event) => {
+                  setDeclineReason(event.target.value);
+                  setDeclineError('');
+                }}
+                className="w-full rounded-xl border border-[#d6e0e6] p-3 text-sm outline-none focus:border-[#0b533b]"
+              />
+              {declineError && (
+                <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+                  {declineError}
+                </p>
+              )}
+              <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-4">
+                <Button type="button" variant="secondary" onClick={() => setDeclineTarget(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="danger" loading={Boolean(processingAssignmentId)}>
+                  Decline assignment
+                </Button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal
+            open={Boolean(selectedAssignment)}
+            title={
+              selectedAssignment
+                ? `${selectedAssignment.request?.referenceNumber} - ${selectedAssignment.request?.title}`
+                : "Assignment details"
+            }
+            description="Assignment information, work progress, clarification and resolution"
+            onClose={closeAssignmentDetails}
+            size="lg"
+          >
+            {selectedAssignment && (
+              <div className="space-y-6">
+                <dl className="grid gap-3 rounded-xl bg-[#f7faf8] p-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs uppercase text-[#6d7f8e]">Category</dt>
+                    <dd className="font-medium">{selectedAssignment.request?.category?.name ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase text-[#6d7f8e]">Location</dt>
+                    <dd className="font-medium">{selectedAssignment.request?.locationText ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase text-[#6d7f8e]">Priority</dt>
+                    <dd><StatusBadge value={selectedAssignment.request?.priority} /></dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase text-[#6d7f8e]">Request status</dt>
+                    <dd><StatusBadge value={selectedAssignment.request?.status} /></dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase text-[#6d7f8e]">Service team</dt>
+                    <dd className="font-medium">{selectedAssignment.serviceTeam?.name ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase text-[#6d7f8e]">Assigned</dt>
+                    <dd className="font-medium">{formatDateTime(selectedAssignment.assignedAt)}</dd>
+                  </div>
+                </dl>
+
+                <div>
+                  <h4 className="text-sm font-bold text-[#0f233a]">Description</h4>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[#4f6272]">
+                    {selectedAssignment.request?.description}
+                  </p>
+                </div>
+
+                {!selectedAssignment.acceptedAt ? (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    Accept the assignment to record work progress, request clarification or submit a resolution.
+                  </p>
+                ) : (
+                  <>
+                    <form
+                      onSubmit={(event) => void submitWorkUpdate(event)}
+                      className="space-y-3 border-t border-slate-100 pt-4"
+                      noValidate
+                    >
+                      <h4 className="text-sm font-bold text-[#0f233a]">Record work progress</h4>
+                      {workError && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-800">{workError}</p>}
+                      {workSuccess && <p role="status" className="rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">{workSuccess}</p>}
+                      <label htmlFor="tech-work-note" className="mb-1 block text-xs font-semibold text-[#0f233a]">
+                        Work note *
+                      </label>
+                      <textarea
+                        id="tech-work-note"
+                        rows={3}
+                        maxLength={4000}
+                        value={workNote}
+                        onChange={(event) => setWorkNote(event.target.value)}
+                        className="w-full rounded-xl border border-[#d6e0e6] p-3 text-sm outline-none focus:border-[#0b533b]"
+                      />
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="tech-work-progress" className="mb-1 block text-xs font-semibold text-[#0f233a]">
+                            Progress status
+                          </label>
+                          <select
+                            id="tech-work-progress"
+                            value={workProgress}
+                            onChange={(event) => setWorkProgress(event.target.value)}
+                            className="h-10 w-full rounded-xl border border-[#d6e0e6] bg-white px-3 text-sm outline-none focus:border-[#0b533b]"
+                          >
+                            <option value="">No status change</option>
+                            <option value="IN_PROGRESS">In progress</option>
+                            <option value="ESCALATED">Escalated</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="tech-work-time" className="mb-1 block text-xs font-semibold text-[#0f233a]">
+                            Time spent (minutes)
+                          </label>
+                          <input
+                            id="tech-work-time"
+                            type="number"
+                            min={1}
+                            max={1440}
+                            value={workTime}
+                            onChange={(event) => setWorkTime(event.target.value)}
+                            className="h-10 w-full rounded-xl border border-[#d6e0e6] px-3 text-sm outline-none focus:border-[#0b533b]"
+                          />
+                        </div>
+                      </div>
+                      <label className="flex items-center gap-2 text-xs font-medium text-[#0f233a]">
+                        <input
+                          type="checkbox"
+                          checked={workInternal}
+                          onChange={(event) => setWorkInternal(event.target.checked)}
+                          className="accent-[#0b533b]"
+                        />
+                        Internal note (not shown to the requester)
+                      </label>
+                      <div className="flex justify-end">
+                        <Button type="submit" loading={workSubmitting}>
+                          Submit work update
+                        </Button>
+                      </div>
+                      {workLoading ? (
+                        <p className="text-xs text-[#5d7080]">Loading work history...</p>
+                      ) : workUpdates.length > 0 ? (
+                        <ul className="space-y-1.5 text-xs text-[#4f6272]">
+                          {workUpdates.slice(0, 5).map((update) => (
+                            <li key={update.id} className="rounded-lg bg-[#f4f8f6] px-2.5 py-1.5">
+                              <span className="text-[#5d7080]">{formatDateTime(update.createdAt)}</span> - {update.note}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </form>
+
+                    <form
+                      onSubmit={(event) => void submitClarification(event)}
+                      className="space-y-3 border-t border-slate-100 pt-4"
+                      noValidate
+                    >
+                      <h4 className="text-sm font-bold text-[#0f233a]">Request clarification</h4>
+                      {clarificationError && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-800">{clarificationError}</p>}
+                      <label htmlFor="tech-clarification" className="mb-1 block text-xs font-semibold text-[#0f233a]">
+                        Question *
+                      </label>
+                      <textarea
+                        id="tech-clarification"
+                        rows={2}
+                        maxLength={2000}
+                        value={clarificationQuestion}
+                        onChange={(event) => setClarificationQuestion(event.target.value)}
+                        className="w-full rounded-xl border border-[#d6e0e6] p-3 text-sm outline-none focus:border-[#0b533b]"
+                      />
+                      <div className="flex justify-end">
+                        <Button type="submit" variant="secondary" loading={clarificationSubmitting}>
+                          Request clarification
+                        </Button>
+                      </div>
+                      {clarifications.length > 0 && (
+                        <ul className="space-y-1.5 text-xs text-[#4f6272]">
+                          {clarifications.map((item) => (
+                            <li key={item.id} className="rounded-lg bg-[#f4f8f6] px-2.5 py-1.5">
+                              <span className="font-semibold">{formatEnumLabel(item.status)}</span> - {item.question}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </form>
+
+                    <form
+                      onSubmit={(event) => void submitResolution(event)}
+                      className="space-y-3 border-t border-slate-100 pt-4"
+                      noValidate
+                    >
+                      <h4 className="text-sm font-bold text-[#0f233a]">Submit resolution</h4>
+                      {resolutionError && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-800">{resolutionError}</p>}
+                      {resolutionSuccess && <p role="status" className="rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">{resolutionSuccess}</p>}
+                      <div>
+                        <label htmlFor="tech-resolution-problem" className="mb-1 block text-xs font-semibold text-[#0f233a]">
+                          Problem identified *
+                        </label>
+                        <textarea id="tech-resolution-problem" rows={2} value={resolutionProblem} onChange={(event) => setResolutionProblem(event.target.value)} className="w-full rounded-xl border border-[#d6e0e6] p-3 text-sm outline-none focus:border-[#0b533b]" />
+                      </div>
+                      <div>
+                        <label htmlFor="tech-resolution-work" className="mb-1 block text-xs font-semibold text-[#0f233a]">
+                          Work completed *
+                        </label>
+                        <textarea id="tech-resolution-work" rows={2} value={resolutionWork} onChange={(event) => setResolutionWork(event.target.value)} className="w-full rounded-xl border border-[#d6e0e6] p-3 text-sm outline-none focus:border-[#0b533b]" />
+                      </div>
+                      <div>
+                        <label htmlFor="tech-resolution-outcome" className="mb-1 block text-xs font-semibold text-[#0f233a]">
+                          Outcome *
+                        </label>
+                        <textarea id="tech-resolution-outcome" rows={2} value={resolutionOutcome} onChange={(event) => setResolutionOutcome(event.target.value)} className="w-full rounded-xl border border-[#d6e0e6] p-3 text-sm outline-none focus:border-[#0b533b]" />
+                      </div>
+                      <div>
+                        <label htmlFor="tech-resolution-notes" className="mb-1 block text-xs font-semibold text-[#0f233a]">
+                          Notes
+                        </label>
+                        <textarea id="tech-resolution-notes" rows={2} value={resolutionNotes} onChange={(event) => setResolutionNotes(event.target.value)} className="w-full rounded-xl border border-[#d6e0e6] p-3 text-sm outline-none focus:border-[#0b533b]" />
+                      </div>
+                      <div className="flex justify-end">
+                        <Button type="submit" loading={resolutionSubmitting}>
+                          Submit resolution
+                        </Button>
+                      </div>
+                      {resolutions.length > 0 && (
+                        <ul className="space-y-1.5 text-xs text-[#4f6272]">
+                          {resolutions.map((item) => (
+                            <li key={item.id} className="rounded-lg bg-[#f4f8f6] px-2.5 py-1.5">
+                              <span className="font-semibold">{formatEnumLabel(item.status)}</span> - {item.outcome}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </form>
+                  </>
+                )}
+              </div>
+            )}
+          </Modal>
         </div>
       </main>
     </RoleWorkspaceLayout>

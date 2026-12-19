@@ -189,19 +189,29 @@ describe("user administration", () => {
     ).rejects.toMatchObject({ code: "UNKNOWN_ROLE" });
   });
 
-  it("updates profile fields and revokes sessions on email change", async () => {
-    await updateUser(actor, userId, { email: "new@inu.edu.et" }, meta);
+  it("rejects changes to another user's official identity fields", async () => {
+    await expect(updateUser(actor, userId, { email: "new@inu.edu.et" }, meta)).rejects.toMatchObject(
+      { code: "IDENTITY_FIELD_PROTECTED" },
+    );
+    await expect(updateUser(actor, userId, { fullName: "Renamed User" }, meta)).rejects.toMatchObject(
+      { code: "IDENTITY_FIELD_PROTECTED" },
+    );
+    expect(adminRepository.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("updates permitted profile fields and records an audit entry", async () => {
+    await updateUser(actor, userId, { department: "ICT Services" }, meta);
 
     expect(adminRepository.updateUser).toHaveBeenCalledWith(
       {},
       userId,
-      expect.objectContaining({ email: "new@inu.edu.et", tokenVersion: { increment: 1 } }),
+      expect.objectContaining({ department: "ICT Services" }),
     );
     expect(recordAudit).toHaveBeenCalledWith({}, expect.objectContaining({ action: "USER_UPDATED" }));
   });
 
   it("rejects a no-op profile update", async () => {
-    await expect(updateUser(actor, userId, { fullName: "User One" }, meta)).rejects.toMatchObject({
+    await expect(updateUser(actor, userId, { department: null }, meta)).rejects.toMatchObject({
       code: "NOTHING_TO_UPDATE",
     });
   });

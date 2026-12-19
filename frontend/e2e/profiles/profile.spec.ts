@@ -32,7 +32,7 @@ test.describe("Profile", () => {
     test.skip(accounts.length === 0, "E2E_ACCOUNTS is not configured");
     const admin = accountFor(accounts, "SYSTEM_ADMIN");
     await login(page, admin);
-    const accountButton = page.locator("header").getByRole("button", { name: /TUT MACHAR|profile menu/i }).first();
+    const accountButton = page.locator("header").getByRole("button", { name: new RegExp(admin.name.split(" ")[0], "i") }).first();
     await expect(accountButton).toBeVisible();
     const avatarInside = await accountButton.evaluate(
       (button) => button.querySelector("img, span") !== null,

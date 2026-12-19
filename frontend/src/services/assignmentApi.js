@@ -76,6 +76,11 @@ export const assignmentApi = {
     return unwrapField(res, 'request');
   },
 
+  async updateRequest(requestId, payload) {
+    const res = await api.patch(`/requests/${encodePathId(requestId)}`, payload);
+    return unwrapField(res, 'request');
+  },
+
   async listCategories(options = {}) {
     const res = await api.get(
       '/catalog/categories',

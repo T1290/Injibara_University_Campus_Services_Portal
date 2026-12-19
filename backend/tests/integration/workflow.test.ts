@@ -502,6 +502,11 @@ describeDb("Project 8 end-to-end workflow", () => {
     expect(item.currentTeam?.name).toEqual(expect.any(String));
     expect(item.submittedAt).toEqual(expect.any(String));
     expect(item.closedAt).toEqual(expect.any(String));
+
+    // Enriched assignment information: only the ACTIVE assignment is returned.
+    // Once a request is closed its assignment is completed, so the list is empty.
+    expect(item.assignments).toHaveLength(0);
+    expect(list.body.data.items.filter((entry: { id: string }) => entry.id === requestId)).toHaveLength(1);
   });
 
   it("rejects unauthorized workflow actions", async () => {

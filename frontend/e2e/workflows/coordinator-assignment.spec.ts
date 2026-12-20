@@ -1,4 +1,4 @@
-﻿import { test, expect } from "../fixtures/workflow";
+import { test, expect } from "../fixtures/workflow";
 import { accountFor, login } from "../fixtures/auth";
 
 /**
@@ -27,7 +27,17 @@ test.describe("Coordinator assignment workflow", () => {
     expect(technicianName.length).toBeGreaterThan(0);
     await page.locator("#assignment-technician").selectOption({ index: 1 });
 
-    await page.locator('[role="dialog"] button[type="submit"]').last().click();
+    console.log("FORM_STATE", await page.evaluate(() => {
+      const team = document.querySelector('#assignment-team');
+      const tech = document.querySelector('#assignment-technician');
+      const submit = document.querySelector('[role="dialog"] button[type="submit"]');
+      return JSON.stringify({ team: team?.value ?? null, technician: tech?.value ?? null, techDisabled: tech?.disabled ?? null, submitDisabled: submit?.disabled ?? null, submitText: submit?.textContent?.trim() ?? null });
+    }));
+    const [assignResponse] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/assignments") && r.request().method() === "POST"),
+      page.locator('[role="dialog"] button[type="submit"]').last().click(),
+    ]);
+    console.log("ASSIGN_RESPONSE", assignResponse.status(), assignResponse.headers()["content-type"] ?? "", (await assignResponse.text()).slice(0, 400));
 
     // Actual UX: the assignment dialog closes after the backend confirms.
     await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 20_000 });

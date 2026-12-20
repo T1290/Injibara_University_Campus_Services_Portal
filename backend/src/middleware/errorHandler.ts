@@ -49,6 +49,14 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   }
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    // Structured, non-sensitive diagnostics (no query values or credentials).
+    const meta = error.meta as Record<string, unknown> | undefined;
+    const target = Array.isArray(meta?.target)
+      ? meta.target.join(",")
+      : (meta?.target ?? meta?.field_name ?? meta?.constraint ?? "");
+    console.error(
+      `[prisma] code=${error.code} route=${_req.method} ${_req.originalUrl.split("?")[0]} target=${String(target).slice(0, 120)}`,
+    );
     const statusCode = error.code === "P2002" ? 409 : error.code === "P2025" ? 404 : 500;
     const code = error.code === "P2002" ? "CONFLICT" : error.code === "P2025" ? "NOT_FOUND" : "DATABASE_ERROR";
     const message =

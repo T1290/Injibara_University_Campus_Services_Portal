@@ -253,3 +253,58 @@ Existing assignment success/failure and resolution approval tests remain unchang
 
 ### Remaining unverified items
 - Reassignment to a different technician (blocked on the second-technician decision).
+## Phase 6.13.1 - Second E2E technician and reassignment
+
+### Provisioning (completed)
+- `backend/scripts/provision-e2e-accounts.ts` now also provisions `e2e.technician2@inu.edu.et` ("E2E Technician Two"); the eight original accounts are preserved. Executed: "Provisioned 9 role accounts" against `inu_campserve_test_ci`.
+- `backend/scripts/e2e-fixtures.ts` ensures active Electrical-team membership for both technicians.
+
+### Reassignment browser test (FAILED - unverified)
+`frontend/e2e/workflows/coordinator-reassignment.spec.ts`:
+| Step | Result |
+|---|---|
+| Assigned fixture with Technician A | PASS |
+| Reassign action opens the form | PASS |
+| Reason, team and Technician B selected | PASS |
+| First submit shows the confirmation heading | PASS (after fixing an ambiguous locator) |
+| Final submit closes the dialog | **FAIL** - the dialog stayed visible |
+| New assignee via API, history (`REASSIGNED` + `ACTIVE`), reload persistence | NOT REACHED |
+
+The confirmation step works, but the final reassignment did not complete in the UI within the timeout. Whether the API persisted it before the dialog failed to close is unknown (the same symptom seen earlier with the assignment callback mismatch). Next step: capture the reassign HTTP response, as was done for the assignment fix.
+
+### Tests discovered / passed / failed / skipped (this run)
+1 discovered - 0 passed - 1 failed - 0 skipped.
+
+### Files changed
+`backend/scripts/provision-e2e-accounts.ts`, `backend/scripts/e2e-fixtures.ts`, `frontend/e2e/workflows/coordinator-reassignment.spec.ts` (new), this report.
+## Phase 6.13.2 - Reassignment diagnosis and closure
+
+### Root cause
+The reassignment itself was working. The test asserted that no dialog was visible after the final submit, but the Coordinator workspace intentionally reopens the request-details dialog after a successful reassignment (`handleAssignmentComplete` restores the details view). The failure was therefore a test assertion defect, not an application defect.
+
+### Captured evidence
+`REASSIGN_RESPONSE 200 http://localhost:4000/api/v1/requests/<id>/assignments/reassign` with `{"success":true,"data":{"assignment":{"status":"ACTIVE","reason":"E2E verification: workload balancing",...}}}`.
+
+The earlier failed attempt most likely persisted the reassignment as well (the reopened details dialog is exactly the success path); only the assertion was wrong.
+
+### Corrected and verified (browser)
+| Check | Result |
+|---|---|
+| Initial assignee Technician A | PASS |
+| Reassign with reason to Technician B | PASS (200) |
+| Assignment form closes | PASS |
+| Current assignee is Technician B (API) | PASS |
+| History: 1 ACTIVE (B) + 1 REASSIGNED (A) | PASS |
+| Reload preserves Technician B | PASS |
+| No duplicate request created | PASS (same request id throughout) |
+
+### Regression counts (executed)
+- Coordinator Playwright specs (assignment success/failure, reassignment, resolution approval, rejection): **5 passed, 0 failed, 0 skipped**.
+- Backend assignment authorization suite: **24/24 passed**.
+- Database target: `inu_campserve_test_ci` (nine E2E accounts preserved).
+
+### Files changed
+`frontend/e2e/workflows/coordinator-reassignment.spec.ts`, this report.
+
+### Remaining unverified items
+None for Coordinator reassignment.

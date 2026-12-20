@@ -26,8 +26,12 @@ test.describe("Coordinator reassignment", () => {
 
     await page.locator('[role="dialog"] button[type="submit"]').last().click();
     await expect(page.getByRole("heading", { name: /confirm reassignment/i })).toBeVisible({ timeout: 15_000 });
-    await page.locator('[role="dialog"] button[type="submit"]').last().click();
-    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 20_000 });
+    const [reassignResponse] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/assignments") && r.request().method() === "POST"),
+      page.locator('[role="dialog"] button[type="submit"]').last().click(),
+    ]);
+    console.log("REASSIGN_RESPONSE", reassignResponse.status(), reassignResponse.url(), (await reassignResponse.text()).slice(0, 300));
+    await expect(page.locator("#assignment-team")).toBeHidden({ timeout: 20_000 });
 
     // Current assignee through the API (active assignment only).
     const detail = await page.request.get(`${apiUrl}/api/v1/requests/${fixture.requestId}`, { headers });

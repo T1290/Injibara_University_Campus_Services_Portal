@@ -284,8 +284,6 @@ export function TechnicianWorkspace({ user }) {
 
   const loadWorkAndClarifications = useCallback(async (requestId) => {
     const seq = ++workSeqRef.current;
-    setWorkLoading(true);
-    setWorkError('');
     try {
       const [workData, clarificationData, resolutionData] = await Promise.all([
         assignmentApi.listWorkUpdates(requestId),
@@ -306,11 +304,14 @@ export function TechnicianWorkspace({ user }) {
     }
   }, []);
 
+  const selectedAssignmentId = selectedAssignment?.id ?? null;
+  const selectedRequestId = selectedAssignment?.request?.id ?? null;
+
   useEffect(() => {
-    if (!selectedAssignment) return undefined;
-    void loadWorkAndClarifications(selectedAssignment.request.id);
+    if (!selectedRequestId) return undefined;
+    void loadWorkAndClarifications(selectedRequestId);
     return undefined;
-  }, [selectedAssignment?.id, selectedAssignment?.request?.id, loadWorkAndClarifications]);
+  }, [selectedAssignmentId, selectedRequestId, loadWorkAndClarifications]);
 
   const closeAssignmentDetails = () => {
     workSeqRef.current += 1;
@@ -622,6 +623,10 @@ export function TechnicianWorkspace({ user }) {
   };
 
   const openAssignmentDetails = (assignment) => {
+    if (assignment?.id !== selectedAssignment?.id) {
+      setWorkLoading(true);
+      setWorkError('');
+    }
     setSelectedAssignment(assignment);
   };
 

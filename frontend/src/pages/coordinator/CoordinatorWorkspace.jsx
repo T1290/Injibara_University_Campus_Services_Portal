@@ -1193,7 +1193,7 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
               request={assignmentContext.request}
               mode={assignmentContext.mode}
               previousAssignment={assignmentContext.previousAssignment ?? null}
-              onComplete={handleAssignmentComplete}
+              onAssigned={handleAssignmentComplete}
               onCancel={closeAssignment}
             />
           )}

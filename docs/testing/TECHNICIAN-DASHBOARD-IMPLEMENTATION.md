@@ -98,3 +98,25 @@ To unblock: provision the E2E accounts in the dedicated test database and point 
 
 ### Remaining limitations
 The technician dashboard is structurally complete and its backend workflow is well tested, but the browser-level submission paths remain unverified.
+
+## Phase 6.11 - Technician browser workflow automation
+
+**Spec:** `frontend/e2e/workflows/technician-workflow.spec.ts` - each test owns a run-scoped fixture created through the real services (`assigned` or `in-progress`) and cleans up only its own records.
+
+### Executed results (isolated database `inu_campserve_test_ci`)
+| Workflow | Result |
+|---|---|
+| Assignment visibility and acceptance (card -> accept -> confirmation) | **PASS** |
+| Work-progress update (success feedback, persists after reload) | **PASS** |
+| Clarification (required validation, then submission with feedback) | **PASS** |
+| Resolution submission (all required fields, success feedback) | **PASS** |
+
+Totals: 4 discovered, **4 passed**, 0 failed, 0 skipped (1.2 minutes).
+
+### Verified in the browser
+The technician sees assigned work, opens the details dialog, accepts an assignment, records work progress that survives a reload, requests clarification (with validation enforced), and submits a resolution - all persisted through the real backend.
+
+### Not executed
+- Deterministic mocked API failures for these four forms.
+- Decline-with-reason in the browser.
+- Role-authorization browser checks (covered by the backend authorization suites).

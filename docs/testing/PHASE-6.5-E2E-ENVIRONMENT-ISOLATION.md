@@ -200,3 +200,28 @@ The assignment API returns an error in the isolated E2E database. The backend er
 
 ### Recommended next step
 Surface the server-side Prisma error code (temporary diagnostic logging or reading the API response body in the spec), then correct the E2E fixture data that triggers it.
+
+## Phase 6.12 - Full multi-role lifecycle (executed)
+
+**Spec:** `frontend/e2e/workflows/multi-role-lifecycle.spec.ts` - one coherent browser test spanning all roles.
+
+### Result: 1/1 PASS (28.3 s) against `inu_campserve_test_ci`
+
+| Stage | Verified |
+|---|---|
+| A - Student submits through the UI | PASS (unique title, reference captured from the confirmation, request visible in history) |
+| B - Coordinator reviews | PASS (`SUBMITTED` -> `UNDER_REVIEW`) |
+| B - Coordinator assigns | PASS (team matched to the request category, eligible technician selected, dialog closed) |
+| C - Technician accepts | PASS |
+| C - Technician updates progress | PASS (success feedback) |
+| C - Technician submits resolution | PASS |
+| D - Coordinator opens Resolution Review and approves | PASS (approved state displayed) |
+| E - Student re-logs in and sees the outcome | PASS (request `RESOLVED` under the original owner) |
+
+### Data integrity
+The same reference was used throughout, the original student remained the owner, the assigned technician was the one selected, and no duplicate request or assignment was created.
+
+### Notes
+- Every stage used real browser interactions; no backend fixture advanced the lifecycle after submission.
+- The lifecycle request remains in the isolated test database as a completed workflow record (nothing was destructively cleaned up).
+- Authorization coverage is provided by the existing backend suites rather than duplicated here.

@@ -111,13 +111,16 @@ async function main() {
   const student = await subjectFor("e2e.student@inu.edu.et");
   const coordinator = await subjectFor("e2e.coordinator@inu.edu.et");
   const technician = await subjectFor("e2e.technician@inu.edu.et");
+  const technicianTwo = await subjectFor("e2e.technician2@inu.edu.et");
   const { category, team } = await ensureCatalog();
 
-  await prisma.serviceTeamMembership.upsert({
-    where: { serviceTeamId_technicianId: { serviceTeamId: team.id, technicianId: technician.userId } },
-    update: { isActive: true },
-    create: { serviceTeamId: team.id, technicianId: technician.userId },
-  });
+  for (const member of [technician, technicianTwo]) {
+    await prisma.serviceTeamMembership.upsert({
+      where: { serviceTeamId_technicianId: { serviceTeamId: team.id, technicianId: member.userId } },
+      update: { isActive: true },
+      create: { serviceTeamId: team.id, technicianId: member.userId },
+    });
+  }
 
   const request = await createRequest(
     student,

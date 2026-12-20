@@ -65,4 +65,44 @@ test.describe("Coordinator assignment workflow", () => {
     await expect(assignedSection.getByText(fixture.referenceNumber).first()).toBeVisible({ timeout: 20_000 });
     await expect(assignedSection.getByText(technicianName).first()).toBeVisible({ timeout: 20_000 });
   });
+
+  test("a failed assignment keeps the dialog open with an error and prevents duplicates", async ({ page, accounts, workflow }) => {
+    test.skip(accounts.length === 0, "E2E_ACCOUNTS is not configured");
+    workflow.create("reviewed");
+    await login(page, accountFor(accounts, "COORDINATOR"));
+
+    const card = page.locator("article").first();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    await card.getByRole("button", { name: /review request/i }).click();
+    await page.getByRole("button", { name: /assign work/i }).click();
+    await page.locator("#assignment-team").selectOption({ label: "Electrical Services - Electrical Services" });
+    await expect(page.locator("#assignment-technician option").nth(1)).toBeAttached({ timeout: 15_000 });
+    await page.locator("#assignment-technician").selectOption({ index: 1 });
+
+    let assignmentRequests = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().includes("/assignments")) assignmentRequests += 1;
+    });
+    await page.route("**/api/v1/requests/*/assignments", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ success: false, error: { code: "DATABASE_ERROR", message: "Simulated assignment failure" } }),
+      });
+    });
+
+    const submit = page.locator('[role="dialog"] button[type="submit"]').last();
+    await submit.click();
+    // While the request is pending the submit control is disabled (no duplicates).
+    await expect(submit).toBeDisabled();
+
+    await expect(page.getByText(/simulated assignment failure|could not|unexpected error/i).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[role="dialog"]')).toBeVisible();
+    await expect(page.getByText(/was assigned/i)).toHaveCount(0);
+    expect(assignmentRequests).toBe(1);
+
+    await page.unroute("**/api/v1/requests/*/assignments");
+  });
 });

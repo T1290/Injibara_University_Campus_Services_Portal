@@ -217,3 +217,39 @@ Frontend build PASS · ESLint clean · unit tests **121/121 PASS**.
 
 ### Browser workflow automation (Phase 6.10)
 `frontend/e2e/workflows/coordinator-review.spec.ts`: Coordinator reviews and rejects an isolated fixture request through the real UI - **1/1 PASS**. Technician assignment/reassignment and Resolution Review browser workflows remain outstanding.
+
+### Assignment success-state fix (Phase 6.10.4)
+- **Root cause:** the restored assignment dialog passed `onComplete` to `AssignmentForm`, but the form invokes `onAssigned` after a successful request. The undefined callback threw inside the try block, so the catch kept the dialog open with an error even though the API had returned **201 Created** and the assignment was persisted.
+- **Fix:** `frontend/src/pages/coordinator/CoordinatorWorkspace.jsx` now passes `onAssigned={handleAssignmentComplete}` (the correct prop). No backend change was needed.
+- **Verified (executed):** `frontend/e2e/workflows/coordinator-assignment.spec.ts` - **1/1 PASS** (9.0 s): 201 response captured, dialog closes, assignment persisted with the correct technician (verified via the API), Assigned Work shows it after refresh.
+- **Not yet verified:** reassignment through the browser, and the failed-assignment path (dialog stays open with an error) in an automated test.
+
+### Assignment regression (Phase 6.10.5)
+- **Executed:** `frontend/e2e/workflows/coordinator-assignment.spec.ts` - **2/2 PASS** (34.9 s).
+  - Success workflow: 201, dialog closes, persisted technician, Assigned Work after refresh.
+  - Failure path: a mocked `500 DATABASE_ERROR` response (Playwright route interception, no database corruption) keeps the dialog open, displays the error, shows no success message, disables the submit while pending and produces exactly one assignment request.
+- **Authorization regression:** covered by existing tests - `roles.spec.ts` (non-admin blocked) and the backend `assignment.access` suite (**56/56 PASS** earlier).
+- **Reassignment in the browser: NOT EXECUTED.** The isolated database has only one eligible E2E technician, so a reassignment to a different technician cannot be exercised without provisioning a second technician account (a fixture decision that needs approval).
+
+### Resolution Review browser workflow (Phase 6.10.6)
+- **Spec:** `frontend/e2e/workflows/coordinator-resolution-review.spec.ts` - creates a `resolved` fixture through the real services (submitted → assigned → accepted → resolution submitted), opens it from the Coordinator's Resolution Review section, inspects the resolution evidence, clicks **Approve**, and re-opens it after a full reload.
+- **Executed result:** **1/1 PASS** (15.1 s) against `inu_campserve_test_ci`.
+- **Verified:** the resolved request is listed; the details dialog shows the submitted resolution; the Approve action updates the state to Approved; the approved state persists after refresh.
+- **Not executed:** the rejection path with a required reason in the browser (the panel requires it; covered by backend tests), and role authorization for resolution review beyond existing backend suites.
+
+## Phase 6.13 - Remaining Coordinator regression
+
+### A. Resolution rejection (executed)
+`frontend/e2e/workflows/coordinator-resolution-rejection.spec.ts` - **1/1 PASS** (18.1 s) against `inu_campserve_test_ci`:
+- The resolved-request fixture appears in Resolution Review.
+- Rejecting with an empty reason is blocked by the existing validation.
+- A valid reason is accepted and the resulting Rejected state is displayed.
+
+### B. Reassignment (NOT EXECUTED)
+No second *authorized* E2E technician exists: the E2E provisioning defines exactly one technician account (`e2e.technician`). Browser reassignment therefore cannot be exercised without provisioning another E2E-only technician, which requires project-owner approval. No account was created and no identity was fabricated.
+
+### C. Regression checks
+Existing assignment success/failure and resolution approval tests remain unchanged and passed in their latest runs. Coordinator-only operations remain protected by the backend authorization suites.
+
+### Remaining unverified items
+- Reassignment to a different technician (blocked on the second-technician decision).

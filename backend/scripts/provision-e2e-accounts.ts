@@ -27,6 +27,8 @@ const ACCOUNTS: Array<{ role: string; email: string; name: string }> = [
   { role: "ADMIN_STAFF", email: "e2e.adminstaff@inu.edu.et", name: "E2E Administrative Staff" },
   { role: "COORDINATOR", email: "e2e.coordinator@inu.edu.et", name: "E2E Coordinator" },
   { role: "TECHNICIAN", email: "e2e.technician@inu.edu.et", name: "E2E Technician" },
+  // Approved second E2E-only technician so reassignment (A -> B) can be tested.
+  { role: "TECHNICIAN", email: "e2e.technician2@inu.edu.et", name: "E2E Technician Two" },
   { role: "SUPERVISOR", email: "e2e.supervisor@inu.edu.et", name: "E2E Supervisor" },
   { role: "MANAGEMENT", email: "e2e.management@inu.edu.et", name: "E2E Management" },
 ];

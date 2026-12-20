@@ -7,20 +7,19 @@ import { getApiErrorMessage } from '@/services/api';
 
 export function AssignmentHistory({ requestId }) {
   const [assignments, setAssignments] = useState([]);
-  const [loading, setLoading] = useState(Boolean(requestId));
   const [error, setError] = useState('');
+  const [loadedKey, setLoadedKey] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
   const historyRequest = useRef({ requestId: null, promise: null });
 
+  const requestKey = requestId ? `${requestId}:${retryCount}` : null;
+  const loading = Boolean(requestKey) && loadedKey !== requestKey;
+
   useEffect(() => {
-    if (!requestId) {
-      setAssignments([]);
-      setLoading(false);
-      return undefined;
-    }
+    if (!requestId) return undefined;
 
     let current = true;
-    setLoading(true);
+    const key = `${requestId}:${retryCount}`;
 
     if (
       historyRequest.current.requestId !== requestId ||
@@ -46,7 +45,7 @@ export function AssignmentHistory({ requestId }) {
       })
       .finally(() => {
         if (current) {
-          setLoading(false);
+          setLoadedKey(key);
         }
       });
 
@@ -57,11 +56,11 @@ export function AssignmentHistory({ requestId }) {
 
   const retry = () => {
     historyRequest.current = { requestId: null, promise: null };
-    setAssignments([]);
     setError('');
-    setLoading(true);
     setRetryCount((count) => count + 1);
   };
+
+  const visibleAssignments = requestId ? assignments : [];
 
   return (
     <section
@@ -104,7 +103,7 @@ export function AssignmentHistory({ requestId }) {
         </div>
       )}
 
-      {!loading && !error && assignments.length === 0 && (
+      {!loading && !error && visibleAssignments.length === 0 && (
         <EmptyState
           icon={<ClipboardList className="h-6 w-6" />}
           title="No assignment history"
@@ -112,9 +111,9 @@ export function AssignmentHistory({ requestId }) {
         />
       )}
 
-      {!loading && !error && assignments.length > 0 && (
+      {!loading && !error && visibleAssignments.length > 0 && (
         <ol className="space-y-3">
-          {assignments.map((assignment) => {
+          {visibleAssignments.map((assignment) => {
             const isActive = assignment.status === 'ACTIVE';
             const reasonLabel =
               assignment.status === 'CANCELLED'

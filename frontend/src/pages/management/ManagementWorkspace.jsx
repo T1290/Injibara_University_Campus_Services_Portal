@@ -71,11 +71,40 @@ export function ManagementWorkspace() {
   }, []);
 
   useEffect(() => {
-    void loadData();
+    let current = true;
+    const seq = ++loadSeqRef.current;
+
+    Promise.all([
+      api.get('/catalog/categories'),
+      api.get('/catalog/locations'),
+      reportApi.getOverview(),
+      reportApi.getRequests({ page: 1, pageSize: 5 }),
+    ])
+      .then(([categoriesRes, locationsRes, overviewRes, requestsRes]) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        setCatalog({
+          categories: categoriesRes.data.data?.categories ?? [],
+          locations: locationsRes.data.data?.locations ?? [],
+        });
+        setOverview(normalizeOverview(overviewRes));
+        setRecentRequests(Array.isArray(requestsRes?.items) ? requestsRes.items : []);
+        setError('');
+      })
+      .catch((loadError) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        setError(getApiErrorMessage(loadError));
+      })
+      .finally(() => {
+        if (current && seq === loadSeqRef.current) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      current = false;
       loadSeqRef.current += 1;
     };
-  }, [loadData]);
+  }, []);
 
   const handleRefresh = () => {
     setLoading(true);

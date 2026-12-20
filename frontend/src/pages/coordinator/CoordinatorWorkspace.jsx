@@ -1167,6 +1167,7 @@ export function CoordinatorWorkspace({ user, onSignOut }) {
 
               {requestDetail.status === 'RESOLVED' && (
                 <ResolutionReviewPanel
+                  key={requestDetail.id}
                   requestId={requestDetail.id}
                   requestStatus={requestDetail.status}
                   onChanged={() => {

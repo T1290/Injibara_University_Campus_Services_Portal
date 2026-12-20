@@ -20,8 +20,6 @@ export default function ActiveNotices({ className = '' }) {
   const [error, setError] = useState('');
 
   const loadNotices = useCallback(async (isCancelled = () => false) => {
-    setLoading(true);
-    setError('');
     try {
       const list = await noticeApi.listActive();
       if (!isCancelled()) {
@@ -40,11 +38,21 @@ export default function ActiveNotices({ className = '' }) {
 
   useEffect(() => {
     let cancelled = false;
-    void loadNotices(() => cancelled);
+    noticeApi
+      .listActive()
+      .then((list) => {
+        if (!cancelled) setNotices(normalizeActiveNotices(list));
+      })
+      .catch(() => {
+        if (!cancelled) setError('Could not load campus notices.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [loadNotices]);
+  }, []);
 
   return (
     <Card className={className}>

@@ -87,11 +87,30 @@ export function AdminTeamsPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    let current = true;
+    const seq = ++loadSeqRef.current;
+
+    Promise.all([adminApi.listTeams(), adminApi.listCategories()])
+      .then(([teamList, categoryList]) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        setTeams(Array.isArray(teamList) ? teamList : []);
+        setCategories(Array.isArray(categoryList) ? categoryList : []);
+      })
+      .catch((err) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        setError(getApiErrorMessage(err));
+      })
+      .finally(() => {
+        if (current && seq === loadSeqRef.current) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      current = false;
       loadSeqRef.current += 1;
     };
-  }, [load]);
+  }, []);
 
   const filteredTeams = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -134,7 +153,7 @@ export function AdminTeamsPage() {
     setModalMode('edit');
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const submitTeam = async (values) => {
     setFormError('');
     try {
       const payload = {
@@ -155,7 +174,9 @@ export function AdminTeamsPage() {
     } catch (err) {
       setFormError(getApiErrorMessage(err));
     }
-  });
+  };
+
+  const onSubmit = (event) => form.handleSubmit(submitTeam)(event);
 
   const confirmToggle = async () => {
     if (!toggleTarget) return;

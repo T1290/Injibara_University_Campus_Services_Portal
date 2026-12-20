@@ -87,8 +87,6 @@ export function AdminRequestsPage() {
 
   useEffect(() => {
     let current = true;
-    setLoading(true);
-    setError('');
     adminApi
       .listRequests({
         page,
@@ -142,7 +140,13 @@ export function AdminRequestsPage() {
     [search, statusFilter, priorityFilter, categoryFilter, teamFilter, fromDate, toDate],
   );
 
+  const beginReload = () => {
+    setLoading(true);
+    setError('');
+  };
+
   const resetAllFilters = () => {
+    setLoading(true);
     setSearch('');
     setDebouncedSearch('');
     setStatusFilter('');
@@ -232,6 +236,7 @@ export function AdminRequestsPage() {
               type="search"
               value={search}
               onChange={(e) => {
+                beginReload();
                 setSearch(e.target.value);
                 setPage(1);
               }}
@@ -244,6 +249,7 @@ export function AdminRequestsPage() {
           <select
             value={statusFilter}
             onChange={(e) => {
+              beginReload();
               setStatusFilter(e.target.value);
               setPage(1);
             }}
@@ -261,6 +267,7 @@ export function AdminRequestsPage() {
           <select
             value={priorityFilter}
             onChange={(e) => {
+              beginReload();
               setPriorityFilter(e.target.value);
               setPage(1);
             }}
@@ -278,6 +285,7 @@ export function AdminRequestsPage() {
           <select
             value={categoryFilter}
             onChange={(e) => {
+              beginReload();
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
@@ -295,6 +303,7 @@ export function AdminRequestsPage() {
           <select
             value={teamFilter}
             onChange={(e) => {
+              beginReload();
               setTeamFilter(e.target.value);
               setPage(1);
             }}
@@ -318,6 +327,7 @@ export function AdminRequestsPage() {
               value={fromDate}
               max={toDate || undefined}
               onChange={(e) => {
+                beginReload();
                 setFromDate(e.target.value);
                 setPage(1);
               }}
@@ -331,6 +341,7 @@ export function AdminRequestsPage() {
               value={toDate}
               min={fromDate || undefined}
               onChange={(e) => {
+                beginReload();
                 setToDate(e.target.value);
                 setPage(1);
               }}
@@ -341,6 +352,7 @@ export function AdminRequestsPage() {
             <button
               type="button"
               onClick={() => {
+                beginReload();
                 setFromDate('');
                 setToDate('');
                 setPage(1);
@@ -436,7 +448,10 @@ export function AdminRequestsPage() {
           </div>
           <PaginationControls
             pagination={pagination}
-            onPageChange={(nextPage) => setPage(nextPage)}
+            onPageChange={(nextPage) => {
+              beginReload();
+              setPage(nextPage);
+            }}
           />
         </section>
       )}

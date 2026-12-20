@@ -9,7 +9,7 @@ import { formatDateTime } from '@/components/admin/adminFormatters';
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState({ items: [], unreadCount: 0, pagination: null });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
   const containerRef = useRef(null);
@@ -36,11 +36,21 @@ export default function NotificationBell() {
 
   useEffect(() => {
     mountedRef.current = true;
-    void load();
+    notificationApi
+      .list({ page: 1, pageSize: 8 })
+      .then((response) => {
+        if (mountedRef.current) setData(normalizeNotificationList(response));
+      })
+      .catch(() => {
+        if (mountedRef.current) setError('Could not load notifications.');
+      })
+      .finally(() => {
+        if (mountedRef.current) setLoading(false);
+      });
     return () => {
       mountedRef.current = false;
     };
-  }, [load]);
+  }, []);
 
   useEffect(() => {
     const handleOutside = (event) => {

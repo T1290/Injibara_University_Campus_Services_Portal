@@ -45,11 +45,34 @@ export function NotificationsPage() {
   }, [page]);
 
   useEffect(() => {
-    void load();
+    let current = true;
+    const seq = ++loadSeqRef.current;
+
+    api
+      .get('/notifications', { params: { page, limit: PAGE_SIZE } })
+      .then((response) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        const data = response.data.data ?? {};
+        setItems(Array.isArray(data.items) ? data.items : []);
+        setUnreadCount(data.unreadCount ?? 0);
+        setPagination(data.pagination ?? null);
+        setError('');
+      })
+      .catch((loadError) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        setError(getApiErrorMessage(loadError));
+      })
+      .finally(() => {
+        if (current && seq === loadSeqRef.current) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      current = false;
       loadSeqRef.current += 1;
     };
-  }, [load]);
+  }, [page]);
 
   const markRead = async (notification) => {
     if (notification.isRead) return;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
@@ -88,51 +88,56 @@ export function AdminOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const requestSeqRef = useRef(0);
-
-  const load = useCallback(async () => {
-    const seq = ++requestSeqRef.current;
-    setLoading(true);
-    setError('');
-    const range = getDateRange(period.days);
-
-    try {
-      const [overview, audit, report] = await Promise.all([
-        adminApi.getOverview(),
-        adminApi.listAuditLogs({ page: 1, pageSize: 6 }),
-        reportApi.getOverview(range),
-      ]);
-
-      if (seq !== requestSeqRef.current) return;
-
-      setData(overview);
-      setRecentAuditLogs(audit?.items ?? []);
-      setActivity(
-        Array.isArray(report?.trends)
-          ? report.trends
-          : overview?.charts?.monthlyActivity ?? [],
-      );
-      setStatusDistribution(
-        report?.distributions?.byStatus ?? overview?.charts?.requestsByStatus ?? [],
-      );
-      setCategoryDistribution(
-        report?.distributions?.byCategory ?? overview?.charts?.requestsByCategory ?? [],
-      );
-    } catch (loadError) {
-      if (seq !== requestSeqRef.current) return;
-      setError(getApiErrorMessage(loadError));
-    } finally {
-      if (seq === requestSeqRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [period]);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
-    void load();
+    let current = true;
+    const seq = ++requestSeqRef.current;
+    const range = getDateRange(period.days);
+
+    Promise.all([
+      adminApi.getOverview(),
+      adminApi.listAuditLogs({ page: 1, pageSize: 6 }),
+      reportApi.getOverview(range),
+    ])
+      .then(([overview, audit, report]) => {
+        if (!current || seq !== requestSeqRef.current) return;
+        setData(overview);
+        setRecentAuditLogs(audit?.items ?? []);
+        setActivity(
+          Array.isArray(report?.trends)
+            ? report.trends
+            : overview?.charts?.monthlyActivity ?? [],
+        );
+        setStatusDistribution(
+          report?.distributions?.byStatus ?? overview?.charts?.requestsByStatus ?? [],
+        );
+        setCategoryDistribution(
+          report?.distributions?.byCategory ?? overview?.charts?.requestsByCategory ?? [],
+        );
+        setError('');
+      })
+      .catch((loadError) => {
+        if (!current || seq !== requestSeqRef.current) return;
+        setError(getApiErrorMessage(loadError));
+      })
+      .finally(() => {
+        if (current && seq === requestSeqRef.current) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      current = false;
       requestSeqRef.current += 1;
     };
-  }, [load]);
+  }, [period, reloadTick]);
+
+  const reload = () => {
+    setLoading(true);
+    setError('');
+    setReloadTick((tick) => tick + 1);
+  };
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -191,7 +196,7 @@ export function AdminOverviewPage() {
             </span>
             <button
               type="button"
-              onClick={() => void load()}
+              onClick={reload}
               disabled={loading}
               className="btn-press inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-sm font-bold text-[#10233F] shadow-sm transition hover:bg-[#F0C22A] active:bg-[#CA8A04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6D66A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#043F30] disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -262,7 +267,10 @@ export function AdminOverviewPage() {
                   key={option.label}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setPeriod(option)}
+                  onClick={() => {
+                    setLoading(true);
+                    setPeriod(option);
+                  }}
                   className={`btn-press rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                     active
                       ? 'bg-[#0b533b] text-white shadow-xs'

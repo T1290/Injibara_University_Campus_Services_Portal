@@ -82,11 +82,30 @@ export function AdminServicesPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    let current = true;
+    const seq = ++loadSeqRef.current;
+
+    Promise.all([adminApi.listServices(), adminApi.listCategories()])
+      .then(([serviceList, categoryList]) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        setServices(Array.isArray(serviceList) ? serviceList : []);
+        setCategories(Array.isArray(categoryList) ? categoryList : []);
+      })
+      .catch((err) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        setError(getApiErrorMessage(err));
+      })
+      .finally(() => {
+        if (current && seq === loadSeqRef.current) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      current = false;
       loadSeqRef.current += 1;
     };
-  }, [load]);
+  }, []);
 
   const filteredServices = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -136,7 +155,7 @@ export function AdminServicesPage() {
     setModalMode('edit');
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const submitService = async (values) => {
     setFormError('');
     try {
       const payload = {
@@ -158,7 +177,9 @@ export function AdminServicesPage() {
     } catch (err) {
       setFormError(getApiErrorMessage(err));
     }
-  });
+  };
+
+  const onSubmit = (event) => form.handleSubmit(submitService)(event);
 
   const confirmToggle = async () => {
     if (!toggleTarget) return;

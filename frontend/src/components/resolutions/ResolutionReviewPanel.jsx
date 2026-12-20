@@ -41,18 +41,6 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
   const [rejectReason, setRejectReason] = useState('');
   const [closureNote, setClosureNote] = useState('');
   const [reopenReason, setReopenReason] = useState('');
-  const [currentStatus, setCurrentStatus] = useState(requestStatus);
-
-  useEffect(() => {
-    setCurrentStatus(requestStatus);
-  }, [requestStatus]);
-
-  useEffect(() => {
-    setRejectingId(null);
-    setRejectReason('');
-    setFormError('');
-    setSuccess('');
-  }, [requestId]);
 
   const load = useCallback(
     async (isCancelled = () => false) => {
@@ -77,13 +65,26 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
   );
 
   useEffect(() => {
+    if (!requestId) return undefined;
     let cancelled = false;
-    setLoading(true);
-    void load(() => cancelled);
+
+    (async () => {
+      const items = await assignmentApi.listResolutions(requestId);
+      if (cancelled) return;
+      setResolutions(Array.isArray(items) ? items : []);
+      setError('');
+    })()
+      .catch((err) => {
+        if (!cancelled) setError(getApiErrorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
     return () => {
       cancelled = true;
     };
-  }, [load]);
+  }, [requestId]);
 
   const run = async (action, message) => {
     setBusy(true);
@@ -125,10 +126,7 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
   const close = () => {
     if (!window.confirm('Close this request? This completes its service lifecycle.')) return;
     void run(
-      () =>
-        assignmentApi
-          .closeRequest(requestId, buildClosurePayload(closureNote))
-          .then((updated) => setCurrentStatus(updated.status)),
+      () => assignmentApi.closeRequest(requestId, buildClosurePayload(closureNote)),
       'Request closed.',
     );
   };
@@ -143,8 +141,7 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
     }
     if (!window.confirm('Reopen this request and return it to operational handling?')) return;
     void run(async () => {
-      const updated = await assignmentApi.reopenRequest(requestId, payload.reason);
-      setCurrentStatus(updated.status);
+      await assignmentApi.reopenRequest(requestId, payload.reason);
       setReopenReason('');
     }, 'Request reopened.');
   };
@@ -239,7 +236,7 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
         </ol>
       )}
 
-      {canCloseRequest(currentStatus, hasApprovedResolution(resolutions)) && (
+      {canCloseRequest(requestStatus, hasApprovedResolution(resolutions)) && (
         <div className="space-y-2 border-t border-[#eaf1ed] pt-3">
           <label
             htmlFor="resolution-closure-note"
@@ -260,7 +257,7 @@ export default function ResolutionReviewPanel({ requestId, requestStatus, onChan
         </div>
       )}
 
-      {canReopenRequest(currentStatus) && (
+      {canReopenRequest(requestStatus) && (
         <div className="space-y-2 border-t border-[#eaf1ed] pt-3">
           <label
             htmlFor="resolution-reopen-reason"

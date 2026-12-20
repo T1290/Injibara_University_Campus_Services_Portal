@@ -23,8 +23,6 @@ export function AdminNotificationsPage() {
   const [banner, setBanner] = useState('');
 
   const fetchNotifications = useCallback(async (onlyUnread, signalState) => {
-    setLoading(true);
-    setError('');
     try {
       const data = await adminApi.listNotifications({
         unreadOnly: onlyUnread,
@@ -44,16 +42,33 @@ export function AdminNotificationsPage() {
   }, []);
 
   useEffect(() => {
-    const signalState = { current: true };
-    void fetchNotifications(unreadOnly, signalState);
+    let current = true;
+
+    adminApi
+      .listNotifications({ unreadOnly, limit: 50 })
+      .then((data) => {
+        if (!current) return;
+        setItems(Array.isArray(data?.items) ? data.items : []);
+        setUnreadCount(typeof data?.unreadCount === 'number' ? data.unreadCount : 0);
+      })
+      .catch((err) => {
+        if (!current) return;
+        setError(getApiErrorMessage(err));
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+
     return () => {
-      signalState.current = false;
+      current = false;
     };
-  }, [fetchNotifications, unreadOnly]);
+  }, [unreadOnly]);
 
   const toggleUnreadFilter = (nextUnreadOnly) => {
     if (nextUnreadOnly === unreadOnly) return;
     setBanner('');
+    setLoading(true);
+    setError('');
     setUnreadOnly(nextUnreadOnly);
   };
 

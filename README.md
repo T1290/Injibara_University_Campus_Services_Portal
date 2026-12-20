@@ -1,5 +1,3 @@
-git add README.md
-<<<<<<< HEAD
 # INU CampServe
 
 Campus Services Request Management System for **Injibara University** - College of
@@ -77,7 +75,6 @@ database (see `backend/README.md`).
 The SRS, UML design and requirements documents are kept outside this repository in the
 parent `INU CampServe` project folder. Backend API and migration notes are in
 `backend/docs/`.
-=======
-# Injibara_University_Campus_Services_Portal
-INU CampServe - University Campus Services Management System
->>>>>>> 4d4d015dc696e3189f7ec1c2cf58271eaf089522
+
+_INU CampServe - University Campus Services Management System
+(Injibara_University_Campus_Services_Portal)._

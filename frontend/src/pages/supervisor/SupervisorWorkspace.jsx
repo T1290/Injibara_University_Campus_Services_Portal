@@ -94,11 +94,45 @@ export function SupervisorWorkspace() {
   }, []);
 
   useEffect(() => {
-    void load();
+    let current = true;
+    const seq = ++loadSeqRef.current;
+
+    api
+      .get('/requests', { params: { page: 1, pageSize: PAGE_SIZE } })
+      .then(async (first) => {
+        const firstData = first.data.data ?? {};
+        const items = [...(firstData.items ?? [])];
+        const totalPages = Math.min(firstData.pagination?.totalPages ?? 1, MAX_PAGES);
+
+        if (totalPages > 1) {
+          const responses = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_value, index) =>
+              api.get('/requests', { params: { page: index + 2, pageSize: PAGE_SIZE } }),
+            ),
+          );
+          responses.forEach((response) => items.push(...(response.data.data?.items ?? [])));
+        }
+
+        if (!current || seq !== loadSeqRef.current) return;
+        setRequests(items);
+        setTotal(firstData.pagination?.total ?? items.length);
+        setError('');
+      })
+      .catch((loadError) => {
+        if (!current || seq !== loadSeqRef.current) return;
+        setError(getApiErrorMessage(loadError));
+      })
+      .finally(() => {
+        if (current && seq === loadSeqRef.current) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      current = false;
       loadSeqRef.current += 1;
     };
-  }, [load]);
+  }, []);
 
   const handleRefresh = () => {
     setLoading(true);

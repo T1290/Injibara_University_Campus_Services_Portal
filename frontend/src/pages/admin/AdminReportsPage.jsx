@@ -68,20 +68,60 @@ export function AdminReportsPage() {
   );
 
   useEffect(() => {
-    void load(from, to);
+    if (rangeInvalid) return undefined;
+
+    let current = true;
+    const seq = ++requestSeqRef.current;
+
+    adminApi
+      .getReports({
+        from: from || undefined,
+        to: to || undefined,
+      })
+      .then((report) => {
+        if (!current || seq !== requestSeqRef.current) return;
+        setData(report);
+        setError('');
+      })
+      .catch((err) => {
+        if (!current || seq !== requestSeqRef.current) return;
+        setError(getApiErrorMessage(err));
+      })
+      .finally(() => {
+        if (current && seq === requestSeqRef.current) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      current = false;
       requestSeqRef.current += 1;
     };
-  }, [from, to, load]);
+  }, [from, to, rangeInvalid]);
+
+  const changeFrom = (value) => {
+    setError('');
+    if (!(value && to && value > to)) setLoading(true);
+    setFrom(value);
+  };
+
+  const changeTo = (value) => {
+    setError('');
+    if (!(from && value && from > value)) setLoading(true);
+    setTo(value);
+  };
 
   const applyPreset = (days) => {
     const nextTo = new Date().toISOString().slice(0, 10);
     const nextFrom = formatIsoDaysAgo(days);
+    setLoading(true);
+    setError('');
     setFrom(nextFrom);
     setTo(nextTo);
   };
 
   const clearDates = () => {
+    setLoading(true);
     setFrom('');
     setTo('');
     setError('');
@@ -151,9 +191,13 @@ export function AdminReportsPage() {
         }
       />
 
-      {error && (
+      {(rangeInvalid || error) && (
         <div className="inu-notif-enter">
-          <ErrorAlert message={error} />
+          <ErrorAlert
+            message={
+              rangeInvalid ? 'From Date cannot be later than To Date.' : error
+            }
+          />
         </div>
       )}
 
@@ -171,7 +215,7 @@ export function AdminReportsPage() {
               id="report-from-date"
               type="date"
               value={from}
-              onChange={(e) => setFrom(e.target.value)}
+              onChange={(e) => changeFrom(e.target.value)}
               className="h-10 rounded-xl border border-[#d6e0e6] bg-white px-3 text-sm text-[#10233F] outline-none transition focus:border-[#0b533b] focus:ring-2 focus:ring-[#0b533b]/15"
             />
           </div>
@@ -183,7 +227,7 @@ export function AdminReportsPage() {
               id="report-to-date"
               type="date"
               value={to}
-              onChange={(e) => setTo(e.target.value)}
+              onChange={(e) => changeTo(e.target.value)}
               className="h-10 rounded-xl border border-[#d6e0e6] bg-white px-3 text-sm text-[#10233F] outline-none transition focus:border-[#0b533b] focus:ring-2 focus:ring-[#0b533b]/15"
             />
           </div>

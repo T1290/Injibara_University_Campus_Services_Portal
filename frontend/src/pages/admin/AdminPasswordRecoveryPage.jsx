@@ -71,8 +71,32 @@ export function AdminPasswordRecoveryPage() {
   }, [page, search, statusFilter]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let current = true;
+
+    adminApi
+      .listRecoveryRequests({
+        page,
+        pageSize: PAGE_SIZE,
+        q: search.trim() || undefined,
+        status: statusFilter || undefined,
+      })
+      .then((data) => {
+        if (!current) return;
+        setItems(data.items);
+        setPagination(data.pagination);
+      })
+      .catch((reason) => {
+        if (!current) return;
+        setError(getApiErrorMessage(reason));
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+
+    return () => {
+      current = false;
+    };
+  }, [page, search, statusFilter]);
 
   const openRequest = async (id) => {
     setDetailLoading(true);
@@ -137,6 +161,8 @@ export function AdminPasswordRecoveryPage() {
               type="search"
               value={search}
               onChange={(event) => {
+                setLoading(true);
+                setError('');
                 setSearch(event.target.value);
                 setPage(1);
               }}
@@ -147,6 +173,8 @@ export function AdminPasswordRecoveryPage() {
           <select
             value={statusFilter}
             onChange={(event) => {
+              setLoading(true);
+              setError('');
               setStatusFilter(event.target.value);
               setPage(1);
             }}
@@ -219,7 +247,14 @@ export function AdminPasswordRecoveryPage() {
             </table>
           </div>
           <div className="border-t border-[#eaf1ed] px-5 py-3">
-            <PaginationControls pagination={pagination} onPageChange={setPage} />
+            <PaginationControls
+              pagination={pagination}
+              onPageChange={(nextPage) => {
+                setLoading(true);
+                setError('');
+                setPage(nextPage);
+              }}
+            />
           </div>
         </section>
       )}

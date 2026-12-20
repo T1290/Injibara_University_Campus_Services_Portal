@@ -184,11 +184,37 @@ export function AdminUsersPage() {
   }, []);
 
   useEffect(() => {
-    void loadUsers();
+    let current = true;
+    const seq = ++listSeqRef.current;
+
+    adminApi
+      .listUsers({
+        page,
+        pageSize: 15,
+        q: debouncedSearch || undefined,
+        role: roleFilter || undefined,
+        status: statusFilter || undefined,
+      })
+      .then((data) => {
+        if (!current || seq !== listSeqRef.current) return;
+        setUsers(Array.isArray(data?.items) ? data.items : []);
+        if (data?.pagination) setPagination(data.pagination);
+      })
+      .catch((err) => {
+        if (!current || seq !== listSeqRef.current) return;
+        setError(getApiErrorMessage(err));
+      })
+      .finally(() => {
+        if (current && seq === listSeqRef.current) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      current = false;
       listSeqRef.current += 1;
     };
-  }, [loadUsers]);
+  }, [page, debouncedSearch, roleFilter, statusFilter]);
 
   const hasFilters = Boolean(search.trim() || roleFilter || statusFilter);
 
@@ -214,7 +240,7 @@ export function AdminUsersPage() {
     }
   };
 
-  const handleCreateSubmit = createForm.handleSubmit(async (values) => {
+  const submitCreateUser = async (values) => {
     setFormServerError('');
     try {
       const created = await adminApi.createUser({
@@ -235,7 +261,10 @@ export function AdminUsersPage() {
     } catch (err) {
       setFormServerError(getApiErrorMessage(err));
     }
-  });
+  };
+
+  const handleCreateSubmit = (event) =>
+    createForm.handleSubmit(submitCreateUser)(event);
 
   const copyCredential = async (label, value) => {
     try {
@@ -258,7 +287,7 @@ export function AdminUsersPage() {
     });
   };
 
-  const handleEditSubmit = editForm.handleSubmit(async (values) => {
+  const submitEditUser = async (values) => {
     if (!editingUser) return;
     setFormServerError('');
     try {
@@ -275,7 +304,9 @@ export function AdminUsersPage() {
     } catch (err) {
       setFormServerError(getApiErrorMessage(err));
     }
-  });
+  };
+
+  const handleEditSubmit = (event) => editForm.handleSubmit(submitEditUser)(event);
 
   const openRolesModal = (u) => {
     setRolesError('');
@@ -406,6 +437,8 @@ export function AdminUsersPage() {
               type="search"
               value={search}
               onChange={(e) => {
+                setLoading(true);
+                setError('');
                 setSearch(e.target.value);
                 setPage(1);
               }}
@@ -418,6 +451,8 @@ export function AdminUsersPage() {
           <select
             value={roleFilter}
             onChange={(e) => {
+              setLoading(true);
+              setError('');
               setRoleFilter(e.target.value);
               setPage(1);
             }}
@@ -435,6 +470,8 @@ export function AdminUsersPage() {
           <select
             value={statusFilter}
             onChange={(e) => {
+              setLoading(true);
+              setError('');
               setStatusFilter(e.target.value);
               setPage(1);
             }}
@@ -451,6 +488,8 @@ export function AdminUsersPage() {
             <button
               type="button"
               onClick={() => {
+                setLoading(true);
+                setError('');
                 setSearch('');
                 setDebouncedSearch('');
                 setRoleFilter('');
@@ -609,7 +648,14 @@ export function AdminUsersPage() {
               </tbody>
             </table>
           </div>
-          <PaginationControls pagination={pagination} onPageChange={setPage} />
+          <PaginationControls
+            pagination={pagination}
+            onPageChange={(nextPage) => {
+              setLoading(true);
+              setError('');
+              setPage(nextPage);
+            }}
+          />
         </section>
       )}
 

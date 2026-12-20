@@ -28,15 +28,16 @@ export default function RecentNotificationsCard({
 }) {
   const [internalState, setInternalState] = useState({
     items: [],
-    loading: autoLoad,
+    requestKey: null,
     error: '',
   });
+
+  const requestKey = autoLoad ? String(refreshKey) : null;
 
   useEffect(() => {
     if (!autoLoad) return undefined;
     let active = true;
-
-    setInternalState((prev) => ({ ...prev, loading: true, error: '' }));
+    const key = String(refreshKey);
 
     notificationApi
       .list({ page: 1, pageSize: 5 })
@@ -44,7 +45,7 @@ export default function RecentNotificationsCard({
         if (!active) return;
         setInternalState({
           items: normalizeNotificationList(payload).items,
-          loading: false,
+          requestKey: key,
           error: '',
         });
       })
@@ -52,7 +53,7 @@ export default function RecentNotificationsCard({
         if (!active) return;
         setInternalState({
           items: [],
-          loading: false,
+          requestKey: key,
           error: getApiErrorMessage(err),
         });
       });
@@ -62,8 +63,9 @@ export default function RecentNotificationsCard({
     };
   }, [autoLoad, refreshKey]);
 
+  const internalLoading = requestKey !== null && internalState.requestKey !== requestKey;
   const items = externalNotifications ?? internalState.items;
-  const loading = externalLoading ?? internalState.loading;
+  const loading = externalLoading ?? internalLoading;
   const error = externalError ?? internalState.error;
 
   return (

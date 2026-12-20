@@ -1,0 +1,58 @@
+﻿import { test, expect } from "../fixtures/workflow";
+import { accountFor, login } from "../fixtures/auth";
+
+/**
+ * Coordinator assignment workflow through the real UI.
+ * Asserts the actual user experience (dialog closes) and the persisted
+ * assignment (verified through the API), not just a transient banner.
+ */
+test.describe("Coordinator assignment workflow", () => {
+  test("assigns an eligible technician and the assignment persists", async ({ page, accounts, workflow }) => {
+    test.skip(accounts.length === 0, "E2E_ACCOUNTS is not configured");
+    const fixture = workflow.create("reviewed");
+    expect(fixture.status).toBe("UNDER_REVIEW");
+
+    await login(page, accountFor(accounts, "COORDINATOR"));
+
+    const card = page.locator("article").filter({ hasText: fixture.referenceNumber }).first();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    await card.getByRole("button", { name: /review request/i }).click();
+    await expect(page.getByText("Status history")).toBeVisible();
+    await page.getByRole("button", { name: /assign work/i }).click();
+
+    await page.locator("#assignment-team").selectOption({ label: "Electrical Services - Electrical Services" });
+    const technicianOption = page.locator("#assignment-technician option").nth(1);
+    await expect(technicianOption).toBeAttached({ timeout: 15_000 });
+    const technicianName = ((await technicianOption.textContent()) ?? "").trim();
+    expect(technicianName.length).toBeGreaterThan(0);
+    await page.locator("#assignment-technician").selectOption({ index: 1 });
+
+    await page.locator('[role="dialog"] button[type="submit"]').last().click();
+
+    // Actual UX: the assignment dialog closes after the backend confirms.
+    await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 20_000 });
+
+    // Persistence: the API reports this technician as the active assignee.
+    const token = await page.evaluate(() => sessionStorage.getItem("inu-campserve.access-token"));
+    const apiUrl = process.env.E2E_API_URL ?? "http://localhost:4000";
+    await expect
+      .poll(
+        async () => {
+          const response = await page.request.get(
+            `${apiUrl}/api/v1/requests?q=${fixture.referenceNumber}`,
+            { headers: { Authorization: `Bearer ${token}` } },
+          );
+          const body = await response.json();
+          return body?.data?.items?.[0]?.assignments?.[0]?.assignedToUser?.fullName ?? null;
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(technicianName);
+
+    // The Assigned Work section shows the same technician after a refresh.
+    await page.reload();
+    const assignedSection = page.locator("#assigned-work");
+    await expect(assignedSection.getByText(fixture.referenceNumber).first()).toBeVisible({ timeout: 20_000 });
+    await expect(assignedSection.getByText(technicianName).first()).toBeVisible({ timeout: 20_000 });
+  });
+});

@@ -125,3 +125,78 @@ The run used the isolated E2E backend (`inu_campserve_test_ci`), the eight provi
 - Stage F (complete multi-role lifecycle).
 
 These require the fixture CLI to be wired into the specs (Stage A) before each workflow can be driven deterministically; they are not claimed as complete.
+
+## Phase 6.9 - Playwright Fixture Lifecycle Integration (Stage A)
+
+### Files inspected
+`backend/scripts/e2e-fixtures.ts`, `frontend/playwright.config.ts`, `frontend/e2e/fixtures/`, `frontend/e2e/workflows/student-submit-request.spec.ts`, `backend/.env.test`, `backend/scripts/start-e2e-backend.ps1`.
+
+### Files modified / created
+- **Modified:** `backend/scripts/e2e-fixtures.ts` - now also validates the *effective* `DATABASE_URL` (not only `.env.test`) and aborts unless it targets `inu_campserve_test_ci`.
+- **Created:** `frontend/e2e/fixtures/workflow.ts` - Playwright fixture that generates a unique run ID per test (`E2E-<timestamp>-<worker>-<random>`), creates fixtures through the CLI, and always cleans up that run's records in teardown (even after failures).
+- **Created:** `frontend/e2e/workflows/fixtures.spec.ts` - verification tests.
+
+### Lifecycle architecture
+Each test receives a `workflow` fixture with `runId`, `create(kind)` and `cleanup()`. The CLI runs with `DATABASE_URL` read from `.env.test`, so the application services can only reach the isolated database. Teardown runs `--cleanup --run-id <runId>` only when a fixture was created, and only for that run ID.
+
+### Database safety
+- Target must be `inu_campserve_test_ci`; `inu_campserve` is rejected both as the configured target and as the effective `DATABASE_URL`.
+- No fallback to the development `DATABASE_URL`.
+- The fail-closed guard in `backend/tests/setup.ts` is unchanged.
+
+### Tests executed (actual)
+```powershell
+npx playwright test e2e/workflows/fixtures.spec.ts --project=desktop-1440x900   # 4 passed
+npx playwright test e2e/workflows --project=desktop-1440x900                    # 6 passed
+```
+| Verification | Result |
+|---|---|
+| All five fixture kinds (SUBMITTED, UNDER_REVIEW, ASSIGNED, IN_PROGRESS, RESOLVED) | PASS |
+| Unique run IDs and unique request references | PASS |
+| Cleanup of the current run (1 record, idempotent second run = 0) | PASS |
+| Another run's records are not removed (foreign run = 0) | PASS |
+| Development database target rejected | PASS |
+| Effective `DATABASE_URL` outside the isolated DB rejected | PASS |
+| Fixture failure surfaces as an error | PASS |
+| Existing Student workflow regression | PASS (2 tests) |
+
+### Remaining limitations
+Browser workflow stages C-F (Coordinator, Technician, Resolution Review, multi-role lifecycle) are not implemented yet. The fixture integration is verified at the database/service level and by the existing Student browser test.
+
+## Phase 6.10 - Coordinator browser workflow
+
+### Implemented
+`frontend/e2e/workflows/coordinator-review.spec.ts` - creates a `submitted` fixture through the workflow fixture, logs in as the Coordinator, finds the request in Review Requests by reference, opens the details dialog, verifies the status history, starts the review, rejects with a required reason, and asserts the resulting status and recorded transitions.
+
+### Executed results
+| Spec | Result |
+|---|---|
+| `coordinator-review.spec.ts` (isolated E2E backend) | **1/1 PASS** (8.7 s) |
+| Earlier in this phase: `e2e/workflows` folder (fixtures 4 + student 2) | **6/6 PASS** |
+
+The workflow verified: request visible in the Coordinator queue, details dialog with history, `SUBMITTED -> UNDER_REVIEW`, `UNDER_REVIEW -> REJECTED` with the reason, and the history entries recorded by the backend.
+
+### Remaining limitations
+- Technician assignment, reassignment, Reports-specific assertions and Technician/Resolution Review workflows are not yet automated (the assignment spec still fails on its success-banner assertion).
+- Authorization is covered by `roles.spec.ts` and the negative checks in the Coordinator spec, not repeated in this workflow.
+- The development backend is restored after each isolated run.
+
+## Phase 6.10.1 - Assignment workflow investigation
+
+### Spec added
+`frontend/e2e/workflows/coordinator-assignment.spec.ts` - creates a `reviewed` fixture, opens it in Review Requests, chooses the matching team, selects the eligible technician and submits. It asserts the real UX (dialog closes) and the persisted assignee through the API, then verifies Assigned Work after a refresh.
+
+### Executed result
+| Check | Result |
+|---|---|
+| Isolated E2E backend target | `inu_campserve_test_ci` (verified by the startup script) |
+| Assignment dropdown loads the eligible technician | PASS |
+| `Assign request` submission | **FAIL** - the dialog stays open with the alert "An unexpected error occurred. Please try again." |
+| Persistence assertion | NOT REACHED |
+| Earlier evidence on the development database | Assignment to FITALEW GEBIYAW persisted and the technician saw the task |
+
+### Blocker
+The assignment API returns an error in the isolated E2E database. The backend error handler does not log Prisma known-request errors, and the E2E server log contains no exception line, so the underlying Prisma code is not yet captured. The failure is environment/data-specific (it succeeded on the development database), not reproduced as a browser defect.
+
+### Recommended next step
+Surface the server-side Prisma error code (temporary diagnostic logging or reading the API response body in the spec), then correct the E2E fixture data that triggers it.

@@ -214,3 +214,6 @@ The Assign Technician flow is available from Review Requests (request details �
 
 ### Tests
 Frontend build PASS · ESLint clean · unit tests **121/121 PASS**.
+
+### Browser workflow automation (Phase 6.10)
+`frontend/e2e/workflows/coordinator-review.spec.ts`: Coordinator reviews and rejects an isolated fixture request through the real UI - **1/1 PASS**. Technician assignment/reassignment and Resolution Review browser workflows remain outstanding.

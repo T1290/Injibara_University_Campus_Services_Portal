@@ -52,7 +52,6 @@ export function AssignmentForm({
     if (!selectedTeamId) return undefined;
 
     let current = true;
-    setTechniciansError('');
     assignmentApi
       .listTeamTechnicians(selectedTeamId)
       .then((items) => {

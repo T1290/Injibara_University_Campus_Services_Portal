@@ -309,9 +309,35 @@ export function TechnicianWorkspace({ user }) {
 
   useEffect(() => {
     if (!selectedRequestId) return undefined;
-    void loadWorkAndClarifications(selectedRequestId);
-    return undefined;
-  }, [selectedAssignmentId, selectedRequestId, loadWorkAndClarifications]);
+    const seq = ++workSeqRef.current;
+    let cancelled = false;
+
+    (async () => {
+      const [workData, clarificationData, resolutionData] = await Promise.all([
+        assignmentApi.listWorkUpdates(selectedRequestId),
+        assignmentApi.listClarifications(selectedRequestId),
+        assignmentApi.listResolutions(selectedRequestId),
+      ]);
+      if (cancelled || seq !== workSeqRef.current) return;
+      setWorkUpdates(workData?.items ?? []);
+      setClarifications(Array.isArray(clarificationData) ? clarificationData : []);
+      setResolutions(Array.isArray(resolutionData) ? resolutionData : []);
+    })()
+      .catch((loadErr) => {
+        if (!cancelled && seq === workSeqRef.current) {
+          setWorkError(getApiErrorMessage(loadErr));
+        }
+      })
+      .finally(() => {
+        if (!cancelled && seq === workSeqRef.current) {
+          setWorkLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedAssignmentId, selectedRequestId]);
 
   const closeAssignmentDetails = () => {
     workSeqRef.current += 1;

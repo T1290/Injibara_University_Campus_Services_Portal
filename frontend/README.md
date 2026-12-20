@@ -60,3 +60,16 @@ require backend support.
 
 Password reset completion requires a one-time code issued by an administrator. The
 frontend does not invent a self-service code-request endpoint.
+
+## Netlify deployment
+
+- Set `VITE_API_BASE_URL` in the Netlify build environment to the deployed
+  backend's public HTTPS origin, for example `https://api.example.com`. Do not
+  include `/api/v1`; the frontend appends it. A backend running only on localhost
+  is not reachable by visitors to the deployed frontend.
+- On the backend host, add the exact Netlify site origin to `CORS_ORIGIN` and
+  include the specific preview origin if testing API calls from a Deploy Preview.
+  Set `FRONTEND_URL` to the production frontend origin for password-reset links.
+- Keep database credentials, JWT signing secrets, and mail credentials on the
+  backend. Vite includes `VITE_*` values in the browser bundle. Changing the API
+  origin in Netlify takes effect on the next build.

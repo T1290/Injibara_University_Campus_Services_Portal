@@ -37,6 +37,33 @@ function url(name: string, fallback: string): string {
   return raw;
 }
 
+/** Comma-separated list of explicitly allowed origins (never a wildcard). */
+function urlList(name: string, fallback: string): string[] {
+  const values = optional(name, fallback)
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  if (values.length === 0) {
+    throw new Error(`Environment variable ${name} must contain at least one origin`);
+  }
+
+  const origins = values.map((value) => {
+    let parsed: URL;
+    try {
+      parsed = new URL(value);
+    } catch {
+      throw new Error(`Environment variable ${name} must contain valid absolute URLs`);
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error(`Environment variable ${name} must use http or https`);
+    }
+    return parsed.origin;
+  });
+
+  return [...new Set(origins)];
+}
+
 const mailModeRaw = optional("MAIL_MODE", "").toLowerCase();
 const mailMode = mailModeRaw || (process.env.SMTP_HOST ? "smtp" : "console");
 if (mailMode !== "console" && mailMode !== "smtp" && mailMode !== "ethereal") {
@@ -63,7 +90,7 @@ export const env = {
   smtpUser: optional("SMTP_USER", ""),
   smtpPass: optional("SMTP_PASS", optional("SMTP_PASSWORD", "")),
   smtpFrom: optional("SMTP_FROM", "INU CampServe <no-reply@inu.edu.et>"),
-  corsOrigin: optional("CORS_ORIGIN", "http://localhost:5173"),
+  corsOrigins: urlList("CORS_ORIGIN", "http://localhost:5173"),
   uploadDir: optional("UPLOAD_DIR", "uploads"),
   maxUploadSizeBytes: int("MAX_UPLOAD_SIZE_BYTES", 5 * 1024 * 1024),
   allowedUploadMimeTypes: optional(
